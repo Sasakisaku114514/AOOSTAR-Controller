@@ -1,6 +1,6 @@
 [package]
 name = "aoostar-desktop"
-version = "0.1.0"
+version = "1.0.0-beta.2"
 edition = "2024"
 publish = false
 license-file = "../../LICENSE"

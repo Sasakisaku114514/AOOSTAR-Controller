@@ -9,6 +9,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..").Path
 $PawnIoSetup = (Resolve-Path -LiteralPath $PawnIoSetup).Path
+$properties = ([xml][IO.File]::ReadAllText("$root\Directory.Build.props")).Project
+$versionLabel = $properties.SelectSingleNode('PropertyGroup/AOOSTARAlphaVersion').InnerText
+$numericVersion = $properties.SelectSingleNode('PropertyGroup/FileVersion').InnerText
+if ($versionLabel -notmatch '^\d+\.\d+\.\d+(-(?:alpha|beta|rc)(?:\.\d+)?)?$' -or
+    $numericVersion -notmatch '^\d+\.\d+\.\d+\.\d+$' -or
+    !($numericVersion.StartsWith($versionLabel.Split('-')[0] + '.'))) {
+    throw 'Invalid community package version.'
+}
 $OutputDir = [IO.Path]::GetFullPath($OutputDir, $PWD.Path)
 . "$PSScriptRoot\lib\community.ps1"
 Assert-PawnIoSetup $PawnIoSetup
@@ -48,6 +56,10 @@ if ($Offline) { $rustArgs += '--offline' }
 $cargoJson = & cargo metadata --format-version 1 @($rustArgs -replace '^--target$','--filter-platform')
 if ($LASTEXITCODE) { throw 'cargo metadata failed' }
 $cargoInfo = $cargoJson | ConvertFrom-Json -AsHashtable -Depth 100
+$desktopPackage = @($cargoInfo.packages | Where-Object { $_.id -eq $cargoInfo.resolve.root })
+if ($desktopPackage.Count -ne 1 -or $desktopPackage[0].version -cne $versionLabel) {
+    throw 'Rust and .NET release versions must match.'
+}
 $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$HOME\.cargo" }
 $previousFlags = $env:CARGO_ENCODED_RUSTFLAGS
 try {
@@ -125,7 +137,7 @@ try {
     } else { 'source-archive' }
     $manifest = [ordered]@{
         mode='selfcontained';channel='community';head=$head;builtAt=$now.ToString('o')
-        packageVersion='1.0.0-beta-community';packageVersionNumeric='1.0.0';versionUnknown=$false
+        packageVersion=$versionLabel;packageVersionNumeric=$numericVersion;versionUnknown=$false
         signerThumbprint=$pin;integrityExpiresUtc=$cert.NotAfter.ToUniversalTime().ToString('o')
         components=$components
     }
@@ -141,7 +153,7 @@ $zip = "$work\payload.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [IO.Compression.CompressionLevel]::Fastest, $false)
 $payloadHash = Get-CommunityHash $zip
 Publish-CommunityProject Setup "$work\setup" ($single + @("-p:AOOSTAR_PAYLOAD_ZIP=$zip", "-p:CommunityPayloadSha256=$payloadHash"))
-$exe = "$OutputDir\AOOSTAR-Controller-1.0.0-beta-community-win-x64.exe"
+$exe = "$OutputDir\AOOSTAR-Controller-Setup-$versionLabel-x64.exe"
 Copy-Item -LiteralPath "$work\setup\AOOSTARController.Setup.exe" -Destination $exe
 Write-Host "Unsigned community installer $exe"
 Write-Host "SHA256 $(Get-CommunityHash $exe)"

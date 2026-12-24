@@ -103,7 +103,13 @@ impl Notice {
         }
         b.wordmark(&self.logo, b.pos(121., 36.));
         b.line((229., 25.), (229., 47.), 1., t.line);
-        b.fit_raw(b.r(249., 18., 170., 36.), "1.0.0 Beta", 17., true, t.fg);
+        b.fit_raw(
+            b.r(249., 18., 170., 36.),
+            env!("CARGO_PKG_VERSION"),
+            17.,
+            true,
+            t.fg,
+        );
         let badge = b.r(675., 20., 158., 32.);
         b.rect(badge, 9., t.subtle);
         b.center_fit(badge.shrink(4. * b.s), "测试版", 14., true, t.accent);
