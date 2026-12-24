@@ -1,0 +1,7 @@
+**
+!Directory.Build.props
+!src/
+!src/AOOSTAR.Cloud/
+!src/AOOSTAR.Cloud/AOOSTAR.Cloud.csproj
+!src/AOOSTAR.Cloud/Program.cs
+!src/AOOSTAR.Cloud/appsettings.json

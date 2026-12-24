@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.Adapters.SuperIO</RootNamespace>
+    <AssemblyName>AOOSTARController.Adapters.SuperIO</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.Lhm\AOOSTAR.Adapters.Lhm.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+  </ItemGroup>
+
+</Project>

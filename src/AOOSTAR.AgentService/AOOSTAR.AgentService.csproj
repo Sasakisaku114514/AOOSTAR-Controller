@@ -1,0 +1,47 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.AgentService</RootNamespace>
+    <AssemblyName>AOOSTARController.AgentService</AssemblyName>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <!-- SCM 交互层用 [LibraryImport] 源生成 P/Invoke；保留 unsafe 以免将来加句柄操作时再改工程文件 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!--
+    与 AOOSTAR.Infrastructure 保持同一条件：开发通道（DevToken）只在 Debug 编译。
+    AgentService 引用 DevConnectGate 时若不一致，Release 会编译失败（这是好事：
+    它保证「Release 产物不含 GLFIP_DEVCONNECT」这条 CI 门禁天然成立）。
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);GLFIP_DEVCONNECT</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Application\AOOSTAR.Application.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.Lhm\AOOSTAR.Adapters.Lhm.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.SuperIO\AOOSTAR.Adapters.SuperIO.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.Smu\AOOSTAR.Adapters.Smu.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      测试工程需要构造 internal 的 HostTick.TickOnceAsync / WaitForTicksAsync 与 CommandLineOptions 解析
+    -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AOOSTAR.AgentService.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <!-- 原生损坏状态异常（AccessViolationException）的 catch 权限不能走 runtimeconfig：
+       .NET 10 实测（2026-11-11），RuntimeHostConfigurationOption 的
+       System.Runtime.LegacyCorruptedStateExceptionsPolicy 写进 runtimeconfig.json 后
+       测试宿主照样被 memcpy(NULL) 杀死——只有 CLR 环境变量 COMPlus_legacyCorruptedStateExceptionsPolicy=1
+       生效（NativeAvPolicyTests 就是自证用例）。
+       生产侧：install.ps1 以机器级环境变量给 AgentService 开同一开关；测试侧：tests/test-env.runsettings。 -->
+</Project>

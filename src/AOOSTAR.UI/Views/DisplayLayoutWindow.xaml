@@ -1,0 +1,61 @@
+<Window x:Class="AOOSTAR.UI.Views.DisplayLayoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:AOOSTAR.UI.Services.Localization"
+        Title="{ui:LocalizedText S.Settings.Display.LayoutEditor.Title}"
+        Width="780"
+        Height="560"
+        MinWidth="640"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <!-- 位置编辑窗口（B1.5-d）：带边框普通窗口，不进无边框壳层——编辑器是辅助工具，
+         主窗口全屏时它浮在旁边；复用无边框壳会继承"整屏摆放/窗口迁移"的那套几何，
+         与"按画布内容自适应"的需求直接冲突。Owner=主窗口 + WPF 的 owned-window 语义
+         让它随主窗口一起关闭（计划 §3.3）。 -->
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="{ui:LocalizedText S.Settings.Display.LayoutEditor.Hint}"
+                   Style="{DynamicResource Text.Hint}"
+                   TextWrapping="Wrap" />
+
+        <!-- 画布：显示器矩形按物理 Bounds 等比缩放绘制（DPI 显式换算见 DisplayLayoutGeometry）。
+             背景用边框刷与"屏"区分开；矩形由代码后置重建（拖动/拓扑变化都走同一条重画路径）。 -->
+        <Canvas Grid.Row="1"
+                x:Name="LayoutCanvas"
+                Background="{DynamicResource Brush.Sunken}"
+                Margin="0,12,0,0" />
+
+        <StackPanel Grid.Row="2" Margin="0,12,0,0">
+            <TextBlock x:Name="OffsetLine"
+                       Style="{DynamicResource Text.Body}" />
+            <TextBlock x:Name="SavedHint"
+                       Text="{ui:LocalizedText S.Settings.Display.LayoutEditor.Saved}"
+                       Style="{DynamicResource Text.Hint}"
+                       Visibility="Collapsed" />
+        </StackPanel>
+
+        <WrapPanel Grid.Row="3"
+                   HorizontalAlignment="Right"
+                   Margin="0,16,0,0">
+            <Button x:Name="ApplyButton"
+                    Content="{ui:LocalizedText S.Settings.Display.LayoutEditor.Apply}"
+                    Click="OnApplyClick" />
+            <Button x:Name="SaveButton"
+                    Content="{ui:LocalizedText S.Settings.Display.LayoutEditor.Save}"
+                    Click="OnSaveClick"
+                    Margin="8,0,0,0" />
+            <Button x:Name="ResetButton"
+                    Content="{ui:LocalizedText S.Settings.Display.LayoutEditor.Reset}"
+                    Click="OnResetClick"
+                    Margin="8,0,0,0" />
+        </WrapPanel>
+    </Grid>
+</Window>

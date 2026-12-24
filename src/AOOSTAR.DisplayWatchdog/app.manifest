@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="AOOSTAR.DisplayWatchdog.app" />
+
+  <!--
+    看门狗永不提权（SDS §5.7 #80.2 / §2.1）：它必须与 UI 处于同一用户、同一会话、
+    同一完整性级别，才能对同一个会话的显示配置做兜底回滚。
+    提权后的 token 反而会改变 SetDisplayConfig 的可见会话（UAC 提权跨会话语义），
+    那正是本进程要避免的形态。
+  -->
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10 / 11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+    </application>
+  </compatibility>
+</assembly>

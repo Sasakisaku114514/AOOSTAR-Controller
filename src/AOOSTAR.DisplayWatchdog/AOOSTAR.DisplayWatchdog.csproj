@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      控制台进程（不是 WinExe）：目标机没有 .NET 运行时时靠前台进程做现场验证与调试，
+      stdout/stderr 是唯一能在没有 UI 的机器上看到结论的通道（与 AOOSTAR.Guardian 同取舍）。
+    -->
+    <OutputType>Exe</OutputType>
+    <!-- 与 AOOSTAR.Infrastructure 一致：本进程直接复用 DisplayStateFiles / Win32DisplayPlatform。 -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.DisplayWatchdog</RootNamespace>
+    <AssemblyName>AOOSTARController.DisplayWatchdog</AssemblyName>
+
+    <!-- SDS §5.7 #80.2：登录用户、同会话、**不提权**（与 UI 同一 token，权限前提与 F3 完全一致）。 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      只需要三个程序集：Infrastructure 提供心跳/状态文件/Win32 平台实现，
+      Application 提供 IDisplayPlatform 与操作日志，Domain 提供 DisplayCode。
+    -->
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Application\AOOSTAR.Application.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,232 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.Setup</RootNamespace>
+    <AssemblyName>AOOSTARController.Setup</AssemblyName>
+    <!-- 与主程序共用一张图标：复制一份会让"改图标只改了一处"变成长期隐患。 -->
+    <ApplicationIcon>..\AOOSTAR.UI\Assets\appicon.ico</ApplicationIcon>
+    <!--
+      一键安装 bootstrapper（M9 D1）：双击 → UAC → 解压内嵌 zip → 调 install.cmd → 完成提示。
+      纯 Win32 窗体 + comctl32 v6 manifest（app.manifest：DarkMode_Explorer 主题与 PerMonitorV2 的前提），
+      单文件发布时没有 WPF/WinForms 桌面框架原生库的提取问题；
+      self-contained 是有意为之——用户机器不一定有 .NET，体积换"零依赖一键装"。
+      正式发布形态由 tools/package_release.ps1 控制（见其 setup-exe 段）。
+    -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!--
+      SatelliteResourceLanguages=zh-Hans 已在 M11-G G1a 删除：本工程没有任何 .resx，
+      它只是把卫星程序集裁剪成"仅 zh-Hans"的 no-op。文案改走嵌入式 JSON（见下面的 EmbeddedResource），
+      留着这条只会在 G4 加语言时与新机制打架（要么以为它会裁掉 de/ru，要么以为翻译要放卫星程序集）。
+    -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\AOOSTAR.UI\Assets\brand-light.png" LogicalName="brand-light.png" />
+    <EmbeddedResource Include="..\AOOSTAR.UI\Assets\brand-dark.png" LogicalName="brand-dark.png" />
+    <EmbeddedResource Include="..\AOOSTAR.UI\Assets\badge-light.png" LogicalName="badge-light.png" />
+    <EmbeddedResource Include="..\AOOSTAR.UI\Assets\badge-dark.png" LogicalName="badge-dark.png" />
+    <!--
+      Domain 机型/CPU 目录（M14.1）：Setup 只需要"下拉项 + token 校验"这一小片，
+      不值得引整个 Domain。两行是**依赖闭包，缺一不可**——MachineCatalog.DetectCpu 与
+      MachineModelTokens 都依赖 MachineModel.cs 内 internal 的 DetectionText.Normalize 与
+      MachineModel 枚举，只抄 catalog 一行会编译失败。
+      防呆：将来若给 Setup 加 ProjectReference 到 Domain，这两份源会与程序集引用重复编译，
+      CS0436（类型重复）+ TreatWarningsAsErrors 直接硬红——两条路只能留一条，届时删掉本组。
+    -->
+    <Compile Include="..\AOOSTAR.UI\Services\Localization\LocalizationLanguage.cs" Link="LocalizationLanguage.cs" />
+    <Compile Include="..\AOOSTAR.Domain\MachineModel.cs" Link="Domain\MachineModel.cs" />
+    <Compile Include="..\AOOSTAR.Domain\MachineCatalog.cs" Link="Domain\MachineCatalog.cs" />
+    <!--
+      bibibobo 合成核心（M15）：完成页 [哔啵啵一下] 与失败自动朗读要发声。
+      纯函数零依赖单文件（不引用 Domain 其他类型），Compile Include 即可，无依赖闭包。
+      防呆同上：将来若加 ProjectReference 到 Domain，这里会 CS0436 硬红——两条路只能留一条。
+    -->
+    <Compile Include="..\AOOSTAR.Domain\BibiBobo.cs" Link="Domain\BibiBobo.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      内嵌安装 zip：只在打包时由 -p:AOOSTAR_PAYLOAD_ZIP=<zip> 注入。
+      LogicalName 固定为 AOOSTARPayload.zip，运行时 GetManifestResourceStream 按名取；
+      开发构建不嵌包（Condition 兜底），此时运行会给出可读错误而不是缺资源异常。
+    -->
+    <EmbeddedResource Include="$(AOOSTAR_PAYLOAD_ZIP)"
+                      Link="AOOSTARPayload.zip"
+                      LogicalName="AOOSTARPayload.zip"
+                      Condition="'$(AOOSTAR_PAYLOAD_ZIP)' != ''" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      文案表（M11-G G1a）：JSON 不在默认嵌入 glob 里，必须显式列出；LogicalName 写死成
+      AOOSTAR.Setup.Text.setup.zh-Hans.json —— InstallerText 按这个名字 GetManifestResourceStream，
+      而默认生成名会把 Text\ 目录拼进去且带命名空间前缀。G3 加语言时照这条复制一行即可（名字规则固定）。
+
+      WithCulture="false" 不是可选装饰：文件名 setup.zh-Hans.json 会被 AssignCulture 认成"zh-Hans 文化"，
+      资源随即被搬进 zh-Hans\AOOSTAR.Setup.resources.dll 这个**卫星程序集**——单文件发布不会带上它，
+      运行时 GetManifestResourceStream 直接返回 null（SDS 风险 R4 的实况形态）。关掉文化推断，
+      资源才留在主程序集里。
+    -->
+    <EmbeddedResource Include="Text\setup.*.json"
+                      LogicalName="AOOSTAR.Setup.Text.%(Filename)%(Extension)"
+                      WithCulture="false" />
+    <!--
+      G3 起改为通配：加一种语言**只需要丢一个 Text\setup.<lang>.json**，不再改工程文件。
+      LogicalName 由 %(Filename)%(Extension) 拼出（setup.fr.json → AOOSTAR.Setup.Text.setup.fr.json），
+      与 InstallerText 的资源名规则同源；漏掉 WithCulture 会让 zh-Hant 这类名字被当成文化，
+      资源被搬进卫星程序集，单文件发布后取不到（SDS R4 的实况形态）。
+    -->
+  </ItemGroup>
+
+  <!--
+    M11-G G1a：文案表是运行时的唯一真源，"文件在但语法坏"不能留到用户机上（SDS §2.2 / 风险 R4）。
+    校验挂在 Build 之前：文件缺失或 JSON 语法错都直接编译失败，与"代码编不过"同一个退出码口径。
+
+    为什么内联任务用反射取 System.Text.Json：RoslynCodeTaskFactory 的默认参考集不含 System.Runtime，
+    直接 <Reference Include="System.Text.Json.dll"> 会与内置的类库参考打架（CS0012 / CS0518）。
+    反射拿到的是 MSBuild 进程里**同一个** System.Text.Json 解析器 —— 与 InstallerText 运行时用的
+    是同一套语法判定，不是另一套近似检查（那样"构建过了、用户机上挂了"仍然可能）。
+    代码片段保持 ASCII：它被写到临时文件再编译，不该依赖临时文件的编码。
+
+    两类错误必须分开报（M11-G 第 2 批前审核）：
+      · TypeLoadException / MissingMethodException = **校验器自己跑不起来**（内联任务的参考集或
+        MSBuild 运行时与预期不符）。把它报成"JSON 坏了"会让下一个人去翻文案表，方向完全错；
+        正确动作是回到 SDK 的 dotnet build。
+      · 其余异常才是**文件内容坏了**（JsonException 等），沿用 "not valid JSON" 口径。
+
+    校验面覆盖运行期契约（SDS §2.2）：只判语法会放过 strings 缺失、strings 不是对象、空表、
+    值不是字符串——这几种在 InstallerText 里分别表现为整表降级或整条键被跳过，都是"构建绿、
+    用户机少字"，必须在这里变成编译错误。
+  -->
+  <UsingTask TaskName="ValidateInstallerTextJson" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <TextFile ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+      try
+      {
+          System.Type documentType = System.Type.GetType("System.Text.Json.JsonDocument, System.Text.Json", true);
+          System.Type optionsType = System.Type.GetType("System.Text.Json.JsonDocumentOptions, System.Text.Json", true);
+          System.Type elementType = System.Type.GetType("System.Text.Json.JsonElement, System.Text.Json", true);
+          object options = System.Activator.CreateInstance(optionsType);
+          System.Reflection.MethodInfo parse = documentType.GetMethod("Parse", new System.Type[] { typeof(string), optionsType });
+          if (parse == null)
+          {
+              throw new System.MissingMethodException("JsonDocument.Parse(string, JsonDocumentOptions)");
+          }
+
+          object document = parse.Invoke(null, new object[] { System.IO.File.ReadAllText(TextFile), options });
+          try
+          {
+              object root = documentType.GetProperty("RootElement").GetValue(document);
+              System.Reflection.MethodInfo tryGetProperty = elementType.GetMethod(
+                  "TryGetProperty", new System.Type[] { typeof(string), elementType.MakeByRefType() });
+              if (tryGetProperty == null)
+              {
+                  throw new System.MissingMethodException("JsonElement.TryGetProperty(string, out JsonElement)");
+              }
+
+              object[] args = new object[] { "strings", null };
+              if (!(bool)tryGetProperty.Invoke(root, args))
+              {
+                  Log.LogError("installer text table has no \"strings\" object: " + TextFile);
+              }
+              else
+              {
+                  object strings = args[1];
+                  System.Reflection.PropertyInfo kindProperty = elementType.GetProperty("ValueKind");
+                  string stringsKind = kindProperty.GetValue(strings).ToString();
+                  if (stringsKind != "Object")
+                  {
+                      Log.LogError("installer text \"strings\" is " + stringsKind + ", expected Object: " + TextFile);
+                  }
+                  else
+                  {
+                      System.Reflection.MethodInfo enumerate = elementType.GetMethod("EnumerateObject");
+                      if (enumerate == null)
+                      {
+                          throw new System.MissingMethodException("JsonElement.EnumerateObject()");
+                      }
+
+                      int count = 0;
+                      foreach (object entry in (System.Collections.IEnumerable)enumerate.Invoke(strings, null))
+                      {
+                          count++;
+                          System.Type entryType = entry.GetType();
+                          object name = entryType.GetProperty("Name").GetValue(entry);
+                          object value = entryType.GetProperty("Value").GetValue(entry);
+                          string valueKind = kindProperty.GetValue(value).ToString();
+                          if (valueKind != "String")
+                          {
+                              Log.LogError("installer text value is not a string: " + name + " (" + valueKind + ") in " + TextFile);
+                          }
+                      }
+
+                      if (count == 0)
+                      {
+                          Log.LogError("installer text \"strings\" is empty: " + TextFile);
+                      }
+                  }
+              }
+          }
+          finally
+          {
+              ((System.IDisposable)document).Dispose();
+          }
+      }
+      catch (System.TypeLoadException ex)
+      {
+          Log.LogError("installer text validator unavailable (" + ex.GetType().FullName + "): " + ex.Message
+              + " -- use 'dotnet build' with the .NET SDK.");
+      }
+      catch (System.MissingMethodException ex)
+      {
+          Log.LogError("installer text validator unavailable (" + ex.GetType().FullName + "): " + ex.Message
+              + " -- use 'dotnet build' with the .NET SDK.");
+      }
+      catch (System.Exception ex)
+      {
+          // Invoke 会把真正的异常包在 TargetInvocationException 里：先剥到根因再分类，
+          // 否则"JSON 语法错"永远只会显示成"调用的目标发生了异常"。
+          System.Exception root = ex;
+          while (root is System.Reflection.TargetInvocationException && root.InnerException != null)
+          {
+              root = root.InnerException;
+          }
+
+          if (root is System.TypeLoadException || root is System.MissingMethodException)
+          {
+              Log.LogError("installer text validator unavailable (" + root.GetType().FullName + "): " + root.Message
+                  + " -- use 'dotnet build' with the .NET SDK.");
+          }
+          else
+          {
+              Log.LogError("installer text table is not valid JSON: " + TextFile + " :: " + root.Message);
+          }
+      }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!--
+    钩 BeforeBuild 而不是 Build：MSBuild 不保证展开"命令行入口目标"的 BeforeTargets——
+    实测同一份工程里 BeforeTargets="Build" 会等到 CoreCompile 跑完才执行（资源已经嵌进去了，
+    校验变成事后诸葛亮）。BeforeBuild 在 CoreBuild 之前，稳定早于编译，这正是"坏文件不许出包"要求的位置。
+  -->
+  <Target Name="ValidateInstallerText" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <!-- 通配项在 Target 内声明：加语言时工程文件零改动，校验自动覆盖新表。 -->
+      <InstallerTextTable Include="$(MSBuildProjectDirectory)\Text\setup.*.json" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(MSBuildProjectDirectory)\Text\setup.zh-Hans.json')"
+           Text="安装器文案表缺失：$(MSBuildProjectDirectory)\Text\setup.zh-Hans.json —— InstallerText 只能走兜底文案，构建拒绝继续（SDS §2.2 / R4）。" />
+    <Error Condition="'@(InstallerTextTable)' == ''"
+           Text="Text\setup.*.json 一张表都没找到 —— 构建拒绝继续。" />
+    <ValidateInstallerTextJson TextFile="%(InstallerTextTable.FullPath)" />
+  </Target>
+
+</Project>

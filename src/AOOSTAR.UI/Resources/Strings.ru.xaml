@@ -1,0 +1,729 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!--
+        简体中文文案字典（UI 2.0 §4.1，B0-3 建立骨架）。
+
+        本批只放**种子键**：导航七页名、常用动作、单位、空态与状态、语言入口与托盘。
+        其余 500+ 条界面文案随 B1–B4 逐页迁移（迁移时文案本来就要改，先搬只多一遍返工）。
+
+        键约定：一律 `S.` 前缀，段间用点分隔（`S.Nav.Overview`）。两份字典的**键集必须完全一致**——
+        `Strings.en.xaml` 少一个键时英文界面会回落到中文（Get 的回落链是 当前语言→en→key），
+        那种"半句话是中文"的界面最难查，所以有 `语言字典键集与中文一致` 用例钉住。
+    -->
+    <sys:String x:Key="S.Nav.Cpu">CPU</sys:String>
+    <sys:String x:Key="S.Nav.Gpu">GPU</sys:String>
+    <sys:String x:Key="S.Nav.Storage">Накопитель</sys:String>
+    <sys:String x:Key="S.Nav.Fan">Вентилятор</sys:String>
+    <sys:String x:Key="S.Nav.Power">Мощность</sys:String>
+    <sys:String x:Key="S.Nav.Settings">Настройки</sys:String>
+
+    <sys:String x:Key="S.Action.Ok">ОК</sys:String>
+    <sys:String x:Key="S.Action.Cancel">Отмена</sys:String>
+    <sys:String x:Key="S.Action.Close">Закрыть</sys:String>
+    <sys:String x:Key="S.Shell.DesktopUnavailable">Не удалось запустить центр управления. Повторить? Если ошибка повторится, восстановите установку.</sys:String>
+    <sys:String x:Key="S.Shell.TouchUnavailable">Не удалось открыть малое окно. Повторите попытку или проверьте установку.</sys:String>
+    <sys:String x:Key="S.Action.Confirm">Подтвердить</sys:String>
+    <sys:String x:Key="S.Action.Back">Назад</sys:String>
+
+
+    <sys:String x:Key="S.Empty.NoData">Нет данных</sys:String>
+    <sys:String x:Key="S.Empty.NoDevice">Устройство не обнаружено</sys:String>
+    <sys:String x:Key="S.Status.Ready">Готово</sys:String>
+    <sys:String x:Key="S.Status.Copied">Скопировано</sys:String>
+    <sys:String x:Key="S.Status.CopyFailed">Не удалось скопировать</sys:String>
+    <sys:String x:Key="S.Status.Loading">Загрузка…</sys:String>
+
+    <sys:String x:Key="S.Settings.Language">Язык</sys:String>
+    <sys:String x:Key="S.Language.ChineseTraditional">繁體中文</sys:String>
+    <sys:String x:Key="S.Language.Russian">Русский</sys:String>
+    <sys:String x:Key="S.Language.Chinese">简体中文</sys:String>
+    <sys:String x:Key="S.Language.Japanese">日本語</sys:String>
+    <sys:String x:Key="S.Language.German">Deutsch</sys:String>
+    <sys:String x:Key="S.Language.English">English</sys:String>
+
+    <sys:String x:Key="S.Tray.Tip">AOOSTAR Controller · Дисплей и сенсорное управление</sys:String>
+    <sys:String x:Key="S.Tray.ShowMain">Показать главное окно</sys:String>
+    <sys:String x:Key="S.Tray.RestoreLast">Восстановить предыдущую конфигурацию дисплея</sys:String>
+    <sys:String x:Key="S.Tray.Exit">Выход</sys:String>
+    <sys:String x:Key="S.Tray.Unavailable">Трей недоступен, меню трея временно не открывается</sys:String>
+
+    <!-- 总览四卡（B2，SDS §2.3）：卡片标题 / 卡内指标行 / 底部三格与取值。
+         B2 把"图形设备/存储"两个分区标题换成卡片标题（同一批信息换了容器），
+         "CPU 温度"标签随大字号读数一起撤掉：温度由卡标题 + 单位自证，不再重复写一遍。 -->
+    <sys:String x:Key="S.Overview.Metric.CpuPower">Энергопотребление CPU</sys:String>
+    <sys:String x:Key="S.Overview.Metric.MemoryUsed">Использовано {size}</sys:String>
+    <sys:String x:Key="S.Overview.Storage.Disk">Накопитель {index}</sys:String>
+    <sys:String x:Key="S.Overview.Storage.Detail">Использовано {used} / {total} · свободно {free}</sys:String>
+    <sys:String x:Key="S.Overview.Gpu.None">Видеокарта не обнаружена</sys:String>
+        <sys:String x:Key="S.Overview.Gpu.More">Ещё видеокарт: {count}</sys:String>
+    <sys:String x:Key="S.Overview.Gpu.ColTemp">Температура</sys:String>
+    <sys:String x:Key="S.Overview.Gpu.ColLoad">Загрузка</sys:String>
+    <sys:String x:Key="S.Overview.Storage.None">Нет доступных данных о накопителях</sys:String>
+    <sys:String x:Key="S.Overview.Status.CpuFan">Вентилятор CPU</sys:String>
+    <sys:String x:Key="S.Overview.Status.SsdFan">Вентилятор SSD</sys:String>
+    <sys:String x:Key="S.Overview.Status.PowerMode">Режим энергопотребления</sys:String>
+    <sys:String x:Key="S.Overview.Status.Controller">Состояние контроллера</sys:String>
+    <sys:String x:Key="S.Overview.Control.Held">Управляет AOOSTAR Controller</sys:String>
+    <sys:String x:Key="S.Overview.Control.Firmware">Управление прошивкой</sys:String>
+    <sys:String x:Key="S.Overview.Control.Lost">Управление потеряно</sys:String>
+    <sys:String x:Key="S.Overview.Control.Disconnected">Служба не подключена</sys:String>
+    <sys:String x:Key="S.Overview.PowerMode.Silent">Тихий</sys:String>
+    <sys:String x:Key="S.Overview.PowerMode.Balanced">Сбалансированный</sys:String>
+    <sys:String x:Key="S.Overview.PowerMode.Performance">Производительность</sys:String>
+    <sys:String x:Key="S.Overview.PowerMode.Indeterminate">Не удалось определить</sys:String>
+    <sys:String x:Key="S.Overview.PowerMode.Unavailable">Ошибка чтения</sys:String>
+    <sys:String x:Key="S.Overview.Storage.More">Ещё дисков: {count}</sys:String>
+
+    <!-- 风扇页（B2，SDS §4.5A / §4.5B）：主页两台转速 + 控制状态、三档快切与曲线摘要、
+         曲线编辑器、配置抽屉。文案按"主页 / 编辑器 / 抽屉"三段排列，与页面结构同序。 -->
+    <sys:String x:Key="S.Fan.Rpm.Cpu">Вентилятор CPU</sys:String>
+    <sys:String x:Key="S.Fan.Rpm.System">Вентилятор SSD</sys:String>
+    <!-- 未映射通道的通用名（通道 2/3 分别复用 S.Fan.Rpm.Cpu / System，不另建一套）。 -->
+    <sys:String x:Key="S.Fan.Rpm.Channel">Вентилятор {index}</sys:String>
+    <sys:String x:Key="S.Fan.Rpm.None">Вентиляторы не обнаружены</sys:String>
+    <!-- 通道在、这一拍读不到数（与"没有风扇"是两句不同的实话）：M11 迁移动态句时启用。 -->
+    <sys:String x:Key="S.Fan.Rpm.Unavailable">Показания недоступны</sys:String>
+    <sys:String x:Key="S.Fan.ConnectionLabel">Подключение к ПО</sys:String>
+    <sys:String x:Key="S.Fan.ConnectionOk">Подключено</sys:String>
+    <sys:String x:Key="S.Fan.ConnectionLost">Не подключено</sys:String>
+    <sys:String x:Key="S.Fan.OwnerLabel">Управление вентилятором</sys:String>
+    <sys:String x:Key="S.Fan.OwnerApp">Управляет AOOSTAR Controller</sys:String>
+    <sys:String x:Key="S.Fan.OwnerFirmware">Управление прошивкой</sys:String>
+    <sys:String x:Key="S.Fan.StrategyLabel">Стратегия управления</sys:String>
+    <sys:String x:Key="S.Fan.Takeover">Принять управление вентилятором</sys:String>
+    <sys:String x:Key="S.Fan.QuickTitle">Быстрые режимы</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Silent">Тихий</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Standard">Сбалансированный</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Strong">Производительность</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Silent.Desc">Приоритет тихой работы</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Balanced.Desc">Для повседневных задач</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Strong.Desc">Максимальное охлаждение</sys:String>
+    <sys:String x:Key="S.Fan.CurveTitle">Кривая вентилятора</sys:String>
+    <sys:String x:Key="S.Fan.CurvePointsFmt">точек</sys:String>
+    <sys:String x:Key="S.Fan.Profiles">Профили кривых</sys:String>
+    <sys:String x:Key="S.Fan.EditCurve">Редактировать кривую вентилятора</sys:String>
+    <sys:String x:Key="S.Fan.ReturnFirmware">Вернуть управление прошивке</sys:String>
+    <sys:String x:Key="S.Fan.ReturnConfirm">Управление вентиляторами перейдёт к прошивке. AOOSTAR Controller перестанет регулировать скорость.</sys:String>
+
+    <sys:String x:Key="S.Fan.EditorTitle">Редактирование кривой</sys:String>
+    <sys:String x:Key="S.Fan.Back">Назад</sys:String>
+    <sys:String x:Key="S.Fan.Unsaved">Текущая кривая не сохранена</sys:String>
+    <sys:String x:Key="S.Fan.SaveAndBack">Сохранить и вернуться</sys:String>
+    <sys:String x:Key="S.Fan.Discard">Отменить изменения</sys:String>
+    <sys:String x:Key="S.Fan.KeepEditing">Продолжить редактирование</sys:String>
+    <sys:String x:Key="S.Fan.Apply">Применить кривую</sys:String>
+    <sys:String x:Key="S.Fan.AddPoint">Добавить точку</sys:String>
+    <sys:String x:Key="S.Fan.RemovePoint">Удалить точку</sys:String>
+    <!-- ± 微调按钮的无障碍名字（按钮上只有「− / +」两个符号，读屏器读不出方向）。 -->
+    <sys:String x:Key="S.Fan.Nudge.Up">Повысить на 1 %</sys:String>
+    <sys:String x:Key="S.Fan.Nudge.Down">Понизить на 1 %</sys:String>
+    <sys:String x:Key="S.Fan.DutyAxis">Вертикальная ось: скважность вентилятора (%)</sys:String>
+    <sys:String x:Key="S.Fan.TempAxis">Температура °C</sys:String>
+    <sys:String x:Key="S.Fan.Map.Idle">Кривая ещё не задана</sys:String>
+    <sys:String x:Key="S.Fan.Map.WithRpm">Текущее {current} → фактически {measured}</sys:String>
+    <sys:String x:Key="S.Fan.Map.NoRpm">Текущее {current} (обороты не читаются)</sys:String>
+    <sys:String x:Key="S.Fan.Map.MeasuredOnly">Фактически {measured}</sys:String>
+
+    <sys:String x:Key="S.Fan.NewProfile">Создать профиль</sys:String>
+    <sys:String x:Key="S.Fan.Rename">Переименовать</sys:String>
+    <sys:String x:Key="S.Fan.Delete">Удалить</sys:String>
+    <sys:String x:Key="S.Fan.DeleteConfirm">Подтвердите удаление</sys:String>
+    <sys:String x:Key="S.Fan.Save">Сохранить</sys:String>
+    <sys:String x:Key="S.Fan.SaveAs">Сохранить как</sys:String>
+    <sys:String x:Key="S.Fan.Revert">Восстановить</sys:String>
+    <sys:String x:Key="S.Fan.ProfileName">Название</sys:String>
+    <sys:String x:Key="S.Fan.EmptyProfiles">Нет сохранённых профилей</sys:String>
+    <sys:String x:Key="S.Fan.Dirty">Не сохранено</sys:String>
+
+    <!-- GPU 页刷新显卡列表（gpu.rescan）：热插的卡不在服务端 LHM 硬件树里，需主动重开枚举。
+         四条提示分别对应"正在枚举 / 枚举成功 / 枚举失败 / 本版本未接入"，空态另有 S.Gpu.None。 -->
+    <sys:String x:Key="S.Gpu.Refresh">Обновить список видеокарт</sys:String>
+    <sys:String x:Key="S.Gpu.Refresh.Busy">Идёт повторное перечисление видеокарт…</sys:String>
+    <sys:String x:Key="S.Gpu.Refresh.Done">Перечисление выполнено, всего видеокарт: {count}</sys:String>
+    <sys:String x:Key="S.Gpu.Refresh.Failed">Не удалось повторно перечислить: {reason}</sys:String>
+    <sys:String x:Key="S.Gpu.Refresh.Fault">Не удалось повторно перечислить: внутренняя ошибка интерфейса</sys:String>
+    <sys:String x:Key="S.Gpu.Refresh.Unavailable">Служба не подключена, список видеокарт нельзя обновить</sys:String>
+    <sys:String x:Key="S.Gpu.None">Видеокарта не обнаружена</sys:String>
+    <sys:String x:Key="S.Gpu.Rescan.NoData">В ответе службы отсутствуют данные повторного сканирования</sys:String>
+    <sys:String x:Key="S.Gpu.Rescan.BadPayload">Не удалось разобрать ответ повторного сканирования</sys:String>
+
+    <!-- GPU 页多卡下钻（B4-2，D3 裁决）：单卡直展只有一张卡，用不到这两个词；
+         多卡列表的「详情」与详情页的「返回」成对出现，缺一个就回不去。 -->
+    <sys:String x:Key="S.Gpu.Detail">Подробнее</sys:String>
+    <sys:String x:Key="S.Gpu.Back">Назад</sys:String>
+
+    <!-- 存储页（B4-2，U-30…U-32）：容量一句三数（已用/总/剩）、读与写两列、温度一行，
+         以及协议里没有的三个入口（SMART/接口/固件）的「暂不支持」标注。 -->
+    <sys:String x:Key="S.Storage.Capacity">Использовано {used} / всего {total} (осталось {free})</sys:String>
+    <sys:String x:Key="S.Storage.Partition.Name">Накопитель {index}</sys:String>
+    <sys:String x:Key="S.Storage.Capacity.Partial">Всего {total} (осталось {free})</sys:String>
+    <sys:String x:Key="S.Storage.Read">Чтение</sys:String>
+    <sys:String x:Key="S.Storage.Write">Запись</sys:String>
+    <sys:String x:Key="S.Storage.Temperature">Температура</sys:String>
+    <sys:String x:Key="S.Storage.Health">Здоровье</sys:String>
+    <sys:String x:Key="S.Storage.Smart.LifeLabel">Ресурс</sys:String>
+    <sys:String x:Key="S.Storage.Capability.Smart">Состояние SMART</sys:String>
+    <sys:String x:Key="S.Storage.Smart.Missing">Данные SMART не получены</sys:String>
+    <sys:String x:Key="S.Storage.Smart.HealthUnavailable">Состояние здоровья не получено (интерфейс и прошивка в порядке, не удалось запросить журнал здоровья)</sys:String>
+    <sys:String x:Key="S.Storage.Smart.NeedAdmin">Для чтения SMART требуются права администратора; запустите AOOSTAR Controller от имени администратора, чтобы видеть здоровье, интерфейс и прошивку.</sys:String>
+    <sys:String x:Key="S.Storage.Smart.CyclesValue">{n} раз</sys:String>
+    <sys:String x:Key="S.Storage.Smart.HoursValue">{n} ч</sys:String>
+    <sys:String x:Key="S.Storage.Capability.Interface">Интерфейс</sys:String>
+    <sys:String x:Key="S.Storage.Capability.TransferMode">Скорость интерфейса</sys:String>
+    <sys:String x:Key="S.Storage.Capability.Firmware">Прошивка</sys:String>
+    <sys:String x:Key="S.Storage.Capability.Serial">Серийный номер</sys:String>
+    <sys:String x:Key="S.Storage.Capability.PowerCycles">Число включений питания</sys:String>
+    <sys:String x:Key="S.Storage.Capability.PowerHours">Время работы</sys:String>
+    <sys:String x:Key="S.Storage.Capability.HostRead">Прочитано хостом</sys:String>
+    <sys:String x:Key="S.Storage.Capability.HostWritten">Записано хостом</sys:String>
+    <sys:String x:Key="S.Storage.Capability.UnsafeShutdowns">Аварийные отключения</sys:String>
+    <sys:String x:Key="S.Storage.Capability.MediaErrors">Ошибки целостности</sys:String>
+    <sys:String x:Key="S.Storage.Bus.Nvme">NVMe</sys:String>
+    <sys:String x:Key="S.Storage.Bus.Sata">SATA</sys:String>
+    <sys:String x:Key="S.Storage.Bus.Usb">USB</sys:String>
+    <sys:String x:Key="S.Storage.Bus.Other">Другое</sys:String>
+    <sys:String x:Key="S.Storage.Smart.Ok">Исправен</sys:String>
+    <sys:String x:Key="S.Storage.Smart.OkWithUsage">Исправен · ресурс израсходован на {used} %</sys:String>
+    <sys:String x:Key="S.Storage.Smart.Warning">Предупреждение</sys:String>
+    <sys:String x:Key="S.Storage.Smart.WarningWithUsage">Предупреждение · ресурс израсходован на {used} %</sys:String>
+    <sys:String x:Key="S.Storage.Smart.Bad">Неисправен</sys:String>
+
+    <!-- 设置页「显示」区（B1.5，SDS §5.9）：显示模式三选一 / 主屏二选一 / 相对位置 /
+         状态行 / 三个 L3′ 操作。禁用原因与状态行也在这里——它们是这一区唯一会变的文案。 -->
+    <sys:String x:Key="S.Settings.Display.Title">Дисплей</sys:String>
+    <sys:String x:Key="S.Settings.Display.Mode">Режим дисплея</sys:String>
+    <sys:String x:Key="S.Settings.Display.Mode.Extended">Расширенный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Mode.InternalOnly">Только встроенный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Mode.ExternalOnly">Только внешний</sys:String>
+    <sys:String x:Key="S.Settings.Display.Layout">Взаимное расположение</sys:String>
+    <sys:String x:Key="S.Settings.Display.Layout.BuiltInLeft">Встроенный слева от внешнего</sys:String>
+    <sys:String x:Key="S.Settings.Display.Layout.BuiltInRight">Встроенный справа от внешнего</sys:String>
+    <sys:String x:Key="S.Settings.Display.Layout.Editor">Точная настройка…</sys:String>
+    <sys:String x:Key="S.Settings.Display.Apply">Применить</sys:String>
+    <sys:String x:Key="S.Settings.Display.Restore">Восстановить предыдущую конфигурацию дисплея</sys:String>
+    <sys:String x:Key="S.Settings.Display.SetNative">Установить 1920×1080</sys:String>
+    <sys:String x:Key="S.Settings.Display.Status">Дисплей: {topology} · основной={primary} · {state}</sys:String>
+    <sys:String x:Key="S.Settings.Display.Status.PrimaryInternal">встроенный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Status.PrimaryExternal">внешний</sys:String>
+    <sys:String x:Key="S.Settings.Display.Status.PrimaryUnknown">неизвестно</sys:String>
+    <sys:String x:Key="S.Settings.Display.Topology.Extended">Расширенный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Topology.InternalOnly">Только встроенный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Topology.ExternalOnly">Только внешний</sys:String>
+    <sys:String x:Key="S.Settings.Display.Topology.Cloned">Дублирование</sys:String>
+    <sys:String x:Key="S.Settings.Display.Topology.Unknown">Неизвестно</sys:String>
+    <sys:String x:Key="S.Settings.Display.Status.Normal">В норме</sys:String>
+    <sys:String x:Key="S.Settings.Display.Status.Degraded">Деградация: мини-экран не распознан</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.PrimaryBadge">Основной</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">Встроенный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.Tag.External">Внешний</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.State.Active">Активный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.State.Available">Доступен</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.State.Offline">Отключён</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.Position">Позиция {position}</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.SetPrimary">Сделать основным</sys:String>
+    <sys:String x:Key="S.Settings.Display.TouchSection">Привязка сенсорного ввода</sys:String>
+    <sys:String x:Key="S.Settings.Display.BindTouch">Привязать к GEM12</sys:String>
+    <sys:String x:Key="S.Settings.Display.AutoMap">Автопривязка касаний к GEM12</sys:String>
+    <sys:String x:Key="S.Settings.Display.AutoMapFailed">Не удалось сохранить настройки касаний</sys:String>
+    <sys:String x:Key="S.Settings.Display.LayoutEditor.Title">Расположение экранов</sys:String>
+    <sys:String x:Key="S.Settings.Display.LayoutEditor.Hint">Перетащите встроенный экран, чтобы изменить расположение; у края основного экрана выполняется автоматическое выравнивание.</sys:String>
+    <sys:String x:Key="S.Settings.Display.LayoutEditor.Offset">Смещение: {offset} (физические пиксели, относительно основного экрана)</sys:String>
+    <sys:String x:Key="S.Settings.Display.LayoutEditor.Saved">Сохранено; при следующем запуске в расширенном режиме экраны будут расположены так.</sys:String>
+    <sys:String x:Key="S.Settings.Display.LayoutEditor.Apply">Применить</sys:String>
+    <sys:String x:Key="S.Settings.Display.LayoutEditor.Save">Сохранить</sys:String>
+    <sys:String x:Key="S.Settings.Display.LayoutEditor.Reset">Сбросить</sys:String>
+
+    <sys:String x:Key="S.Settings.Display.Hint.NoExternal">Внешний монитор не обнаружен</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.NoBuiltIn">Собственный дисплей не распознан</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Remote">Недоступно в сеансе удалённого рабочего стола</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.EscapeMissing">Горячие клавиши и трей недоступны, после переключения восстановление может не сработать; функция временно отключена</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.UpToDate">Уже установлен этот режим дисплея</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.NotSelectable">Режим сейчас недоступен (см. причину выше)</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.LayoutNeedsExtended">Взаимное расположение действует в расширенном режиме; при переходе экраны будут размещены в этом направлении</sys:String>
+    <!-- 显示区按钮与闸门理由（M11-C2b）：存键 + 现渲染，切语言后重算。 -->
+    <sys:String x:Key="S.Settings.Display.Toggle.TurnOff">Отключить собственный дисплей</sys:String>
+    <sys:String x:Key="S.Settings.Display.Toggle.TurnOn">Включить собственный дисплей</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.NoActiveDisplay">Нет доступных дисплеев</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.NativeAlready">Уже установлено {width}×{height}</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoBuiltIn">Собственный дисплей не распознан, переключать нечего</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Toggle.VirtualOnly">Есть только виртуальный внешний экран, после отключения изображения не будет</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoPhysical">Нет физического внешнего монитора, после отключения изображения не будет</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">Нужен один дисплей GEM12</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.BuiltInInactive">Собственный дисплей сейчас выключен, сначала включите его</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoDevice">Сенсорные устройства не обнаружены</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoneSelected">Не выбрано ни одного сенсорного устройства (привязка выполняется только для выбранных)</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.NoBackup">Сохранённая конфигурация дисплея для восстановления отсутствует</sys:String>
+    <sys:String x:Key="S.Settings.Display.StartupExtendFailed">Не удалось перейти в расширенный режим при запуске: {reason}</sys:String>
+
+    <!-- 自带屏/外接屏两行（M11-C2a）：合成句里" · "与括号都随语言，故整句成键。 -->
+    <sys:String x:Key="S.Settings.Display.BuiltIn.Unknown">Собственный дисплей: не распознан</sys:String>
+    <sys:String x:Key="S.Settings.Display.BuiltIn.Value">Собственный дисплей: {name} · {friendly} · {state}</sys:String>
+    <sys:String x:Key="S.Settings.Display.BuiltIn.State.Active">Активен</sys:String>
+    <sys:String x:Key="S.Settings.Display.BuiltIn.State.Inactive">Выключен</sys:String>
+    <sys:String x:Key="S.Settings.Display.External.Value">Внешний дисплей: {friendly} ({gdi})</sys:String>
+    <sys:String x:Key="S.Settings.Display.External.NoneVirtual">Внешний дисплей не обнаружен (есть {count} виртуальных/удалённых экранов)</sys:String>
+    <sys:String x:Key="S.Settings.Display.External.None">Внешний дисплей не обнаружен</sys:String>
+
+    <!-- 设置页三级分区 + 软件设置（B3b-2 / U-53 / D3）：常用/高级/关于、开机自启、刷新频率、
+         托盘入口、绑定确认、执行态、覆盖层文案。 -->
+    <sys:String x:Key="S.Settings.Section.Hardware">Оборудование</sys:String>
+    <sys:String x:Key="S.Settings.Section.Language">Язык</sys:String>
+    <sys:String x:Key="S.Settings.About.Description.Title">О программе</sys:String>
+    <sys:String x:Key="S.Settings.About.Description.Subtitle">About this app</sys:String>
+    <sys:String x:Key="S.Settings.About.Description.Body">AOOSTAR Controller — приложение для мониторинга и управления оборудованием мини-ПК AOOSTAR с сенсорным экраном: живые показатели CPU / GPU / памяти / накопителей / вентиляторов / питания, а также режимы экрана, кривые вентиляторов и уровни мощности. Все данные берутся с локальных датчиков и никуда не отправляются.</sys:String>
+    <sys:String x:Key="S.Settings.Section.Software">Программы</sys:String>
+    <sys:String x:Key="S.Settings.Section.Display">Дисплей</sys:String>
+    <sys:String x:Key="S.Settings.Section.About">О программе</sys:String>
+    <sys:String x:Key="S.Settings.CloseConfirm.Consequence">После закрытия случайное нажатие × приведёт к выходу, управление вентилятором вернётся прошивке</sys:String>
+    <sys:String x:Key="S.Settings.Software.Title">Настройки приложения</sys:String>
+    <sys:String x:Key="S.Settings.Software.AutoStart">Автозапуск</sys:String>
+    <sys:String x:Key="S.Settings.Software.AutoStart.On">Автозапуск включён</sys:String>
+    <sys:String x:Key="S.Settings.Software.AutoStart.Off">Автозапуск выключен</sys:String>
+    <sys:String x:Key="S.Settings.Software.AutoStart.ManagedByInstaller">Настроено установщиком (отменяется при переустановке)</sys:String>
+    <!-- 悬浮框开关（M13-C）：只在「仅外接」下实际显示，开关本身常显。 -->
+    <sys:String x:Key="S.Settings.Software.FloatingWidget">Показывать плавающий виджет</sys:String>
+    <!-- 报错朗读开关（M15）：只管报错自动朗读，不管彩蛋；不加黄字说明（M13-B 口径）。 -->
+    <sys:String x:Key="S.Settings.Software.BibiBobo">Биби-бобо при ошибках</sys:String>
+    <sys:String x:Key="S.Settings.Software.RefreshRate">Частота обновления мониторинга</sys:String>
+    <sys:String x:Key="S.Settings.Software.RefreshRate.Slow">0.5 раза/с</sys:String>
+    <sys:String x:Key="S.Settings.Software.RefreshRate.Normal">1 раз/с</sys:String>
+    <sys:String x:Key="S.Settings.Software.RefreshRate.Fast">2 раза/с</sys:String>
+    <sys:String x:Key="S.Settings.Software.TrayMenu">Открыть меню трея</sys:String>
+    <sys:String x:Key="S.Settings.Software.TrayMenuHint">На сенсорном экране нет значка в трее — здесь открывается то же меню</sys:String>
+    <sys:String x:Key="S.Settings.Display.BindConfirm.Danger">При ошибке привязки может выйти из строя единственное устройство ввода</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.PendingUnresolved">Ещё одно изменение дисплея не подтверждено; сначала выберите «Сохранить» или «Восстановить сейчас»</sys:String>
+
+
+    <!-- 取数失败事实（M11-A2）：生产点存键/词表串，消费点按当前语言渲染。 -->
+    <sys:String x:Key="S.Ipc.NotConnected">Соединение со службой ещё не установлено</sys:String>
+    <sys:String x:Key="S.Ipc.Disconnected">Соединение со службой разорвано</sys:String>
+    <sys:String x:Key="S.Ipc.MissingData">В ответе службы отсутствуют данные</sys:String>
+    <sys:String x:Key="S.Ipc.ParseFailed">Сообщение не удаётся разобрать</sys:String>
+    <sys:String x:Key="S.Ipc.EmptyPayload">Сообщение пустое</sys:String>
+    <sys:String x:Key="S.Ipc.FrameTooLarge">Длина сообщения превышает лимит протокола ({size} B)</sys:String>
+    <sys:String x:Key="S.Ipc.ReadTimeout">Истекло время ожидания ответа службы</sys:String>
+    <sys:String x:Key="S.Ipc.ServerClosed">Служба закрыла соединение</sys:String>
+    <sys:String x:Key="S.Ipc.FrameLengthInvalid">Недопустимая длина сообщения службы ({size} B)</sys:String>
+    <sys:String x:Key="S.Ipc.BodyTimeout">Истекло время чтения тела ответа службы</sys:String>
+    <sys:String x:Key="S.Ipc.BodyTruncated">Ответ службы обрезан</sys:String>
+    <sys:String x:Key="S.Ipc.ResponseUnparsable">Ответ службы не удаётся разобрать</sys:String>
+    <sys:String x:Key="S.Ipc.ResponseMismatch">Ответ не соответствует запросу</sys:String>
+    <sys:String x:Key="S.Ipc.CommFailed">Ошибка связи со службой: {detail}</sys:String>
+    <sys:String x:Key="S.Error.LeaseRequestFailed">Не удалось запросить управление: {reason}</sys:String>
+    <!-- 报告结果与版本行（M11-C2c）：设置页最后四格的老形态收尾。 -->
+    <sys:String x:Key="S.Settings.Report.Saved">Отчёт создан: {path}</sys:String>
+    <sys:String x:Key="S.Settings.Report.Failed">Не удалось создать отчёт; проверьте место на диске или права доступа</sys:String>
+    <sys:String x:Key="S.Settings.Version.Value">{version}</sys:String>
+    <sys:String x:Key="S.Settings.Version.Unknown">Версия неизвестна</sys:String>
+
+    <!-- 触控设备行（M11-C2d）：行只存事实，文案在这里现渲染；列表不重建，切语言逐行通知。 -->
+    <sys:String x:Key="S.Settings.Touch.Kind.Physical">Физический HID</sys:String>
+    <sys:String x:Key="S.Settings.Touch.Kind.Virtual">Удалённое · пропуск</sys:String>
+    <sys:String x:Key="S.Settings.Touch.Unmapped">Не сопоставлено</sys:String>
+    <sys:String x:Key="S.Settings.Touch.Line">{name} · {kind}</sys:String>
+    <sys:String x:Key="S.Settings.Touch.Binding.Plain">→ {display}</sys:String>
+    <sys:String x:Key="S.Settings.Touch.Binding.Bound">→ {display} (привязан к собственному экрану)</sys:String>
+    <sys:String x:Key="S.Settings.Busy.ApplyMode">Переключение дисплея…</sys:String>
+    <sys:String x:Key="S.Settings.Busy.Restore">Восстановление конфигурации дисплея…</sys:String>
+    <sys:String x:Key="S.Settings.Busy.SetNative">Смена разрешения…</sys:String>
+    <sys:String x:Key="S.Settings.Busy.BindTouch">Привязка сенсорного ввода…</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.Topology.Title">Топология дисплея изменена</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.Topology.Subtitle">сек. до автоматического восстановления предыдущей конфигурации дисплея</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.Resolution.Title">Разрешение изменено</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.Resolution.Subtitle">сек. до автоматического восстановления исходного разрешения</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.Keep">Сохранить</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.RestoreReason.Topology">Возвращена предыдущая конфигурация дисплея (по кнопке «Восстановить сейчас» или по таймауту)</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.RestoreReason.Mode">Возвращено исходное разрешение (по кнопке «Восстановить сейчас» или по таймауту)</sys:String>
+
+    <!-- 功率页（B3a，SDS §2.5 / 核查 U-43…U-49）：档位卡、自定义区（滑块 + 数字 + 应用）、
+         开机恢复。区间与提示文案由视图模型生成（它们要带本机实测数字），这里只放固定文案。
+         三档叫安静/平衡/性能（用户裁决 D1），与风扇页同一套词。 -->
+    <sys:String x:Key="S.Power.Tiers">Уровни мощности</sys:String>
+    <sys:String x:Key="S.Power.Tier.Quiet">Тихий</sys:String>
+    <sys:String x:Key="S.Power.Tier.Balanced">Сбалансированный</sys:String>
+    <sys:String x:Key="S.Power.Tier.Performance">Производительность</sys:String>
+    <sys:String x:Key="S.Power.Custom">Пользовательская мощность</sys:String>
+    <sys:String x:Key="S.Power.Apply">Применить</sys:String>
+    <sys:String x:Key="S.Power.Applying">Запись мощности, подождите…</sys:String>
+    <sys:String x:Key="S.Power.Range.NotWritable">На этом устройстве диапазон мощности недоступен</sys:String>
+    <sys:String x:Key="S.Power.Range.ProbeFailed">Не удалось определить диапазон, настройка недоступна</sys:String>
+    <sys:String x:Key="S.Power.Range.Value">Доступно {min}–{max} W</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Check">После перезагрузки автоматически восстановить последние применённые настройки мощности</sys:String>
+    <sys:String x:Key="S.Power.RestoreRule">Значения выше заводских требуют ручного подтверждения</sys:String>
+
+    <!-- CPU 页逐核折叠区（B4-1，U-22…U-26，D2 全 GHz）：标题、折叠开关互斥文案、
+         缺拍「保留」小标（行尾与主卡同款）、无逐核数据的空态说明。 -->
+    <sys:String x:Key="S.Cpu.PerCore.Retained">Сохранено</sys:String>
+    <!-- 壳层状态条与抽屉（M11 前的 XAML 硬编码清理）：窗口标题不在这里——
+         它是单实例 FindWindow 的定位依据（MainWindow.WindowTitle），本地化会让英文界面下的
+         "第二实例唤醒第一实例"失效，整条标题链路留到 M11 一起改。 -->
+    <sys:String x:Key="S.Drawer.Close">Закрыть панель</sys:String>
+
+    <!-- CPU 页四张主卡的字段名 + 逐核表头：与 GPU 页的「占用率」分开成两个键，
+         因为两页将来对"这个百分比是谁的口径"可能给出不同的解释文案。 -->
+    <sys:String x:Key="S.Cpu.Usage">Загрузка</sys:String>
+    <sys:String x:Key="S.Cpu.Temperature">Температура</sys:String>
+    <sys:String x:Key="S.Cpu.PackagePower">Энергопотребление пакета</sys:String>
+    <sys:String x:Key="S.Cpu.CoreClock">Текущая частота ядер</sys:String>
+    <sys:String x:Key="S.Cpu.Trend.Title">Динамика нагрузки</sys:String>
+    <sys:String x:Key="S.Cpu.TemperatureTrend.Title">Динамика температуры</sys:String>
+
+    <!-- GPU 页逐卡字段名与标签（「图形」不在此列：页面标题复用 S.Nav.Gpu）。 -->
+    <sys:String x:Key="S.Gpu.Integrated">Интегрированная</sys:String>
+    <sys:String x:Key="S.Gpu.Virtual">Виртуальное устройство</sys:String>
+    <sys:String x:Key="S.Gpu.Usage">Загрузка</sys:String>
+    <sys:String x:Key="S.Gpu.Memory">Видеопамять (использовано / всего)</sys:String>
+    <sys:String x:Key="S.Gpu.Link">Интерфейс</sys:String>
+    <sys:String x:Key="S.Gpu.MemoryClock">Частота памяти</sys:String>
+    <sys:String x:Key="S.Gpu.CoreClock">Частота ядра</sys:String>
+    <sys:String x:Key="S.Gpu.Temperature">Температура</sys:String>
+    <sys:String x:Key="S.Gpu.Power">Мощность</sys:String>
+
+    <!-- 退出确认层：正文两行是分开的键，断行位置由 XAML 的 LineBreak 决定（不交给自动换行）。 -->
+    <sys:String x:Key="S.Exit.Title">Выйти из AOOSTAR Controller?</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line1">После выхода служба мониторинга продолжит работу,</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line2">управление вентилятором вернётся прошивке.</sys:String>
+    <sys:String x:Key="S.Exit.DontAskAgain">Больше не показывать</sys:String>
+    <sys:String x:Key="S.Exit.Exit">Выход</sys:String>
+
+    <!-- 风扇接管同意层（启动决策）：按钮「接管风扇」复用 S.Fan.Takeover。 -->
+    <sys:String x:Key="S.FanConsent.Title">Разрешить AOOSTAR Controller управлять вентиляторами?</sys:String>
+    <sys:String x:Key="S.FanConsent.Hint">Управление можно вернуть на странице вентилятора в любой момент.</sys:String>
+    <sys:String x:Key="S.FanConsent.MonitorOnly">Только мониторинг</sys:String>
+
+    <sys:String x:Key="S.Pad.Clear">Очистить</sys:String>
+    <sys:String x:Key="S.Storage.Empty">Нет данных о разделах для отображения.</sys:String>
+    <sys:String x:Key="S.Storage.SmartLoading">Чтение данных SMART…</sys:String>
+    <sys:String x:Key="S.Storage.CachedHint">Прошлое значение; обновление в фоне…</sys:String>
+    <sys:String x:Key="S.Storage.SmartAttrHeader">Атрибуты S.M.A.R.T.</sys:String>
+    <sys:String x:Key="S.Storage.SmartInfoHeader">Сведения S.M.A.R.T.</sys:String>
+    <sys:String x:Key="S.Storage.SmartAttrName">Имя</sys:String>
+    <sys:String x:Key="S.Storage.SmartAttrValue">Значение</sys:String>
+    <sys:String x:Key="S.Storage.SmartRetry">Повторить</sys:String>
+    <sys:String x:Key="S.Storage.SmartIdentityWarning">Внимание: эти данные SMART могут относиться не к этому накопителю.</sys:String>
+    <sys:String x:Key="S.Storage.SmartUnavailable">Расширенное чтение SMART недоступно</sys:String>
+    <sys:String x:Key="S.Settings.Overlay.Restore">Восстановить сейчас</sys:String>
+
+    <!-- 设置页：显示器开关卡 / 风扇接管卡 / 关闭确认 / 诊断报告（原 XAML 硬编码文案）。 -->
+    <sys:String x:Key="S.Settings.Display.Toggle">Переключение дисплея</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Title">Управление вентиляторами</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Hint">При запуске AOOSTAR Controller может брать управление вентиляторами на себя.</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Ask">Спрашивать при запуске</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Always">Всегда принимать</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Never">Никогда</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Note">Изменения сохраняются сразу и вступают в силу при следующем запуске (сейчас управление вентиляторами не меняется).</sys:String>
+    <sys:String x:Key="S.Settings.CloseConfirm.Title">Подтверждение при закрытии окна</sys:String>
+    <sys:String x:Key="S.Settings.Diagnostics.Title">Диагностический отчёт</sys:String>
+    <sys:String x:Key="S.Settings.Diagnostics.Hint">При сбое создайте отчёт и отправьте его сопровождающему — это поможет найти проблему.</sys:String>
+    <sys:String x:Key="S.Settings.Diagnostics.Generate">Создать диагностический отчёт</sys:String>
+
+    <!-- 关于区「机型」只读行：取值来自机型档案（含 CPU 摘要），可编辑入口在高级分区的机型卡。
+         黄字说明键（S.Settings.About.MachineModel.Hint）已按 M14 裁决删除。 -->
+    <sys:String x:Key="S.Settings.About.MachineModel.Label">Модель:</sys:String>
+
+    <!-- 机型卡（M14）：两组单选 + 摘要 + 来源。具体型号名（GEM12 / Ryzen 7 8845HS / 其他）
+         是产品代号，不进字典（与 MachineModelResolver.Describe 的既有裁决一致）。 -->
+    <sys:String x:Key="S.Settings.Machine.Title">Модель устройства</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Hint">Записываются только модель устройства и модель CPU, поведение оборудования не меняется</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Model.Group">Поиск по модели или CPU</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Cpu.Group">Модель CPU</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Origin.User">Источник: приложение</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Origin.Installer">Источник: установщик</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Origin.Default">Источник: по умолчанию</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Cpu.Unknown">Не распознан</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Cpu.Auto">Авто</sys:String>
+    <sys:String x:Key="S.Settings.Machine.Cpu.Other">Другое</sys:String>
+    <!-- CPU 置灰理由（M14.1）：目录里只存键名（MachineCpu.NoteKey），文案两语言各一份，
+         英文界面不能漏中文。机型/CPU 名仍是产品代号不进字典。 -->
+    <sys:String x:Key="S.Machine.Auto">Авто</sys:String>
+
+    <!-- 错误码 / 显示码 / 风扇原因（M11-A1）：三类映射表都只存键，文案在这里。 -->
+    <!-- PendingUnresolved / NoPathForTarget / InvalidConfig / TopologyFailed / TouchIdentityMismatch
+         共用 S.Display.Fallback：它们对用户都只表现为"这次没成"，细分原因进证据串。
+         不要为它们单独加键——加了就是死键（ci_gate_i18n_keys 会红）。 -->
+    <sys:String x:Key="S.Fan.Reason.Unknown">Операция не завершена, повторите позже</sys:String>
+    <sys:String x:Key="S.Error.Ok">Успешно</sys:String>
+    <sys:String x:Key="S.Error.NotSupported">Эта модель устройства не поддерживает данную операцию</sys:String>
+    <sys:String x:Key="S.Error.Stale">Состояние изменилось, повторите</sys:String>
+    <sys:String x:Key="S.Error.ControlUnavailable">Канал управления временно недоступен</sys:String>
+    <sys:String x:Key="S.Error.LeaseNotHeld">Управление не получено</sys:String>
+    <sys:String x:Key="S.Error.OutOfRange">Значение вне допустимого диапазона</sys:String>
+    <sys:String x:Key="S.Error.WriteVerifyFailed">Проверка после записи не пройдена</sys:String>
+    <sys:String x:Key="S.Error.DriverUnavailable">Драйвер или аппаратный интерфейс недоступен</sys:String>
+    <sys:String x:Key="S.Error.DeviceBusy">Устройство занято, повторите позже</sys:String>
+    <sys:String x:Key="S.Error.RateLimited">Слишком частые операции, повторите позже</sys:String>
+    <sys:String x:Key="S.Error.Unauthorized">Нет авторизации (сбой рукопожатия или сеанс истёк)</sys:String>
+    <sys:String x:Key="S.Error.ProtocolMismatch">Несовпадение протокола (версии службы и интерфейса различаются)</sys:String>
+    <sys:String x:Key="S.Error.LeaseHeldByOther">Вентилятором управляет другое окно</sys:String>
+    <sys:String x:Key="S.Error.AuditUnavailable">Аудит недоступен, запись отклонена</sys:String>
+    <sys:String x:Key="S.Error.SafeMode">Служба в безопасном режиме (только для чтения)</sys:String>
+    <sys:String x:Key="S.Error.ReadbackMismatch">Прочитанное значение не совпадает с записанным</sys:String>
+    <sys:String x:Key="S.Error.Internal">Внутренняя ошибка службы</sys:String>
+    <sys:String x:Key="S.Error.Fallback">Служба вернула ошибку</sys:String>
+    <sys:String x:Key="S.Error.CdiMissing">Компонент чтения SMART отсутствует</sys:String>
+    <sys:String x:Key="S.Error.CdiTimeout">Тайм-аут чтения SMART</sys:String>
+    <sys:String x:Key="S.Error.CdiParseEmpty">Не удалось разобрать отчёт SMART</sys:String>
+    <sys:String x:Key="S.Error.CdiNoMatch">Целевой диск не найден</sys:String>
+    <sys:String x:Key="S.Display.NoActiveDisplay">Нет доступных дисплеев</sys:String>
+    <sys:String x:Key="S.Display.RemoteSession">Удалённый сеанс</sys:String>
+    <sys:String x:Key="S.Display.ModeUnsupported">Разрешение не поддерживается</sys:String>
+    <sys:String x:Key="S.Display.ReadbackMismatch">Несовпадение при чтении</sys:String>
+    <sys:String x:Key="S.Display.PlatformUnavailable">Системный интерфейс недоступен</sys:String>
+    <sys:String x:Key="S.Display.AccessDenied">Доступ запрещён</sys:String>
+    <sys:String x:Key="S.Display.WrongSession">Сеанс не совпадает</sys:String>
+    <sys:String x:Key="S.Display.NoBuiltIn">Встроенный экран не распознан</sys:String>
+    <sys:String x:Key="S.Display.NoTouchDevice">Нет сенсорного устройства</sys:String>
+    <sys:String x:Key="S.Display.BuiltInInactive">Встроенный экран выключен</sys:String>
+    <sys:String x:Key="S.Display.TouchMappingApiMissing">Сопоставление сенсорного ввода недоступно</sys:String>
+    <sys:String x:Key="S.Display.TouchMappingApiMismatch">Несовпадение сопоставления сенсорного ввода</sys:String>
+    <sys:String x:Key="S.Display.NoExternalDisplay">Нет внешнего монитора</sys:String>
+    <sys:String x:Key="S.Display.BlockedByVirtualOnly">Остался только виртуальный экран</sys:String>
+    <sys:String x:Key="S.Display.WatchdogNotAlive">Служба защиты не запущена</sys:String>
+    <sys:String x:Key="S.Display.NoBackup">Нет конфигурации для восстановления</sys:String>
+    <sys:String x:Key="S.Display.RolledBack">Выполнен откат</sys:String>
+    <sys:String x:Key="S.Display.PartialRestore">Расположение не восстановлено</sys:String>
+    <sys:String x:Key="S.Display.HotkeyUnavailable">Горячая клавиша недоступна</sys:String>
+    <sys:String x:Key="S.Display.EscapeHatchMissing">Переключение дисплея отключено</sys:String>
+    <sys:String x:Key="S.Display.PrimaryMismatch">Основной экран не переключился, как ожидалось</sys:String>
+    <sys:String x:Key="S.Display.TouchRebindFailed">Сенсор не привязан. Повторно привяжите его к GEM12 в настройках экрана.</sys:String>
+    <sys:String x:Key="S.Display.Ok">Успешно</sys:String>
+    <sys:String x:Key="S.Display.Fallback">Не удалось выполнить, повторите</sys:String>
+    <sys:String x:Key="S.Display.FailureFormat">{prefix} ({reason})</sys:String>
+    <sys:String x:Key="S.Fan.Reason.MissingTemps">Ключевые показания температуры недоступны, система не разрешает принять управление</sys:String>
+    <sys:String x:Key="S.Fan.Reason.MissingConfirm">Требуется подтверждение пользователя</sys:String>
+    <sys:String x:Key="S.Fan.Reason.Timeout">Истекло время ожидания ответа службы, повторите</sys:String>
+    <sys:String x:Key="S.Fan.Reason.QueueFull">Служба занята, повторите позже</sys:String>
+    <sys:String x:Key="S.Fan.Reason.Stopped">Служба управления не запущена</sys:String>
+    <sys:String x:Key="S.Fan.Reason.LeaseTaken">Управление занято</sys:String>
+    <sys:String x:Key="S.Fan.Reason.ControlUnavailable">Канал управления временно недоступен, повторите позже</sys:String>
+    <sys:String x:Key="S.Fan.Reason.AuditUnavailable">Запись отклонена (аудит недоступен)</sys:String>
+    <sys:String x:Key="S.Fan.Reason.Unauthorized">Нет авторизации или сеанс истёк</sys:String>
+    <sys:String x:Key="S.Fan.Reason.ProtocolMismatch">Версии службы и интерфейса не совпадают</sys:String>
+
+    <!-- 风扇页回执（M11-B1）：存键+参数，切语言后重渲染；档名复用 S.Fan.Preset.*。 -->
+    <sys:String x:Key="S.Fan.Feedback.TakenOver">Теперь приложение регулирует скорость вентиляторов.</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.PresetSwitched">Переключено на режим {preset} ({duty})</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.CurveApplied">Применена пользовательская кривая</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.CurveRestored">Восстановлена последняя пользовательская кривая</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Unknown">Неизвестно</sys:String>
+
+    <!-- 风扇页状态行与模式列（M11-B1）：存键+参数，切语言后重算。 -->
+    <sys:String x:Key="S.Fan.Status.NotConnected">Управление вентилятором не подключено (служба не соединена)</sys:String>
+    <sys:String x:Key="S.Fan.Status.NoWritableChannel">У этой модели нет каналов вентилятора с записью, ручное управление недоступно</sys:String>
+    <sys:String x:Key="S.Fan.Status.SafeMode">Служба в безопасном режиме (только для чтения), ручное управление вентилятором временно недоступно</sys:String>
+    <sys:String x:Key="S.Fan.Status.Locked">Защита вентиляторов отключила ручное управление. Проверьте датчики и службу.</sys:String>
+    <sys:String x:Key="S.Fan.Status.Unavailable">Управление вентилятором временно недоступно: {reason}</sys:String>
+    <sys:String x:Key="S.Fan.Status.UnavailableRetrying">Управление вентилятором временно недоступно, идёт повторная попытка</sys:String>
+
+    <!-- 能力清单禁用原因（M11-A2b）：DescribeBlock 存键现渲染；支持态返回 null，无占位键。 -->
+    <sys:String x:Key="S.Capability.NotProvided">Эта модель не предоставляет данную возможность (не подтверждено тестами)</sys:String>
+    <sys:String x:Key="S.Capability.PendingGate">Возможность ещё не подтверждена тестами, временно недоступна</sys:String>
+    <sys:String x:Key="S.Capability.Stale">Показания возможности устарели, временно недоступны</sys:String>
+    <sys:String x:Key="S.Capability.ControlUnavailable">Канал управления этой возможности недоступен</sys:String>
+    <sys:String x:Key="S.Capability.UnsupportedWithReason">Модель не поддерживает: {reason}</sys:String>
+    <sys:String x:Key="S.Capability.Unsupported">Модель не поддерживает данную возможность</sys:String>
+    <sys:String x:Key="S.Fan.Mode.Auto">Авто</sys:String>
+    <sys:String x:Key="S.Fan.Mode.Manual">Ручной</sys:String>
+    <sys:String x:Key="S.Fan.Mode.Locked">Защита</sys:String>
+    <sys:String x:Key="S.Fan.Mode.AutoFirmware">Авто (управление прошивкой)</sys:String>
+
+    <!-- 风扇页策略行与退出反馈（M11-B1）：策略行有跨拍缓存，缓存里存的也是键。 -->
+    <sys:String x:Key="S.Fan.Strategy.Firmware">Управление прошивкой</sys:String>
+    <sys:String x:Key="S.Fan.Strategy.ManualNoCurve">Ручной (кривая не применена)</sys:String>
+    <sys:String x:Key="S.Fan.Strategy.ManualReplayFailed">Ручной (не удалось восстановить кривую)</sys:String>
+    <sys:String x:Key="S.Fan.Strategy.CustomCurve">Пользовательская кривая ({count} точек)</sys:String>
+    <sys:String x:Key="S.Fan.Strategy.PresetSilent">Предустановка «Тихий»</sys:String>
+    <sys:String x:Key="S.Fan.Strategy.PresetBalanced">Предустановка «Сбалансированный»</sys:String>
+    <sys:String x:Key="S.Fan.Strategy.PresetPerformance">Предустановка «Производительность»</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.ExitAutoByServer">Служба вернулась к автоматическому управлению (возможно, сработала защита по температуре)</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.LeaseLost">Управление потеряно, вентилятором может управлять другой экземпляр</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.LeaseLostWithReason">Управление потеряно: {reason}</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.ExitToFirmware">Управление возвращено прошивке</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.UnsavedChanges">Изменения кривой не сохранены</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.ExitWithUnsaved">{reason}, изменения кривой не сохранены</sys:String>
+
+    <!-- 风扇页动作反馈（M11-B1）：失败句的 reason 是嵌套 L10n，随语言一起变。 -->
+    <sys:String x:Key="S.Fan.Busy.TakingOver">Принятие управления вентилятором…</sys:String>
+    <sys:String x:Key="S.Fan.Busy.SwitchingPreset">Переключение на режим {preset}…</sys:String>
+    <sys:String x:Key="S.Fan.Busy.ApplyingCurve">Применение кривой…</sys:String>
+    <sys:String x:Key="S.Fan.Busy.ReturningToFirmware">Возврат управления прошивке…</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.TakeoverFailed">Не удалось принять управление: {reason}</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.TakeoverFailedNoConnection">Не удалось принять управление: служба не подключена</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.ReturnFailed">Не удалось вернуть управление: {reason}</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.ReturnFailedNoConnection">Не удалось вернуть управление: служба не подключена</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.PresetFailedNoConnection">Не удалось переключить: служба не подключена (кривая не изменена)</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.PresetFailedUnsaved">Не удалось переключить: {reason} (кривая не изменена)</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.PresetRejected">Служба отклонила переключение</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.CurveFailed">Ошибка применения: {reason}</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.CurveInvalid">Кривая недопустима, не отправлена</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.InsertPointNoGap">Не удалось добавить точку: нет безопасного интервала (нужно не менее 2 °C)</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.InsertPointNoRoom">Не удалось добавить точку: кривая не принимает больше точек</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.AutoTakeoverRunning">Автоматическое принятие управления вентилятором (режим {preset})…</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.AutoTakeoverFailed">Автоматическое принятие управления не завершено: {reason} (можно принять управление вручную выше)</sys:String>
+
+    <!-- 曲线校验拒绝理由（M11-B1）：curve:* 词表 → 一句能行动的人话。 -->
+    <sys:String x:Key="S.Fan.CurveReject.PointCount">Число точек кривой должно быть от 3 до 8</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.NotFinite">Кривая содержит недопустимые значения</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.TempOrder">Температуры точек кривой должны возрастать по порядку</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.DutyRange">Заполнение вне диапазона, доступного вентилятору</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.DutyFloor">Заполнение не может быть ниже 15 %</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.DutyDecreasing">При росте температуры заполнение не может уменьшаться</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.Slope">Слишком быстрое изменение между соседними точками (не более 2 % на °C)</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.FirstTemp">Первая точка кривой должна быть при 30 °C или ниже</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.LastPoint">Последняя точка кривой должна быть 100 °C / 100 %</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.Args">Данные кривой не распознаны</sys:String>
+    <sys:String x:Key="S.Fan.CurveReject.Unknown">Служба отклонила эту кривую</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.ApplyFailedGeneric">Ошибка применения, повторите</sys:String>
+
+    <sys:String x:Key="S.Fan.Feedback.ApplyFailedNoConnection">Ошибка применения: служба не подключена (кривая не отправлена)</sys:String>
+    <sys:String x:Key="S.Fan.Feedback.RestoreFailedNoConnection">Ошибка восстановления: служба не подключена</sys:String>
+
+    <!-- 配置库校验与操作反馈（M11-B1）：校验结论是键+参数，由视图模型按当前语言渲染。 -->
+    <sys:String x:Key="S.Fan.Profile.NameEmpty">Название профиля не может быть пустым</sys:String>
+    <sys:String x:Key="S.Fan.Profile.NameTooLong">Название профиля — не более {max} символов</sys:String>
+    <sys:String x:Key="S.Fan.Profile.NameControlChars">Название профиля не может содержать управляющие или невидимые символы</sys:String>
+    <sys:String x:Key="S.Fan.Profile.NameInvalidChars">Название профиля не может содержать символы \ / : * ? &quot; &lt; &gt; |</sys:String>
+    <sys:String x:Key="S.Fan.Profile.NameUnrecognized">Название профиля содержит нераспознанные символы</sys:String>
+    <sys:String x:Key="S.Fan.Profile.NameInvalid">Название профиля недопустимо</sys:String>
+    <sys:String x:Key="S.Fan.Profile.NoPoints">В профиле нет точек кривой</sys:String>
+    <sys:String x:Key="S.Fan.Profile.CurveInvalid">Кривая недопустима: {detail}</sys:String>
+    <sys:String x:Key="S.Fan.Profile.CurveInvalidGeneric">Кривая недопустима</sys:String>
+    <sys:String x:Key="S.Fan.Profile.TempOutOfRange">Температура кривой должна быть в диапазоне {min}–{max} °C</sys:String>
+    <sys:String x:Key="S.Fan.Profile.TempGapTooSmall">Температуры соседних точек кривой должны отличаться не менее чем на {gap} °C</sys:String>
+    <sys:String x:Key="S.Fan.Profile.DutyTooLow">Заполнение не может быть ниже {min} %, меньшие значения поглощаются нижним порогом прошивки</sys:String>
+    <sys:String x:Key="S.Fan.Profile.LastPoint">Последняя точка кривой должна быть 100 °C / 100 %</sys:String>
+    <sys:String x:Key="S.Fan.Profile.DuplicateName">Профиль с названием «{name}» уже существует, выберите другое</sys:String>
+    <sys:String x:Key="S.Fan.Profile.LibraryFull">В библиотеке профилей не более {max} записей, сначала удалите один из старых</sys:String>
+    <sys:String x:Key="S.Fan.Profile.UnsavedGuard">Текущая кривая не сохранена: сначала «Сохранить/Сохранить как» или нажмите «Восстановить», чтобы отменить изменения</sys:String>
+    <sys:String x:Key="S.Fan.Profile.Loaded">Загружен профиль «{name}»; нажмите «Применить кривую», чтобы он вступил в силу</sys:String>
+    <sys:String x:Key="S.Fan.Profile.RenameFailed">Не удалось переименовать, повторите</sys:String>
+    <sys:String x:Key="S.Fan.Profile.Renamed">Переименовано в «{name}»</sys:String>
+    <sys:String x:Key="S.Fan.Profile.SaveFailed">Не удалось сохранить, повторите</sys:String>
+    <sys:String x:Key="S.Fan.Profile.LibraryUnreadableSave">Файл библиотеки профилей не читается, сохранение не выполнено (исходный файл сохранён)</sys:String>
+    <sys:String x:Key="S.Fan.Profile.LibraryUnreadableRename">Файл библиотеки профилей не читается, переименование не выполнено (исходный файл сохранён)</sys:String>
+    <sys:String x:Key="S.Fan.Profile.LibraryUnreadableDelete">Файл библиотеки профилей не читается, удаление не выполнено (исходный файл сохранён)</sys:String>
+    <sys:String x:Key="S.Fan.Profile.WriteFailedRename">Не удалось записать на диск, переименование не выполнено</sys:String>
+    <sys:String x:Key="S.Fan.Profile.WriteFailedPageOnly">Не удалось записать на диск, изменения действуют только на этой странице</sys:String>
+    <sys:String x:Key="S.Fan.Profile.Created">Создан профиль «{name}», проверьте название</sys:String>
+    <sys:String x:Key="S.Fan.Profile.Saved">Профиль «{name}» сохранён · максимум {max} записей</sys:String>
+    <sys:String x:Key="S.Fan.Profile.Deleted">Удалено, теперь кривая без названия</sys:String>
+    <sys:String x:Key="S.Fan.Profile.DeleteFailed">Не удалось удалить, повторите</sys:String>
+    <sys:String x:Key="S.Fan.Profile.Reverted">Восстановлен профиль «{name}»</sys:String>
+    <sys:String x:Key="S.Fan.Profile.SkippedEntries">Пропущено нераспознанных профилей: {count}</sys:String>
+    <sys:String x:Key="S.Fan.Profile.RejectedRaw">Библиотека профилей отклонила сохранение: {detail}</sys:String>
+
+    <sys:String x:Key="S.Fan.Profile.CapacityHint">Максимум {max} записей</sys:String>
+    <sys:String x:Key="S.Fan.Profile.DefaultName">Профиль {index}</sys:String>
+
+    <!-- 功耗页状态槽 / 回执 / 撤销（M11-C1）：档名复用既有 S.Power.Tier.*，不另建一套。 -->
+    <sys:String x:Key="S.Power.Tier.Custom">Пользовательский</sys:String>
+    <sys:String x:Key="S.Power.Current.Unknown">Текущее: —</sys:String>
+    <sys:String x:Key="S.Power.Current.Value">Текущее: {watts} W · режим {tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.CustomValue">Текущее: {watts} W · {tier}</sys:String>
+    <sys:String x:Key="S.Power.Applied.Value">Применено: {tier} {watts} W</sys:String>
+    <sys:String x:Key="S.Power.Applied.NoValue">Применено: {tier}</sys:String>
+    <sys:String x:Key="S.Power.Custom.Applying">Применение {watts} W…</sys:String>
+    <sys:String x:Key="S.Power.Custom.Applied">Применено {watts} W</sys:String>
+    <sys:String x:Key="S.Power.Custom.AppliedAutoOn">{base} (автовосстановление после перезагрузки включено: при значениях не выше заводских восстанавливается автоматически)</sys:String>
+    <sys:String x:Key="S.Power.Custom.AppliedAutoOff">{base} (автовосстановление после перезагрузки выключено)</sys:String>
+    <sys:String x:Key="S.Power.Custom.AppliedAtPeak">{base} (значение выше заводского, при следующем включении потребуется подтверждение)</sys:String>
+    <sys:String x:Key="S.Power.Custom.PeakNotice">Это предел мгновенного пика, он не может поддерживаться долго</sys:String>
+    <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}. {notice}</sys:String>
+    <sys:String x:Key="S.Power.Auto.Unknown">Текущее значение неизвестно (предпочтения ещё не прочитаны)</sys:String>
+    <sys:String x:Key="S.Power.Auto.NotSaved">Переключатель не сохранён: {reason}</sys:String>
+    <sys:String x:Key="S.Power.Notice.NotConnected">Служба не подключена, настройки не применены</sys:String>
+    <sys:String x:Key="S.Power.Notice.Rejected">Настройки не применены, повторите позже</sys:String>
+    <sys:String x:Key="S.Power.Hint.NotConnected">Служба не подключена, настройки мощности временно недоступны</sys:String>
+    <sys:String x:Key="S.Power.Hint.Sealed">Настройки мощности временно недоступны, перезагрузите компьютер и повторите</sys:String>
+    <sys:String x:Key="S.Power.Hint.CapabilityBlocked">Это устройство не поддерживает настройки мощности</sys:String>
+    <sys:String x:Key="S.Power.Hint.TemperatureGate">Температура CPU повышена, пока нельзя увеличить мощность</sys:String>
+    <sys:String x:Key="S.Power.Hint.TemperatureGateUnavailable">Показания температуры временно недоступны, повторите позже</sys:String>
+    <sys:String x:Key="S.Power.Input.OutOfRange">Введите целое число от {min} до {max} (W)</sys:String>
+    <sys:String x:Key="S.Power.Undo.Switched">Переключено на режим {tier} · Отменить</sys:String>
+
+    <!-- 哔啵啵彩蛋（M15，SDS §5）：抽屉标题 / 按钮 / 来源标注 / 默认文案。
+         文案与 SDS 逐字一致；来源标注是 MIT 署名义务的界面形态。 -->
+    <sys:String x:Key="S.BibiBobo.Title">Биби-бобо</sys:String>
+    <sys:String x:Key="S.BibiBobo.Say">Говори!</sys:String>
+    <sys:String x:Key="S.BibiBobo.SaveWav">Скачать WAV</sys:String>
+    <sys:String x:Key="S.BibiBobo.Credit">Звуковые эффекты из bibibobo (MIT)</sys:String>
+    <sys:String x:Key="S.BibiBobo.DefaultText">Нет еды? Нет еды!</sys:String>
+    <!-- M11-Z 上屏残留键化（2026-11-19）：43 键，含 S.Ipc.WithCode（键名泄漏修复） -->
+    <sys:String x:Key="S.App.StartupCheck">Проверка при запуске: {detail}</sys:String>
+    <sys:String x:Key="S.Placeholder.Cpu">CPU: загрузка, температура, частота.</sys:String>
+    <sys:String x:Key="S.Placeholder.Gpu">GPU: загрузка, температура, занятость видеопамяти, список адаптеров.</sys:String>
+    <sys:String x:Key="S.Placeholder.Storage">Накопители: объём разделов, нагрузка чтения/записи и свободное место.</sys:String>
+    <sys:String x:Key="S.Display.SwitchIncomplete">Переключение дисплея не завершено: {detail}</sys:String>
+    <sys:String x:Key="S.Display.MigrateFailed">Не удалось перенести окно на оставшийся активный экран: {reason}, топология откачена</sys:String>
+    <sys:String x:Key="S.Display.OverlayOffscreenRollback">Оверлей с обратным отсчётом вне активного экрана, топология откачена (иначе пользователь не увидит «Сохранить»)</sys:String>
+    <sys:String x:Key="S.Display.KeepWindowHint">{detail}; в течение 15 секунд можно «Сохранить», иначе восстановится автоматически</sys:String>
+    <sys:String x:Key="S.Display.CommitFailed">Не удалось применить: {reason}, выполнен откат</sys:String>
+    <sys:String x:Key="S.Display.CommitException">Исключение при применении изменений топологии: {detail}</sys:String>
+    <sys:String x:Key="S.Display.RestoreException">Исключение при восстановлении конфигурации дисплея: {detail}</sys:String>
+    <sys:String x:Key="S.Shell.DegradedToActiveDisplay">Мини-экран не распознан, выполнен полноэкранный показ на активном экране {device} (деградация)</sys:String>
+    <sys:String x:Key="S.Shell.FallbackToMaximized">SetWindowPos не достиг полного экрана (rc={rc}), выполнен переход к максимизации</sys:String>
+    <sys:String x:Key="S.Shell.SwitchedWindowed">Переключено в оконный режим (режим поиска неисправностей; для прямого запуска доступен --windowed)</sys:String>
+    <sys:String x:Key="S.Shell.OffscreenRolledBack">Окно за пределами экрана при незавершённых изменениях топологии → выполнен откат: {detail}</sys:String>
+    <sys:String x:Key="S.Shell.OffscreenMigrated">Окно за пределами экрана (самопроверка 2 с) → перенесено на активный экран</sys:String>
+    <sys:String x:Key="S.Ipc.ConnectFailed">Не удалось подключиться к службе: {detail}</sys:String>
+    <sys:String x:Key="S.Ipc.HandshakeUnparsable">Не удалось разобрать ответ рукопожатия</sys:String>
+    <sys:String x:Key="S.Ipc.HandshakeRejected">Рукопожатие отклонено: {detail}</sys:String>
+    <sys:String x:Key="S.Ipc.HandshakeNoToken">В ответе рукопожатия отсутствует токен сеанса</sys:String>
+    <sys:String x:Key="S.Ipc.ProtocolMismatch">Несовпадение версии протокола службы ({version})</sys:String>
+    <sys:String x:Key="S.Ipc.ReconnectLoopFailed">Сбой цикла переподключения: {detail}</sys:String>
+    <sys:String x:Key="S.Ipc.NoResponse">Нет ответа</sys:String>
+    <sys:String x:Key="S.Ipc.WithCode">{reason} (code={code})</sys:String>
+    <sys:String x:Key="S.Tray.IconCreateFailed">Не удалось создать значок трея (горячие клавиши работают)</sys:String>
+    <sys:String x:Key="S.Tray.HotkeyTaken">Сочетание Ctrl+Alt+F12 занято другой программой; используйте в меню трея «Восстановить предыдущую конфигурацию дисплея»</sys:String>
+    <sys:String x:Key="S.Tray.EscapeHatchMissing">Горячие клавиши и трей недоступны, переключение дисплея приостановлено</sys:String>
+    <sys:String x:Key="S.Tray.MenuOpenRetry">Меню трея временно не открывается, откройте его ещё раз</sys:String>
+    <sys:String x:Key="S.Tray.MenuOpenRetryShort">Меню трея временно не открывается, повторите</sys:String>
+    <sys:String x:Key="S.Tray.EscapeHatchResult">Восстановление экрана · {detail}</sys:String>
+    <sys:String x:Key="S.Fan.ProfileFallbackName">Профиль {index}</sys:String>
+    <sys:String x:Key="S.Fan.ReadbackEffective">Фактически: {value}</sys:String>
+    <sys:String x:Key="S.Fan.ReadbackLaggingCombined">Фактически: {actual} · цель {target} (не догоняет)</sys:String>
+    <sys:String x:Key="S.Fan.ReadbackMissing">Цель {value} (чтение недоступно)</sys:String>
+    <sys:String x:Key="S.Common.Pending">Чтение…</sys:String>
+    <sys:String x:Key="S.Common.Unsupported">Модель не поддерживает</sys:String>
+    <sys:String x:Key="S.Overview.Metric.MemoryTotalOnly">Всего {value}</sys:String>
+    <sys:String x:Key="S.Settings.UiException">Исключение при операции интерфейса: {detail}</sys:String>
+    <sys:String x:Key="S.Chart.Empty">Нет данных</sys:String>
+    <sys:String x:Key="S.Placeholder.ServiceRequired">Данные устройства недоступны. Проверьте службу устройства.</sys:String>
+    <sys:String x:Key="S.StatusBar.StaleTooltip">Есть {count} показателей, не обновлявшихся {seconds} с</sys:String>
+    <sys:String x:Key="S.Platform.Account">Аккаунт, отзывы и обновления</sys:String>
+    <sys:String x:Key="S.Platform.Installed">Текущая версия</sys:String>
+    <sys:String x:Key="S.Platform.CheckUpdate">Проверить обновления</sys:String>
+    <sys:String x:Key="S.Platform.Checking">Проверка обновлений…</sys:String>
+    <sys:String x:Key="S.Platform.UpToDate">Обновлений нет</sys:String>
+    <sys:String x:Key="S.Platform.NewVersion">Доступна новая версия</sys:String>
+    <sys:String x:Key="S.Platform.NoRelease">Версий пока нет</sys:String>
+    <sys:String x:Key="S.Platform.Light">Светлая</sys:String>
+    <sys:String x:Key="S.Platform.Dark">Тёмная</sys:String>
+    <sys:String x:Key="S.Platform.System">Как в системе</sys:String>
+    <sys:String x:Key="S.Platform.Email">Почта</sys:String>
+    <sys:String x:Key="S.Platform.Password">Пароль (10–128 знаков)</sys:String>
+    <sys:String x:Key="S.Platform.Login">Войти</sys:String>
+    <sys:String x:Key="S.Platform.Register">Регистрация</sys:String>
+    <sys:String x:Key="S.Platform.Switch">Сменить аккаунт</sys:String>
+    <sys:String x:Key="S.Platform.Logout">Выйти</sys:String>
+    <sys:String x:Key="S.Platform.Feedback">Отзыв (до 2000 знаков)</sys:String>
+    <sys:String x:Key="S.Platform.Send">Отправить</sys:String>
+    <sys:String x:Key="S.Platform.Sent">Отзыв получен</sys:String>
+    <sys:String x:Key="S.Platform.Move">На малый экран</sys:String>
+    <sys:String x:Key="S.Platform.Moved">Перемещено</sys:String>
+    <sys:String x:Key="S.Platform.RolledBack">Сбой. Восстановлено</sys:String>
+    <sys:String x:Key="S.Platform.Partial">Не восстановлено</sys:String>
+    <sys:String x:Key="S.Platform.NoPanel">Включите панель и подтвердите расположение.</sys:String>
+    <sys:String x:Key="S.Platform.PanelFailed">Не удалось переключить экран. Проверьте внешний монитор и службу защиты дисплея.</sys:String>
+    <sys:String x:Key="S.Platform.ReadOnlyStartup">Режим чтения. Для управления оборудованием выйдите и запустите приложение от имени администратора.</sys:String>
+    <sys:String x:Key="S.Platform.Storage">Проверьте права записи.</sys:String>
+    <sys:String x:Key="S.Platform.Offline">Сервис не настроен.</sys:String>
+    <sys:String x:Key="S.Platform.Expired">Войдите заново.</sys:String>
+    <sys:String x:Key="S.Platform.Invalid">Проверьте адрес электронной почты и длину пароля.</sys:String>
+    <sys:String x:Key="S.Platform.Denied">Неверный адрес или пароль.</sys:String>
+    <sys:String x:Key="S.Platform.Conflict">Адрес занят. Войдите.</sys:String>
+    <sys:String x:Key="S.Platform.Limited">Повторите позже.</sys:String>
+    <sys:String x:Key="S.Platform.Timeout">Время ожидания истекло.</sys:String>
+    <sys:String x:Key="S.Platform.Service">Проверьте подключение.</sys:String>
+</ResourceDictionary>

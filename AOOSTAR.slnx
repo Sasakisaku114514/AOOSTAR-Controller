@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AOOSTAR.Adapters.Lhm/AOOSTAR.Adapters.Lhm.csproj" />
+    <Project Path="src/AOOSTAR.Adapters.Mock/AOOSTAR.Adapters.Mock.csproj" />
+    <Project Path="src/AOOSTAR.Adapters.Smu/AOOSTAR.Adapters.Smu.csproj" />
+    <Project Path="src/AOOSTAR.Adapters.SuperIO/AOOSTAR.Adapters.SuperIO.csproj" />
+    <Project Path="src/AOOSTAR.AgentService/AOOSTAR.AgentService.csproj" />
+    <Project Path="src/AOOSTAR.Application/AOOSTAR.Application.csproj" />
+    <Project Path="src/AOOSTAR.Cloud/AOOSTAR.Cloud.csproj" />
+    <Project Path="src/AOOSTAR.DisplayWatchdog/AOOSTAR.DisplayWatchdog.csproj" />
+    <Project Path="src/AOOSTAR.Domain/AOOSTAR.Domain.csproj" />
+    <Project Path="src/AOOSTAR.Guardian/AOOSTAR.Guardian.csproj" />
+    <Project Path="src/AOOSTAR.Infrastructure/AOOSTAR.Infrastructure.csproj" />
+    <Project Path="src/AOOSTAR.Launcher/AOOSTAR.Launcher.csproj" />
+    <Project Path="src/AOOSTAR.Setup/AOOSTAR.Setup.csproj" />
+    <Project Path="src/AOOSTAR.UI/AOOSTAR.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AOOSTAR.Application.Tests/AOOSTAR.Application.Tests.csproj" />
+    <Project Path="tests/AOOSTAR.Domain.Tests/AOOSTAR.Domain.Tests.csproj" />
+    <Project Path="tests/AOOSTAR.Guardian.Tests/AOOSTAR.Guardian.Tests.csproj" />
+  </Folder>
+</Solution>

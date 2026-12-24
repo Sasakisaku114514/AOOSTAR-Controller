@@ -1,0 +1,69 @@
+<Window x:Class="AOOSTAR.UI.Views.AccountWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:AOOSTAR.UI.Services.Localization"
+        Title="{ui:LocalizedText S.Platform.Account}" WindowStartupLocation="CenterOwner"
+        Width="608" Height="704" FontFamily="DengXian, Microsoft YaHei UI" MinWidth="360" MinHeight="320"
+        Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.TextPrimary}">
+    <Window.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource Button.Row}">
+            <Setter Property="MinWidth" Value="80" />
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Height" Value="Auto" />
+            <Setter Property="Margin" Value="0,10,10,0" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+        <Style TargetType="Control" x:Key="Field">
+            <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Margin" Value="0,6,0,12" />
+        </Style>
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="26">
+            <TextBlock Text="{ui:LocalizedText S.Platform.Account}" Style="{DynamicResource Text.Body}" Margin="0,0,0,18" />
+            <StackPanel x:Name="Form">
+                <StackPanel x:Name="Guest">
+                    <TextBlock Text="{ui:LocalizedText S.Platform.Email}" Style="{DynamicResource Text.Caption}" />
+                    <TextBox x:Name="Email" MaxLength="254" Style="{StaticResource Field}" />
+                    <TextBlock Text="{ui:LocalizedText S.Platform.Password}" Style="{DynamicResource Text.Caption}" />
+                    <PasswordBox x:Name="Secret" MaxLength="128" Style="{StaticResource Field}" />
+                    <WrapPanel>
+                        <Button Content="{ui:LocalizedText S.Platform.Login}" Click="Login" />
+                        <Button Content="{ui:LocalizedText S.Platform.Register}" Click="Register" />
+                    </WrapPanel>
+                </StackPanel>
+                <StackPanel x:Name="Member" Visibility="Collapsed">
+                    <TextBlock x:Name="Identity" TextWrapping="Wrap" Style="{DynamicResource Text.Caption}" />
+                    <WrapPanel Margin="0,0,0,16">
+                        <Button Content="{ui:LocalizedText S.Platform.Switch}" Click="Switch" />
+                        <Button Content="{ui:LocalizedText S.Platform.Logout}" Click="Logout" />
+                    </WrapPanel>
+                    <TextBlock Text="{ui:LocalizedText S.Platform.Feedback}" Style="{DynamicResource Text.Caption}" />
+                    <TextBox x:Name="Body" MaxLength="2000" AcceptsReturn="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" Height="112" Style="{StaticResource Field}" />
+                    <Button Content="{ui:LocalizedText S.Platform.Send}" Click="Send" />
+                </StackPanel>
+            </StackPanel>
+            <TextBlock x:Name="Result" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Margin="0,16,0,0"
+                       AutomationProperties.LiveSetting="Polite" />
+            <Border Margin="0,18,0,0" Padding="0,16,0,0" BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource Brush.Border}">
+                <StackPanel>
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,40,0" VerticalAlignment="Center">
+                            <TextBlock Text="{ui:LocalizedText S.Platform.Installed}" Style="{DynamicResource Text.Caption}" />
+                            <TextBlock x:Name="VersionText" Style="{DynamicResource Text.Body}" />
+                        </StackPanel>
+                        <Button x:Name="UpdateButton" Content="{ui:LocalizedText S.Platform.CheckUpdate}" Click="CheckUpdate" />
+                    </WrapPanel>
+                    <TextBlock x:Name="UpdateStatus" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
+                               Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AOOSTAR.Application</RootNamespace>
+    <AssemblyName>AOOSTARController.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,117 @@
+<UserControl x:Class="AOOSTAR.UI.Views.Controls.MetricLine"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False">
+    <!-- ==========================================================================================
+         指标行（总览页 B2）：标签 + 进度条 + 读数 + 单位 +（可选）附注，一行。
+
+         为什么要有这个组件：总览 2×2 四张卡里，"标签—值—进度条"这类行有 8 处以上
+         （CPU 功率 / 占用 / 内存 / 每张显卡 / SSD 温度 / 每个卷）。逐卡手写会立刻漂：
+         同一个进度条在两处 8 px、在一处 10 px，同一个值在三处 40 号、在一处 36 号。
+         行式布局收在这里，卡片只负责"哪几行、什么顺序"。
+
+         为什么行本身是 Button：CPU 功率要单独下钻功率页（其余落 CPU 页），
+         整卡命中由页面在卡外包一层按钮，行内这一层负责"行级"目标。Button 自带
+         Click/Command/禁用态；Command 为空时把命中一起关掉（见 Trigger），
+         鼠标用户不会看到"能点"的按压反馈却点不动。
+
+         2026-11-11 用户裁决：不要进度条。占用率只以数字出现——一条空槽既不能读出比例
+         （5 寸屏上 10 DIP 高的条只有几十像素），又要和"没有读数"的占位符抢注意力。
+         因此本控件只剩"标签 + 读数 + 单位 +（可选）附注"四段，没有百分比列。
+
+         字号/颜色/间距一律令牌；本文件没有一处色值或字号字面量。 -->
+    <UserControl.Resources>
+        <Style x:Key="LineSurface" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <!-- 隐式 Button 样式的最小命中是 121：行式读数必须能压回 48，否则一张卡两行就 242。 -->
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Sunken}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Button x:Name="Surface"
+            Style="{StaticResource LineSurface}"
+            Command="{Binding Command, ElementName=Root}"
+            AutomationProperties.Name="{Binding Label, ElementName=Root}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <!-- 标签列吸收压缩：中英文案长度差一倍，长型号在这里截断而不是把值推出去。
+                     2026-11-11 对齐：读数（96 固定宽、右对齐）→ 单位（56 固定宽）→ 附注。
+                     三列都给**固定**宽度而不是 Auto：Auto 会让"29.6 GB"（无单位）与
+                     "29 % 已用 8.5 GB"（有单位有附注）落在不同的右边缘，同一张卡里两个数字
+                     差半格——这正是用户说的"文字排版不齐"。 -->
+                <ColumnDefinition Width="*" MinWidth="0" />
+                <!-- 170 = 40 号字下 "29.6 GB"（7 字符）的实测宽度上限；96 会把单位裁掉。 -->
+                <ColumnDefinition Width="170" />
+                <ColumnDefinition Width="56" />
+                <!-- 附注也定宽：Auto 会被 "已用 8.5 GB" 这类长注撑宽，
+                     把读数列整体左推，同卡两行又对不齐。
+                     260 = "已用 10.0 GB"（2026-11-30 真机）在 32 号下的实测宽度上限，
+                     190 会把它截成 "已用 10.0…"。 -->
+                <ColumnDefinition Width="260" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="{Binding Label, ElementName=Root}"
+                       Style="{DynamicResource Text.Label}"
+                       VerticalAlignment="Center"
+                       TextWrapping="NoWrap"
+                       TextTrimming="CharacterEllipsis" />
+
+            <!-- 进度条撑满列宽（原固定 120）：在 900 宽的卡里 120 只占 1/8，
+                 真机上看起来像一个孤立的小绿点，"比例"完全读不出来。
+                 列给 2* + MinWidth=120，1920 与 768 下都是"横贯卡宽"的形状。 -->
+            <TextBlock x:Name="ValueText"
+                       Grid.Column="1"
+                       Text="{Binding Value, ElementName=Root}"
+                       Style="{DynamicResource Text.Numeric}"
+                       VerticalAlignment="Center"
+                       TextAlignment="Right"
+                       TextWrapping="NoWrap"
+                       Margin="12,0,0,0" />
+
+            <!-- 单位列固定 56：没有单位时也占位，读数才能跨行对齐（见上方列定义）。 -->
+            <TextBlock x:Name="UnitText"
+                       Grid.Column="2"
+                       Text="{Binding OptionalUnit, ElementName=Root}"
+                       Style="{DynamicResource Text.Label}"
+                       VerticalAlignment="Bottom"
+                       TextWrapping="NoWrap"
+                       Margin="6,0,0,6" />
+
+            <!-- 附注（存储的剩余容量、显卡的显存）：次要色、32 号，排在值之后。
+                 没有它时整列收起，不占宽度。 -->
+            <TextBlock x:Name="DetailText"
+                       Grid.Column="3"
+                       Text="{Binding Detail, ElementName=Root}"
+                       Style="{DynamicResource Text.Label}"
+                       VerticalAlignment="Center"
+                       TextWrapping="NoWrap"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="12,0,0,0" />
+        </Grid>
+    </Button>
+</UserControl>

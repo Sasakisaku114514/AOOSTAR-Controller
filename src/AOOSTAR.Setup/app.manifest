@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="AOOSTAR.Setup" />
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <!--
+          highestAvailable（2026-11-23 用户裁决"默认提权运行"）：管理员账户双击直接弹 UAC
+          以完整令牌启动——不用再手动"以管理员身份运行"；标准用户仍按 asInvoker 启动，
+          提权由程序自己发起（Process.Start runas 重启自身），"用户拒绝 UAC"的 1223
+          退出码路径在标准用户侧保留。dry-run/验收脚本在提权会话或标准用户下均可跑。
+        -->
+        <requestedExecutionLevel level="highestAvailable" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10 / 11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+      <!-- Windows 8.1（保留兼容声明，服务端最低要求 Win10 时也无害） -->
+      <supportedOS Id="{1f676c76-80e1-4239-95bb-83d0f6d0da78}" />
+    </application>
+  </compatibility>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <!--
+        PerMonitorV2：WPF 主程序之外的第二个 UI 应用，按窗口 DPI 显示。
+        为什么不用纯 System-DPI：370 平板是 200% 缩放，窗口若在混合 DPI 环境被移动，
+        System-DPI 会让文字按错误比例放大（重影/超出控件）。
+      -->
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+    </windowsSettings>
+  </application>
+  <dependency>
+    <dependentAssembly>
+      <!--
+        comctl32 v6：SetWindowTheme("DarkMode_Explorer")（复选框/滚动条深色）与
+        PBM_SETBARCOLOR（进度条 Accent 色）只在 v6 视觉样式激活时生效；缺这段依赖
+        时两者都静默失败，深色界面上会浮出浅色系统控件。
+      -->
+      <assemblyIdentity
+          type="win32"
+          name="Microsoft.Windows.Common-Controls"
+          version="6.0.0.0"
+          processorArchitecture="*"
+          publicKeyToken="6595b64144ccf1df"
+          language="*" />
+    </dependentAssembly>
+  </dependency>
+</assembly>

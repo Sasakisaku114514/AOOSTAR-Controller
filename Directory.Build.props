@@ -1,0 +1,40 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 构建可复现：见 SDS §12 -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)'=='true'">true</ContinuousIntegrationBuild>
+    <!-- 质量闸门：警告即错误。核心逻辑不许带病进主干 -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Company>AOOSTAR</Company>
+    <Product>AOOSTAR Controller</Product>
+    <NeutralLanguage>zh-Hans</NeutralLanguage>
+  </PropertyGroup>
+
+  <!--
+    α 版本单一来源（2026-11-04 用户裁决：迭代版本统一为 V0.01 起、每次递增 0.01，
+    达到"可分发到多台机器并行运行"后升 β）。
+
+    为什么显式写两行而不是让 MSBuild 从 AOOSTARAlphaVersion 算出 Version：
+    V0.01 ↔ 0.0.1 的映射必须能被"独立第二处"核对（见 AlphaVersionTests），
+    算出来的值无法被独立核对，写出错也无法发现。
+
+    递增时改这里两行 + docs/versions.md。两行之间的一致性由 AlphaVersionTests 校验；
+    docs/versions.md 是人工追加的变更记录，没有自动校验——不要指望它兜底。
+    InformationalVersion 编译后会被追加 "+<commit sha>"（SDK 默认
+    IncludeSourceRevisionInInformationalVersion=true），显示端必须 Split('+')[0]。
+  -->
+  <PropertyGroup>
+    <AOOSTARAlphaVersion>1.0.0-beta</AOOSTARAlphaVersion>
+    <Version>1.0.0</Version>
+    <InformationalVersion>$(AOOSTARAlphaVersion)</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 把 α 号也写进程序集元数据：测试与命令行版本输出可读，避免解析显示串。 -->
+    <AssemblyMetadata Include="AOOSTARAlphaVersion" Value="$(AOOSTARAlphaVersion)" />
+  </ItemGroup>
+</Project>

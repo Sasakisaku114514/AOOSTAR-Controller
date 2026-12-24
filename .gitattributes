@@ -1,0 +1,9 @@
+* text=auto
+*.png binary
+*.ico binary
+*.ttf binary
+LICENSE text eol=lf
+*.md text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+Cargo.lock text eol=lf

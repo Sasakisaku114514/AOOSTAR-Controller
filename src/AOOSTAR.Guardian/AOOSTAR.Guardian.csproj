@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.Guardian</RootNamespace>
+    <AssemblyName>AOOSTARController.Guardian</AssemblyName>
+    <!--
+      不能删（M5 批次 2 独立审核建议 5 的实测修正）：[LibraryImport] 源生成器生成的
+      互操作代码含 unsafe 块，删除即 SYSLIB1062/CS0227 编译失败——本工程的源代码虽无
+      指针参数，该开关是源生成器的硬性要求（与服务侧 Dispatcher 同款保留）。
+    -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Application\AOOSTAR.Application.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.Lhm\AOOSTAR.Adapters.Lhm.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.Smu\AOOSTAR.Adapters.Smu.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.SuperIO\AOOSTAR.Adapters.SuperIO.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- M5 计划 §2.2 交付物 8：服务拉起用 ServiceController（干净、无 sc.exe 子进程解析）。 -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 测试工程需要直调 internal 的 GuardianRuntime.TickOnceAsync 驱动单拍 -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AOOSTAR.Guardian.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

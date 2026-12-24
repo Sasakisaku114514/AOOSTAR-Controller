@@ -1,0 +1,693 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+  <!--
+        简体中文文案字典（UI 2.0 §4.1，B0-3 建立骨架）。
+
+        本批只放**种子键**：导航七页名、常用动作、单位、空态与状态、语言入口与托盘。
+        其余 500+ 条界面文案随 B1–B4 逐页迁移（迁移时文案本来就要改，先搬只多一遍返工）。
+
+        键约定：一律 `S.` 前缀，段间用点分隔（`S.Nav.Overview`）。两份字典的**键集必须完全一致**——
+        `Strings.en.xaml` 少一个键时英文界面会回落到中文（Get 的回落链是 当前语言→en→key），
+        那种"半句话是中文"的界面最难查，所以有 `语言字典键集与中文一致` 用例钉住。
+    -->
+  <sys:String x:Key="S.Nav.Cpu">CPU</sys:String>
+  <sys:String x:Key="S.Nav.Gpu">GPU</sys:String>
+  <sys:String x:Key="S.Nav.Storage">儲存</sys:String>
+  <sys:String x:Key="S.Nav.Fan">風扇</sys:String>
+  <sys:String x:Key="S.Nav.Power">功率</sys:String>
+  <sys:String x:Key="S.Nav.Settings">設定</sys:String>
+  <sys:String x:Key="S.Action.Ok">確定</sys:String>
+  <sys:String x:Key="S.Action.Cancel">取消</sys:String>
+  <sys:String x:Key="S.Action.Close">關閉</sys:String>
+  <sys:String x:Key="S.Shell.DesktopUnavailable">無法啟動控制中心。要再試一次嗎？若仍失敗，請修復安裝。</sys:String>
+  <sys:String x:Key="S.Shell.TouchUnavailable">小視窗啟動失敗，請再試一次或檢查安裝檔案。</sys:String>
+  <sys:String x:Key="S.Action.Confirm">確認</sys:String>
+  <sys:String x:Key="S.Action.Back">返回</sys:String>
+  <sys:String x:Key="S.Empty.NoData">暫無資料</sys:String>
+  <sys:String x:Key="S.Empty.NoDevice">未檢測到裝置</sys:String>
+  <sys:String x:Key="S.Status.Ready">就緒</sys:String>
+  <sys:String x:Key="S.Status.Copied">已復制</sys:String>
+  <sys:String x:Key="S.Status.CopyFailed">復制失敗</sys:String>
+  <sys:String x:Key="S.Status.Loading">載入中…</sys:String>
+  <sys:String x:Key="S.Settings.Language">語言</sys:String>
+  <sys:String x:Key="S.Language.ChineseTraditional">繁體中文</sys:String>
+  <sys:String x:Key="S.Language.Japanese">日本語</sys:String>
+  <sys:String x:Key="S.Language.German">Deutsch</sys:String>
+  <sys:String x:Key="S.Language.Russian">Русский</sys:String>
+  <sys:String x:Key="S.Language.Chinese">簡體中文</sys:String>
+  <sys:String x:Key="S.Language.English">English</sys:String>
+  <sys:String x:Key="S.Tray.Tip">AOOSTAR Controller · 顯示與觸控</sys:String>
+  <sys:String x:Key="S.Tray.ShowMain">顯示主界面</sys:String>
+  <sys:String x:Key="S.Tray.RestoreLast">復原上次顯示配置</sys:String>
+  <sys:String x:Key="S.Tray.Exit">結束</sys:String>
+  <sys:String x:Key="S.Tray.Unavailable">系統匣不可用，暫時無法開啟系統匣選單</sys:String>
+  <!-- 总览四卡（B2，SDS §2.3）：卡片标题 / 卡内指标行 / 底部三格与取值。
+         B2 把"图形设备/存储"两个分区标题换成卡片标题（同一批信息换了容器），
+         "CPU 温度"标签随大字号读数一起撤掉：温度由卡标题 + 单位自证，不再重复写一遍。 -->
+  <sys:String x:Key="S.Overview.Metric.CpuPower">CPU 功耗</sys:String>
+  <sys:String x:Key="S.Overview.Metric.MemoryUsed">已用 {size}</sys:String>
+  <sys:String x:Key="S.Overview.Storage.Disk">儲存 {index}</sys:String>
+  <sys:String x:Key="S.Overview.Storage.Detail">已用 {used} / {total} · 可用 {free}</sys:String>
+  <sys:String x:Key="S.Overview.Gpu.None">未檢測到顯示卡</sys:String>
+  <sys:String x:Key="S.Overview.Gpu.More">另有 {count} 塊</sys:String>
+  <sys:String x:Key="S.Overview.Gpu.ColTemp">溫度</sys:String>
+  <sys:String x:Key="S.Overview.Gpu.ColLoad">使用率</sys:String>
+  <sys:String x:Key="S.Overview.Storage.None">暫無可用的儲存資訊</sys:String>
+  <sys:String x:Key="S.Overview.Status.CpuFan">CPU 風扇</sys:String>
+  <sys:String x:Key="S.Overview.Status.SsdFan">SSD 風扇</sys:String>
+  <sys:String x:Key="S.Overview.Status.PowerMode">功耗模式</sys:String>
+  <sys:String x:Key="S.Overview.Status.Controller">控制器狀態</sys:String>
+  <sys:String x:Key="S.Overview.Control.Held">AOOSTAR Controller 接管</sys:String>
+  <sys:String x:Key="S.Overview.Control.Firmware">韌體控制</sys:String>
+  <sys:String x:Key="S.Overview.Control.Lost">控制權已丟失</sys:String>
+  <sys:String x:Key="S.Overview.Control.Disconnected">服務未連接</sys:String>
+  <sys:String x:Key="S.Overview.PowerMode.Silent">安靜</sys:String>
+  <sys:String x:Key="S.Overview.PowerMode.Balanced">平衡</sys:String>
+  <sys:String x:Key="S.Overview.PowerMode.Performance">效能</sys:String>
+  <sys:String x:Key="S.Overview.PowerMode.Indeterminate">無法判定</sys:String>
+  <sys:String x:Key="S.Overview.PowerMode.Unavailable">讀取失敗</sys:String>
+  <sys:String x:Key="S.Overview.Storage.More">另有 {count} 個磁碟</sys:String>
+  <!-- 风扇页（B2，SDS §4.5A / §4.5B）：主页两台转速 + 控制状态、三档快切与曲线摘要、
+         曲线编辑器、配置抽屉。文案按"主页 / 编辑器 / 抽屉"三段排列，与页面结构同序。 -->
+  <sys:String x:Key="S.Fan.Rpm.Cpu">CPU 風扇</sys:String>
+  <sys:String x:Key="S.Fan.Rpm.System">SSD 風扇</sys:String>
+  <!-- 未映射通道的通用名（通道 2/3 分别复用 S.Fan.Rpm.Cpu / System，不另建一套）。 -->
+  <sys:String x:Key="S.Fan.Rpm.Channel">風扇 {index}</sys:String>
+  <sys:String x:Key="S.Fan.Rpm.None">未檢測到風扇</sys:String>
+  <!-- 通道在、这一拍读不到数（与"没有风扇"是两句不同的实话）：M11 迁移动态句时启用。 -->
+  <sys:String x:Key="S.Fan.Rpm.Unavailable">讀數不可用</sys:String>
+  <sys:String x:Key="S.Fan.ConnectionLabel">軟體連接</sys:String>
+  <sys:String x:Key="S.Fan.ConnectionOk">已連接</sys:String>
+  <sys:String x:Key="S.Fan.ConnectionLost">未連接</sys:String>
+  <sys:String x:Key="S.Fan.OwnerLabel">風扇控制權</sys:String>
+  <sys:String x:Key="S.Fan.OwnerApp">AOOSTAR Controller 接管</sys:String>
+  <sys:String x:Key="S.Fan.OwnerFirmware">韌體控制</sys:String>
+  <sys:String x:Key="S.Fan.StrategyLabel">控制策略</sys:String>
+  <sys:String x:Key="S.Fan.Takeover">接管風扇</sys:String>
+  <sys:String x:Key="S.Fan.QuickTitle">快捷檔位</sys:String>
+  <sys:String x:Key="S.Fan.Preset.Silent">安靜</sys:String>
+  <sys:String x:Key="S.Fan.Preset.Standard">平衡</sys:String>
+  <sys:String x:Key="S.Fan.Preset.Strong">效能</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Silent.Desc">低溫靜音優先</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Balanced.Desc">日常使用推薦</sys:String>
+    <sys:String x:Key="S.Fan.Preset.Strong.Desc">全力散熱優先</sys:String>
+  <sys:String x:Key="S.Fan.CurveTitle">風扇曲線</sys:String>
+  <sys:String x:Key="S.Fan.CurvePointsFmt">個點</sys:String>
+  <sys:String x:Key="S.Fan.Profiles">曲線設定檔</sys:String>
+  <sys:String x:Key="S.Fan.EditCurve">編輯風扇曲線</sys:String>
+  <sys:String x:Key="S.Fan.ReturnFirmware">交還控制權</sys:String>
+  <sys:String x:Key="S.Fan.ReturnConfirm">交還後，韌體將控制風扇轉速，AOOSTAR Controller 將停止調速。</sys:String>
+  <sys:String x:Key="S.Fan.EditorTitle">曲線編輯</sys:String>
+  <sys:String x:Key="S.Fan.Back">返回</sys:String>
+  <sys:String x:Key="S.Fan.Unsaved">目前曲線未儲存</sys:String>
+  <sys:String x:Key="S.Fan.SaveAndBack">儲存并返回</sys:String>
+  <sys:String x:Key="S.Fan.Discard">放棄改動</sys:String>
+  <sys:String x:Key="S.Fan.KeepEditing">繼續編輯</sys:String>
+  <sys:String x:Key="S.Fan.Apply">套用曲線</sys:String>
+  <sys:String x:Key="S.Fan.AddPoint">添加控制點</sys:String>
+  <sys:String x:Key="S.Fan.RemovePoint">刪除控制點</sys:String>
+  <!-- ± 微调按钮的无障碍名字（按钮上只有「− / +」两个符号，读屏器读不出方向）。 -->
+  <sys:String x:Key="S.Fan.Nudge.Up">升高 1 %</sys:String>
+  <sys:String x:Key="S.Fan.Nudge.Down">降低 1 %</sys:String>
+  <sys:String x:Key="S.Fan.DutyAxis">縱軸：風扇占空比 (%)</sys:String>
+  <sys:String x:Key="S.Fan.TempAxis">溫度 °C</sys:String>
+  <sys:String x:Key="S.Fan.Map.Idle">曲線尚未傳送</sys:String>
+  <sys:String x:Key="S.Fan.Map.WithRpm">目前 {current} → 實測 {measured}</sys:String>
+  <sys:String x:Key="S.Fan.Map.NoRpm">目前 {current}（轉速讀不到）</sys:String>
+  <sys:String x:Key="S.Fan.Map.MeasuredOnly">實測 {measured}</sys:String>
+  <sys:String x:Key="S.Fan.NewProfile">新增設定檔</sys:String>
+  <sys:String x:Key="S.Fan.Rename">重命名</sys:String>
+  <sys:String x:Key="S.Fan.Delete">刪除</sys:String>
+  <sys:String x:Key="S.Fan.DeleteConfirm">確認刪除</sys:String>
+  <sys:String x:Key="S.Fan.Save">儲存</sys:String>
+  <sys:String x:Key="S.Fan.SaveAs">另存為</sys:String>
+  <sys:String x:Key="S.Fan.Revert">還原</sys:String>
+  <sys:String x:Key="S.Fan.ProfileName">名稱</sys:String>
+  <sys:String x:Key="S.Fan.EmptyProfiles">暫無已儲存的設定檔</sys:String>
+  <sys:String x:Key="S.Fan.Dirty">未儲存</sys:String>
+  <!-- GPU 页刷新显卡列表（gpu.rescan）：热插的卡不在服务端 LHM 硬件树里，需主动重开枚举。
+         四条提示分别对应"正在枚举 / 枚举成功 / 枚举失败 / 本版本未接入"，空态另有 S.Gpu.None。 -->
+  <sys:String x:Key="S.Gpu.Refresh">重新整理顯示卡清單</sys:String>
+  <sys:String x:Key="S.Gpu.Refresh.Busy">正在重新偵測顯示卡…</sys:String>
+  <sys:String x:Key="S.Gpu.Refresh.Done">已重新偵測，共 {count} 張顯示卡</sys:String>
+  <sys:String x:Key="S.Gpu.Refresh.Failed">重新偵測失敗：{reason}</sys:String>
+  <sys:String x:Key="S.Gpu.Refresh.Fault">重新偵測失敗：界面內部錯誤</sys:String>
+  <sys:String x:Key="S.Gpu.Refresh.Unavailable">服務未接入，無法重新整理顯示卡清單</sys:String>
+  <sys:String x:Key="S.Gpu.None">未檢測到顯示卡</sys:String>
+  <sys:String x:Key="S.Gpu.Rescan.NoData">服務端回應缺少重掃資料</sys:String>
+  <sys:String x:Key="S.Gpu.Rescan.BadPayload">重掃訊息無法解析</sys:String>
+  <!-- GPU 页多卡下钻（B4-2，D3 裁决）：单卡直展只有一张卡，用不到这两个词；
+         多卡列表的「详情」与详情页的「返回」成对出现，缺一个就回不去。 -->
+  <sys:String x:Key="S.Gpu.Detail">詳情</sys:String>
+  <sys:String x:Key="S.Gpu.Back">返回</sys:String>
+  <!-- 存储页（B4-2，U-30…U-32）：容量一句三数（已用/总/剩）、读与写两列、温度一行，
+         以及协议里没有的三个入口（SMART/接口/固件）的「暂不支持」标注。 -->
+  <sys:String x:Key="S.Storage.Capacity">已用 {used} / 總 {total}（剩 {free}）</sys:String>
+  <sys:String x:Key="S.Storage.Partition.Name">儲存 {index}</sys:String>
+  <sys:String x:Key="S.Storage.Capacity.Partial">總 {total}（剩 {free}）</sys:String>
+  <sys:String x:Key="S.Storage.Read">讀</sys:String>
+  <sys:String x:Key="S.Storage.Write">寫</sys:String>
+  <sys:String x:Key="S.Storage.Temperature">溫度</sys:String>
+    <sys:String x:Key="S.Storage.Health">健康</sys:String>
+    <sys:String x:Key="S.Storage.Smart.LifeLabel">壽命</sys:String>
+  <sys:String x:Key="S.Storage.Capability.Smart">SMART 健康</sys:String>
+  <sys:String x:Key="S.Storage.Smart.Missing">未讀取到 SMART 資料</sys:String>
+  <sys:String x:Key="S.Storage.Smart.HealthUnavailable">健康狀態未讀取到（介面與韌體正常，健康記錄頁查詢失敗）</sys:String>
+  <sys:String x:Key="S.Storage.Smart.NeedAdmin">需要系統管理員權限才能讀取 SMART；以系統管理員身分執行 AOOSTAR Controller 後可查看健康、介面與韌體。</sys:String>
+  <sys:String x:Key="S.Storage.Smart.CyclesValue">{n} 次</sys:String>
+  <sys:String x:Key="S.Storage.Smart.HoursValue">{n} 小時</sys:String>
+  <sys:String x:Key="S.Storage.Capability.Interface">介面</sys:String>
+  <sys:String x:Key="S.Storage.Capability.TransferMode">介面速率</sys:String>
+  <sys:String x:Key="S.Storage.Capability.Firmware">韌體</sys:String>
+  <sys:String x:Key="S.Storage.Capability.Serial">序列號</sys:String>
+  <sys:String x:Key="S.Storage.Capability.PowerCycles">通電次數</sys:String>
+  <sys:String x:Key="S.Storage.Capability.PowerHours">通電時間</sys:String>
+  <sys:String x:Key="S.Storage.Capability.HostRead">主機讀取</sys:String>
+  <sys:String x:Key="S.Storage.Capability.HostWritten">主機寫入</sys:String>
+  <sys:String x:Key="S.Storage.Capability.UnsafeShutdowns">不安全關機次數</sys:String>
+  <sys:String x:Key="S.Storage.Capability.MediaErrors">介質與資料完整性錯誤</sys:String>
+  <sys:String x:Key="S.Storage.Bus.Nvme">NVMe</sys:String>
+  <sys:String x:Key="S.Storage.Bus.Sata">SATA</sys:String>
+  <sys:String x:Key="S.Storage.Bus.Usb">USB</sys:String>
+  <sys:String x:Key="S.Storage.Bus.Other">其它</sys:String>
+  <sys:String x:Key="S.Storage.Smart.Ok">健康</sys:String>
+  <sys:String x:Key="S.Storage.Smart.OkWithUsage">健康 · 壽命已用 {used} %</sys:String>
+  <sys:String x:Key="S.Storage.Smart.Warning">警告</sys:String>
+  <sys:String x:Key="S.Storage.Smart.WarningWithUsage">警告 · 壽命已用 {used} %</sys:String>
+  <sys:String x:Key="S.Storage.Smart.Bad">異常</sys:String>
+  <!-- 设置页「显示」区（B1.5，SDS §5.9）：显示模式三选一 / 主屏二选一 / 相对位置 /
+         状态行 / 三个 L3′ 操作。禁用原因与状态行也在这里——它们是这一区唯一会变的文案。 -->
+  <sys:String x:Key="S.Settings.Display.Title">顯示</sys:String>
+  <sys:String x:Key="S.Settings.Display.Mode">顯示模式</sys:String>
+  <sys:String x:Key="S.Settings.Display.Mode.Extended">擴展</sys:String>
+  <sys:String x:Key="S.Settings.Display.Mode.InternalOnly">僅內建</sys:String>
+  <sys:String x:Key="S.Settings.Display.Mode.ExternalOnly">僅外接</sys:String>
+  <sys:String x:Key="S.Settings.Display.Layout">相對位置</sys:String>
+  <sys:String x:Key="S.Settings.Display.Layout.BuiltInLeft">內建在外接左側</sys:String>
+  <sys:String x:Key="S.Settings.Display.Layout.BuiltInRight">內建在外接右側</sys:String>
+  <sys:String x:Key="S.Settings.Display.Layout.Editor">詳細調整…</sys:String>
+  <sys:String x:Key="S.Settings.Display.Apply">套用</sys:String>
+  <sys:String x:Key="S.Settings.Display.Restore">復原上次顯示配置</sys:String>
+  <sys:String x:Key="S.Settings.Display.SetNative">設為 1920×1080</sys:String>
+  <sys:String x:Key="S.Settings.Display.Status">顯示：{topology} · 主螢幕={primary} · {state}</sys:String>
+  <sys:String x:Key="S.Settings.Display.Status.PrimaryInternal">內建</sys:String>
+  <sys:String x:Key="S.Settings.Display.Status.PrimaryExternal">外接</sys:String>
+  <sys:String x:Key="S.Settings.Display.Status.PrimaryUnknown">未知</sys:String>
+  <sys:String x:Key="S.Settings.Display.Topology.Extended">擴展</sys:String>
+  <sys:String x:Key="S.Settings.Display.Topology.InternalOnly">僅內建</sys:String>
+  <sys:String x:Key="S.Settings.Display.Topology.ExternalOnly">僅外接</sys:String>
+  <sys:String x:Key="S.Settings.Display.Topology.Cloned">復制</sys:String>
+  <sys:String x:Key="S.Settings.Display.Topology.Unknown">未知</sys:String>
+  <sys:String x:Key="S.Settings.Display.Status.Normal">正常</sys:String>
+  <sys:String x:Key="S.Settings.Display.Status.Degraded">降級：未識別小螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.PrimaryBadge">主</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">內建</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.Tag.External">外接</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.State.Active">活動</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.State.Available">可接入</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.State.Offline">離線</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.Position">位置 {position}</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.SetPrimary">設為主螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.TouchSection">觸控綁定</sys:String>
+  <sys:String x:Key="S.Settings.Display.BindTouch">綁定到 GEM12</sys:String>
+  <sys:String x:Key="S.Settings.Display.AutoMap">自動綁定到 GEM12</sys:String>
+  <sys:String x:Key="S.Settings.Display.AutoMapFailed">無法儲存觸控對應設定</sys:String>
+  <sys:String x:Key="S.Settings.Display.LayoutEditor.Title">螢幕位置</sys:String>
+  <sys:String x:Key="S.Settings.Display.LayoutEditor.Hint">拖動內建螢幕調整相對位置；靠近主螢幕邊緣時自動吸附對齊。</sys:String>
+  <sys:String x:Key="S.Settings.Display.LayoutEditor.Offset">偏移：{offset}（物理像素，相對主螢幕）</sys:String>
+  <sys:String x:Key="S.Settings.Display.LayoutEditor.Saved">已儲存，下次啟動進入擴展模式時按此擺放。</sys:String>
+  <sys:String x:Key="S.Settings.Display.LayoutEditor.Apply">套用</sys:String>
+  <sys:String x:Key="S.Settings.Display.LayoutEditor.Save">儲存</sys:String>
+  <sys:String x:Key="S.Settings.Display.LayoutEditor.Reset">重置</sys:String>
+
+  <sys:String x:Key="S.Settings.Display.Hint.NoExternal">未檢測到外接顯示器</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.NoBuiltIn">未識別到內建螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Remote">遠程會話下不可用</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.EscapeMissing">全域熱鍵與系統匣都不可用，切換後可能無法復原，已暫時禁用</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.UpToDate">目前已是該顯示模式</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.NotSelectable">該模式目前不可選（見上方原因）</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.LayoutNeedsExtended">相對位置在擴展模式下生效；切到擴展時按這個方向擺放</sys:String>
+  <!-- 显示区按钮与闸门理由（M11-C2b）：存键 + 现渲染，切语言后重算。 -->
+  <sys:String x:Key="S.Settings.Display.Toggle.TurnOff">關閉內建螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.Toggle.TurnOn">開啟內建螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.NoActiveDisplay">沒有可用的顯示器</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.NativeAlready">目前已是 {width}×{height}</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoBuiltIn">未識別到內建螢幕，沒有可切換的目標</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Toggle.VirtualOnly">只有虛擬外接螢幕，關閉後將無法顯示畫面</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoPhysical">沒有物理外接顯示器，關閉後將無法顯示畫面</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">找不到唯一的 GEM12 小螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Bind.BuiltInInactive">內建螢幕目前未開啟，請先開啟後再綁定</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Bind.NoDevice">未檢測到觸控裝置</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Bind.NoneSelected">未勾選任何觸控裝置（勾選後才參與綁定）</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.NoBackup">暫無可復原的上次顯示配置</sys:String>
+  <sys:String x:Key="S.Settings.Display.StartupExtendFailed">啟動時未能進入擴展模式：{reason}</sys:String>
+  <!-- 自带屏/外接屏两行（M11-C2a）：合成句里" · "与括号都随语言，故整句成键。 -->
+  <sys:String x:Key="S.Settings.Display.BuiltIn.Unknown">內建螢幕：未識別（不猜）</sys:String>
+  <sys:String x:Key="S.Settings.Display.BuiltIn.Value">內建螢幕：{name} · {friendly} · {state}</sys:String>
+  <sys:String x:Key="S.Settings.Display.BuiltIn.State.Active">活動</sys:String>
+  <sys:String x:Key="S.Settings.Display.BuiltIn.State.Inactive">已關閉</sys:String>
+  <sys:String x:Key="S.Settings.Display.External.Value">外接顯示：{friendly}（{gdi}）</sys:String>
+  <sys:String x:Key="S.Settings.Display.External.NoneVirtual">未檢測到外接顯示（存在 {count} 個虛擬/遠端螢幕）</sys:String>
+  <sys:String x:Key="S.Settings.Display.External.None">未檢測到外接顯示</sys:String>
+  <!-- 设置页三级分区 + 软件设置（B3b-2 / U-53 / D3）：常用/高级/关于、开机自启、刷新频率、
+         托盘入口、绑定确认、执行态、覆盖层文案。 -->
+  <sys:String x:Key="S.Settings.Section.Hardware">硬體與診斷</sys:String>
+    <sys:String x:Key="S.Settings.Section.Language">語言</sys:String>
+    <sys:String x:Key="S.Settings.About.Description.Title">程式說明</sys:String>
+    <sys:String x:Key="S.Settings.About.Description.Subtitle">About this app</sys:String>
+    <sys:String x:Key="S.Settings.About.Description.Body">AOOSTAR Controller 是面向 AOOSTAR 迷你主機的觸控監控與硬體控制軟體：即時顯示 CPU / GPU / 記憶體 / 儲存 / 風扇 / 功耗狀態，並可在軟體內切換顯示模式、調整風扇曲線與功耗檔位。所有讀數來自本機感測器，不連網、不上傳。</sys:String>
+  <sys:String x:Key="S.Settings.Section.Software">軟體與行為</sys:String>
+  <sys:String x:Key="S.Settings.Section.Display">顯示設定</sys:String>
+  <sys:String x:Key="S.Settings.Section.About">關于</sys:String>
+  <sys:String x:Key="S.Settings.CloseConfirm.Consequence">關閉後誤觸 × 將直接結束，風扇控制權自動交還</sys:String>
+  <sys:String x:Key="S.Settings.Software.Title">軟體設定</sys:String>
+  <sys:String x:Key="S.Settings.Software.AutoStart">開機自啟</sys:String>
+  <sys:String x:Key="S.Settings.Software.AutoStart.On">已設定開機自啟</sys:String>
+  <sys:String x:Key="S.Settings.Software.AutoStart.Off">未設定開機自啟</sys:String>
+  <sys:String x:Key="S.Settings.Software.AutoStart.ManagedByInstaller">已由安裝器配置（重裝時取消）</sys:String>
+  <!-- 悬浮框开关（M13-C）：只在「仅外接」下实际显示，开关本身常显。 -->
+  <sys:String x:Key="S.Settings.Software.FloatingWidget">顯示懸浮框</sys:String>
+  <!-- 报错朗读开关（M15）：只管报错自动朗读，不管彩蛋；不加黄字说明（M13-B 口径）。 -->
+  <sys:String x:Key="S.Settings.Software.BibiBobo">報錯時嗶啵啵</sys:String>
+  <sys:String x:Key="S.Settings.Software.RefreshRate">監控重新整理頻率</sys:String>
+  <sys:String x:Key="S.Settings.Software.RefreshRate.Slow">0.5 次/秒</sys:String>
+  <sys:String x:Key="S.Settings.Software.RefreshRate.Normal">1 次/秒</sys:String>
+  <sys:String x:Key="S.Settings.Software.RefreshRate.Fast">2 次/秒</sys:String>
+  <sys:String x:Key="S.Settings.Software.TrayMenu">開啟系統匣選單</sys:String>
+  <sys:String x:Key="S.Settings.Software.TrayMenuHint">觸控螢幕上沒有系統匣圖示可右鍵，這裡調出同一份選單</sys:String>
+  <sys:String x:Key="S.Settings.Display.BindConfirm.Danger">綁錯後唯一輸入裝置可能失效</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.PendingUnresolved">另一個顯示變更尚未確認，請先「保持」或「立即復原」</sys:String>
+  <!-- 取数失败事实（M11-A2）：生产点存键/词表串，消费点按当前语言渲染。 -->
+  <sys:String x:Key="S.Ipc.NotConnected">與服務端的連接尚未建立</sys:String>
+  <sys:String x:Key="S.Ipc.Disconnected">與服務端的連接已中斷</sys:String>
+  <sys:String x:Key="S.Ipc.MissingData">服務端回應缺少資料</sys:String>
+  <sys:String x:Key="S.Ipc.ParseFailed">訊息無法解析</sys:String>
+  <sys:String x:Key="S.Ipc.EmptyPayload">訊息為空</sys:String>
+  <sys:String x:Key="S.Ipc.FrameTooLarge">訊息長度超出協議上限（{size} B）</sys:String>
+  <sys:String x:Key="S.Ipc.ReadTimeout">等待服務端回應逾時</sys:String>
+  <sys:String x:Key="S.Ipc.ServerClosed">服務端已關閉連接</sys:String>
+  <sys:String x:Key="S.Ipc.FrameLengthInvalid">服務端訊息長度非法（{size} B）</sys:String>
+  <sys:String x:Key="S.Ipc.BodyTimeout">讀取服務端回應正文逾時</sys:String>
+  <sys:String x:Key="S.Ipc.BodyTruncated">服務端回應被截斷</sys:String>
+  <sys:String x:Key="S.Ipc.ResponseUnparsable">服務端回應無法解析</sys:String>
+  <sys:String x:Key="S.Ipc.ResponseMismatch">回應與請求不配對</sys:String>
+  <sys:String x:Key="S.Ipc.CommFailed">與服務端的通信失敗：{detail}</sys:String>
+  <sys:String x:Key="S.Error.LeaseRequestFailed">租約申請失敗：{reason}</sys:String>
+  <!-- 报告结果与版本行（M11-C2c）：设置页最后四格的老形态收尾。 -->
+  <sys:String x:Key="S.Settings.Report.Saved">報告已生成：{path}</sys:String>
+  <sys:String x:Key="S.Settings.Report.Failed">報告生成失敗，請檢查磁碟空間或權限</sys:String>
+  <sys:String x:Key="S.Settings.Version.Value">{version}</sys:String>
+  <sys:String x:Key="S.Settings.Version.Unknown">版本未知</sys:String>
+  <!-- 触控设备行（M11-C2d）：行只存事实，文案在这里现渲染；列表不重建，切语言逐行通知。 -->
+  <sys:String x:Key="S.Settings.Touch.Kind.Physical">物理 HID</sys:String>
+  <sys:String x:Key="S.Settings.Touch.Kind.Virtual">遠端裝置 · 略過</sys:String>
+  <sys:String x:Key="S.Settings.Touch.Unmapped">未映射</sys:String>
+  <sys:String x:Key="S.Settings.Touch.Line">{name} · {kind}</sys:String>
+  <sys:String x:Key="S.Settings.Touch.Binding.Plain">→ {display}</sys:String>
+  <sys:String x:Key="S.Settings.Touch.Binding.Bound">→ {display}（已綁內建螢幕）</sys:String>
+  <sys:String x:Key="S.Settings.Busy.ApplyMode">正在切換顯示…</sys:String>
+  <sys:String x:Key="S.Settings.Busy.Restore">正在復原顯示配置…</sys:String>
+  <sys:String x:Key="S.Settings.Busy.SetNative">正在切換解析度…</sys:String>
+  <sys:String x:Key="S.Settings.Busy.BindTouch">正在綁定觸控…</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.Topology.Title">顯示拓撲已切換</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.Topology.Subtitle">秒後自動復原上次顯示配置</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.Resolution.Title">解析度已切換</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.Resolution.Subtitle">秒後自動復原原解析度</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.Keep">保持</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.RestoreReason.Topology">已按「立即復原」/逾時還原到上次顯示配置</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.RestoreReason.Mode">已按「立即復原」/逾時還原到原解析度</sys:String>
+  <!-- 功率页（B3a，SDS §2.5 / 核查 U-43…U-49）：档位卡、自定义区（滑块 + 数字 + 应用）、
+         开机恢复。区间与提示文案由视图模型生成（它们要带本机实测数字），这里只放固定文案。
+         三档叫安静/平衡/性能（用户裁决 D1），与风扇页同一套词。 -->
+  <sys:String x:Key="S.Power.Tiers">功率檔位</sys:String>
+  <sys:String x:Key="S.Power.Tier.Quiet">安靜</sys:String>
+  <sys:String x:Key="S.Power.Tier.Balanced">平衡</sys:String>
+  <sys:String x:Key="S.Power.Tier.Performance">效能</sys:String>
+  <sys:String x:Key="S.Power.Custom">自訂功率</sys:String>
+  <sys:String x:Key="S.Power.Apply">套用</sys:String>
+  <sys:String x:Key="S.Power.Applying">正在寫入功率，請稍候…</sys:String>
+  <sys:String x:Key="S.Power.Range.NotWritable">本機暫不支援功率區間</sys:String>
+  <sys:String x:Key="S.Power.Range.ProbeFailed">探測失敗，暫不可自訂</sys:String>
+  <sys:String x:Key="S.Power.Range.Value">可設 {min}–{max} W</sys:String>
+  <sys:String x:Key="S.Power.AutoRestore.Check">重新啟動後自動復原上次生效的功率設定</sys:String>
+  <sys:String x:Key="S.Power.RestoreRule">超過出廠設定需手動確認</sys:String>
+  <!-- CPU 页逐核折叠区（B4-1，U-22…U-26，D2 全 GHz）：标题、折叠开关互斥文案、
+         缺拍「保留」小标（行尾与主卡同款）、无逐核数据的空态说明。 -->
+  <sys:String x:Key="S.Cpu.PerCore.Retained">保留</sys:String>
+  <!-- 壳层状态条与抽屉（M11 前的 XAML 硬编码清理）：窗口标题不在这里——
+         它是单实例 FindWindow 的定位依据（MainWindow.WindowTitle），本地化会让英文界面下的
+         "第二实例唤醒第一实例"失效，整条标题链路留到 M11 一起改。 -->
+  <sys:String x:Key="S.Drawer.Close">關閉抽屜</sys:String>
+  <!-- CPU 页四张主卡的字段名 + 逐核表头：与 GPU 页的「占用率」分开成两个键，
+         因为两页将来对"这个百分比是谁的口径"可能给出不同的解释文案。 -->
+  <sys:String x:Key="S.Cpu.Usage">占用率</sys:String>
+  <sys:String x:Key="S.Cpu.Temperature">溫度</sys:String>
+  <sys:String x:Key="S.Cpu.PackagePower">封裝功率</sys:String>
+  <sys:String x:Key="S.Cpu.CoreClock">目前核心頻率</sys:String>
+  <sys:String x:Key="S.Cpu.Trend.Title">負載趨勢</sys:String>
+  <sys:String x:Key="S.Cpu.TemperatureTrend.Title">溫度趨勢</sys:String>
+  <!-- GPU 页逐卡字段名与标签（「图形」不在此列：页面标题复用 S.Nav.Gpu）。 -->
+  <sys:String x:Key="S.Gpu.Integrated">核顯</sys:String>
+  <sys:String x:Key="S.Gpu.Virtual">虛擬裝置</sys:String>
+  <sys:String x:Key="S.Gpu.Usage">占用率</sys:String>
+  <sys:String x:Key="S.Gpu.Memory">顯存（已用 / 總量）</sys:String>
+  <sys:String x:Key="S.Gpu.Link">介面</sys:String>
+  <sys:String x:Key="S.Gpu.MemoryClock">顯示記憶體頻率</sys:String>
+  <sys:String x:Key="S.Gpu.CoreClock">核心頻率</sys:String>
+  <sys:String x:Key="S.Gpu.Temperature">溫度</sys:String>
+  <sys:String x:Key="S.Gpu.Power">功率</sys:String>
+  <!-- 退出确认层：正文两行是分开的键，断行位置由 XAML 的 LineBreak 决定（不交给自动换行）。 -->
+  <sys:String x:Key="S.Exit.Title">結束 AOOSTAR Controller？</sys:String>
+  <sys:String x:Key="S.Exit.Body.Line1">結束後監控服務繼續執行，</sys:String>
+  <sys:String x:Key="S.Exit.Body.Line2">風扇控制將交還韌體。</sys:String>
+  <sys:String x:Key="S.Exit.DontAskAgain">以後不再提示</sys:String>
+  <sys:String x:Key="S.Exit.Exit">結束</sys:String>
+  <!-- 风扇接管同意层（启动决策）：按钮「接管风扇」复用 S.Fan.Takeover。 -->
+  <sys:String x:Key="S.FanConsent.Title">允許 AOOSTAR Controller 接管風扇嗎？</sys:String>
+  <sys:String x:Key="S.FanConsent.Hint">接管後可隨時在風扇頁交還。</sys:String>
+  <sys:String x:Key="S.FanConsent.MonitorOnly">僅監控</sys:String>
+  <sys:String x:Key="S.Pad.Clear">清空</sys:String>
+  <sys:String x:Key="S.Storage.Empty">沒有可顯示的分區資料。</sys:String>
+
+  <sys:String x:Key="S.Storage.SmartLoading">正在讀取 SMART 詳細資料…</sys:String>
+    <sys:String x:Key="S.Storage.CachedHint">上次讀數，正在背景重新整理…</sys:String>
+  <sys:String x:Key="S.Storage.SmartAttrHeader">S.M.A.R.T. 屬性表</sys:String>
+  <sys:String x:Key="S.Storage.SmartInfoHeader">S.M.A.R.T. 資訊</sys:String>
+
+  <sys:String x:Key="S.Storage.SmartAttrName">名稱</sys:String>
+
+  <sys:String x:Key="S.Storage.SmartAttrValue">數值</sys:String>
+
+  <sys:String x:Key="S.Storage.SmartRetry">再試一次</sys:String>
+  <sys:String x:Key="S.Storage.SmartIdentityWarning">提示：SMART 資料可能不是這塊磁碟的。</sys:String>
+  <sys:String x:Key="S.Storage.SmartUnavailable">SMART 擴充讀取不可用</sys:String>
+  <sys:String x:Key="S.Settings.Overlay.Restore">立即復原</sys:String>
+  <!-- 设置页：显示器开关卡 / 风扇接管卡 / 关闭确认 / 诊断报告（原 XAML 硬编码文案）。 -->
+  <sys:String x:Key="S.Settings.Display.Toggle">顯示器開關</sys:String>
+  <sys:String x:Key="S.Settings.FanTakeover.Title">風扇接管</sys:String>
+  <sys:String x:Key="S.Settings.FanTakeover.Hint">啟動時 AOOSTAR Controller 是否接管風扇控制。</sys:String>
+  <sys:String x:Key="S.Settings.FanTakeover.Ask">啟動時詢問</sys:String>
+  <sys:String x:Key="S.Settings.FanTakeover.Always">總是接管</sys:String>
+  <sys:String x:Key="S.Settings.FanTakeover.Never">從不接管</sys:String>
+  <sys:String x:Key="S.Settings.FanTakeover.Note">改動立即儲存，下次啟動生效（本次不改變風扇控制）。</sys:String>
+  <sys:String x:Key="S.Settings.CloseConfirm.Title">關閉視窗時提示確認</sys:String>
+  <sys:String x:Key="S.Settings.Diagnostics.Title">診斷報告</sys:String>
+  <sys:String x:Key="S.Settings.Diagnostics.Hint">遇到異常時生成一份報告，把它發給維護者即可定位問題。</sys:String>
+  <sys:String x:Key="S.Settings.Diagnostics.Generate">生成診斷報告</sys:String>
+  <!-- 关于区「机型」只读行：取值来自机型档案（含 CPU 摘要），可编辑入口在高级分区的机型卡。
+         黄字说明键（S.Settings.About.MachineModel.Hint）已按 M14 裁决删除。 -->
+  <sys:String x:Key="S.Settings.About.MachineModel.Label">機型：</sys:String>
+  <!-- 机型卡（M14）：两组单选 + 摘要 + 来源。具体型号名（GEM12 / Ryzen 7 8845HS / 其他）
+         是产品代号，不进字典（与 MachineModelResolver.Describe 的既有裁决一致）。 -->
+  <sys:String x:Key="S.Settings.Machine.Title">機型</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Hint">僅記錄機型與 CPU 型號，不改變目前硬體行為</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Model.Group">搜尋機型或 CPU</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Cpu.Group">CPU 型號</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Origin.User">來源：軟體內</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Origin.Installer">來源：安裝器</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Origin.Default">來源：預設</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Cpu.Unknown">未識別</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Cpu.Auto">自動</sys:String>
+  <sys:String x:Key="S.Settings.Machine.Cpu.Other">其他</sys:String>
+  <!-- CPU 置灰理由（M14.1）：目录里只存键名（MachineCpu.NoteKey），文案两语言各一份，
+         英文界面不能漏中文。机型/CPU 名仍是产品代号不进字典。 -->
+  <sys:String x:Key="S.Machine.Auto">自動</sys:String>
+  <!-- 错误码 / 显示码 / 风扇原因（M11-A1）：三类映射表都只存键，文案在这里。 -->
+  <!-- PendingUnresolved / NoPathForTarget / InvalidConfig / TopologyFailed / TouchIdentityMismatch
+         共用 S.Display.Fallback：它们对用户都只表现为"这次没成"，细分原因进证据串。
+         不要为它们单独加键——加了就是死键（ci_gate_i18n_keys 会红）。 -->
+  <sys:String x:Key="S.Fan.Reason.Unknown">操作未完成，請稍後再試一次</sys:String>
+  <sys:String x:Key="S.Error.Ok">成功</sys:String>
+  <sys:String x:Key="S.Error.NotSupported">本機型不支援該操作</sys:String>
+  <sys:String x:Key="S.Error.Stale">狀態已變化，請再試一次</sys:String>
+  <sys:String x:Key="S.Error.ControlUnavailable">控制通道暫不可用</sys:String>
+  <sys:String x:Key="S.Error.LeaseNotHeld">未持有控制權</sys:String>
+  <sys:String x:Key="S.Error.OutOfRange">取值超出允許範圍</sys:String>
+  <sys:String x:Key="S.Error.WriteVerifyFailed">寫入後校驗未通過</sys:String>
+  <sys:String x:Key="S.Error.DriverUnavailable">驅動程式或硬體介面不可用</sys:String>
+  <sys:String x:Key="S.Error.DeviceBusy">裝置忙，請稍後再試</sys:String>
+  <sys:String x:Key="S.Error.RateLimited">操作太頻繁，請稍後再試</sys:String>
+  <sys:String x:Key="S.Error.Unauthorized">未授權（握手失敗或會話失效）</sys:String>
+  <sys:String x:Key="S.Error.ProtocolMismatch">協議不匹配（服務端與界面版本不一致）</sys:String>
+  <sys:String x:Key="S.Error.LeaseHeldByOther">另一個視窗正在控制風扇</sys:String>
+  <sys:String x:Key="S.Error.AuditUnavailable">審計不可用，寫入被拒絕</sys:String>
+  <sys:String x:Key="S.Error.SafeMode">服務處于只讀安全模式</sys:String>
+  <sys:String x:Key="S.Error.ReadbackMismatch">讀回值與傳送值不一致</sys:String>
+  <sys:String x:Key="S.Error.Internal">服務端內部錯誤</sys:String>
+  <sys:String x:Key="S.Error.Fallback">服務端返回錯誤</sys:String>
+
+  <sys:String x:Key="S.Error.CdiMissing">SMART 讀取元件缺失</sys:String>
+  <sys:String x:Key="S.Error.CdiTimeout">SMART 讀取逾時</sys:String>
+  <sys:String x:Key="S.Error.CdiParseEmpty">SMART 報告解析失敗</sys:String>
+  <sys:String x:Key="S.Error.CdiNoMatch">未能匹配到目標磁碟</sys:String>
+  <sys:String x:Key="S.Display.NoActiveDisplay">無可用顯示器</sys:String>
+  <sys:String x:Key="S.Display.RemoteSession">遠程會話</sys:String>
+  <sys:String x:Key="S.Display.ModeUnsupported">解析度不支援</sys:String>
+  <sys:String x:Key="S.Display.ReadbackMismatch">讀回不一致</sys:String>
+  <sys:String x:Key="S.Display.PlatformUnavailable">系統介面不可用</sys:String>
+  <sys:String x:Key="S.Display.AccessDenied">訪問被拒絕</sys:String>
+  <sys:String x:Key="S.Display.WrongSession">會話不符</sys:String>
+  <sys:String x:Key="S.Display.NoBuiltIn">未識別內建螢幕</sys:String>
+  <sys:String x:Key="S.Display.NoTouchDevice">無觸控裝置</sys:String>
+  <sys:String x:Key="S.Display.BuiltInInactive">內建螢幕未開啟</sys:String>
+  <sys:String x:Key="S.Display.TouchMappingApiMissing">觸控映射不可用</sys:String>
+  <sys:String x:Key="S.Display.TouchMappingApiMismatch">觸控映射不一致</sys:String>
+  <sys:String x:Key="S.Display.NoExternalDisplay">無外接顯示器</sys:String>
+  <sys:String x:Key="S.Display.BlockedByVirtualOnly">僅剩虛擬螢幕</sys:String>
+  <sys:String x:Key="S.Display.WatchdogNotAlive">保護服務未執行</sys:String>
+  <sys:String x:Key="S.Display.NoBackup">無可復原配置</sys:String>
+  <sys:String x:Key="S.Display.RolledBack">已還原</sys:String>
+  <sys:String x:Key="S.Display.PartialRestore">位置未復原</sys:String>
+  <sys:String x:Key="S.Display.HotkeyUnavailable">熱鍵不可用</sys:String>
+  <sys:String x:Key="S.Display.EscapeHatchMissing">顯示切換已停用</sys:String>
+  <sys:String x:Key="S.Display.PrimaryMismatch">主螢幕未按預期切換</sys:String>
+  <sys:String x:Key="S.Display.TouchRebindFailed">觸控未綁回小螢幕，請在顯示設定中重新綁定 GEM12。</sys:String>
+  <sys:String x:Key="S.Display.Ok">成功</sys:String>
+  <sys:String x:Key="S.Display.Fallback">操作失敗，請再試一次</sys:String>
+  <sys:String x:Key="S.Display.FailureFormat">{prefix}（{reason}）</sys:String>
+  <sys:String x:Key="S.Fan.Reason.MissingTemps">關鍵溫度讀數不可用，系統不允許接管</sys:String>
+  <sys:String x:Key="S.Fan.Reason.MissingConfirm">需要使用者確認</sys:String>
+  <sys:String x:Key="S.Fan.Reason.Timeout">服務回應逾時，請再試一次</sys:String>
+  <sys:String x:Key="S.Fan.Reason.QueueFull">服務繁忙，請稍後再試一次</sys:String>
+  <sys:String x:Key="S.Fan.Reason.Stopped">控制服務未執行</sys:String>
+  <sys:String x:Key="S.Fan.Reason.LeaseTaken">控制權被占用</sys:String>
+  <sys:String x:Key="S.Fan.Reason.ControlUnavailable">控制通道暫不可用，請稍後再試一次</sys:String>
+  <sys:String x:Key="S.Fan.Reason.AuditUnavailable">寫入被拒絕（審計不可用）</sys:String>
+  <sys:String x:Key="S.Fan.Reason.Unauthorized">未授權或會話已失效</sys:String>
+  <sys:String x:Key="S.Fan.Reason.ProtocolMismatch">服務端與界面版本不一致</sys:String>
+  <!-- 风扇页回执（M11-B1）：存键+参数，切语言后重渲染；档名复用 S.Fan.Preset.*。 -->
+  <sys:String x:Key="S.Fan.Feedback.TakenOver">已接管風扇，轉速由本應用程式控制。</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.PresetSwitched">已切換到{preset}檔（{duty}）</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.CurveApplied">已套用自訂曲線</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.CurveRestored">已復原上次的自訂曲線</sys:String>
+  <sys:String x:Key="S.Fan.Preset.Unknown">未知</sys:String>
+  <!-- 风扇页状态行与模式列（M11-B1）：存键+参数，切语言后重算。 -->
+  <sys:String x:Key="S.Fan.Status.NotConnected">風扇控制未接入（服務未連接）</sys:String>
+  <sys:String x:Key="S.Fan.Status.NoWritableChannel">本機型沒有可寫的風扇通道，不能手動控制</sys:String>
+  <sys:String x:Key="S.Fan.Status.SafeMode">服務處于只讀安全模式，暫不能手動控制風扇</sys:String>
+  <sys:String x:Key="S.Fan.Status.Locked">風扇保護已觸發，暫停手動控制。請檢查感測器與服務狀態。</sys:String>
+  <sys:String x:Key="S.Fan.Status.Unavailable">風扇控制暫不可用：{reason}</sys:String>
+  <sys:String x:Key="S.Fan.Status.UnavailableRetrying">風扇控制暫不可用，正在再試一次</sys:String>
+  <!-- 能力清单禁用原因（M11-A2b）：DescribeBlock 存键现渲染；支持态返回 null，无占位键。 -->
+  <sys:String x:Key="S.Capability.NotProvided">本機型未提供該能力（未通過實測）</sys:String>
+  <sys:String x:Key="S.Capability.PendingGate">該能力尚未通過實測，暫不可用</sys:String>
+  <sys:String x:Key="S.Capability.Stale">該能力讀數已陳舊，暫不可用</sys:String>
+  <sys:String x:Key="S.Capability.ControlUnavailable">該能力的控制通道不可用</sys:String>
+  <sys:String x:Key="S.Capability.UnsupportedWithReason">本機型不支援：{reason}</sys:String>
+  <sys:String x:Key="S.Capability.Unsupported">本機型不支援該能力</sys:String>
+  <sys:String x:Key="S.Fan.Mode.Auto">自動</sys:String>
+  <sys:String x:Key="S.Fan.Mode.Manual">手動</sys:String>
+  <sys:String x:Key="S.Fan.Mode.Locked">保護鎖定</sys:String>
+  <sys:String x:Key="S.Fan.Mode.AutoFirmware">自動（韌體控制）</sys:String>
+  <!-- 风扇页策略行与退出反馈（M11-B1）：策略行有跨拍缓存，缓存里存的也是键。 -->
+  <sys:String x:Key="S.Fan.Strategy.Firmware">韌體控制</sys:String>
+  <sys:String x:Key="S.Fan.Strategy.ManualNoCurve">手動（未套用曲線）</sys:String>
+  <sys:String x:Key="S.Fan.Strategy.ManualReplayFailed">手動（曲線復原失敗）</sys:String>
+  <sys:String x:Key="S.Fan.Strategy.CustomCurve">自訂曲線（{count} 點）</sys:String>
+  <sys:String x:Key="S.Fan.Strategy.PresetSilent">安靜預設</sys:String>
+  <sys:String x:Key="S.Fan.Strategy.PresetBalanced">平衡預設</sys:String>
+  <sys:String x:Key="S.Fan.Strategy.PresetPerformance">效能預設</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.ExitAutoByServer">服務端已回到自動控制（可能觸發了溫度保護）</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.LeaseLost">控制權已丟失，風扇可能仍由其他實例控制</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.LeaseLostWithReason">控制權已丟失：{reason}</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.ExitToFirmware">已交還韌體控制</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.UnsavedChanges">曲線改動未儲存</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.ExitWithUnsaved">{reason}，曲線改動未儲存</sys:String>
+  <!-- 风扇页动作反馈（M11-B1）：失败句的 reason 是嵌套 L10n，随语言一起变。 -->
+  <sys:String x:Key="S.Fan.Busy.TakingOver">正在接管風扇…</sys:String>
+  <sys:String x:Key="S.Fan.Busy.SwitchingPreset">正在切換到{preset}檔…</sys:String>
+  <sys:String x:Key="S.Fan.Busy.ApplyingCurve">正在套用曲線…</sys:String>
+  <sys:String x:Key="S.Fan.Busy.ReturningToFirmware">正在交還韌體…</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.TakeoverFailed">接管失敗：{reason}</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.TakeoverFailedNoConnection">接管失敗：服務未連接</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.ReturnFailed">交還失敗：{reason}</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.ReturnFailedNoConnection">交還失敗：服務未連接</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.PresetFailedNoConnection">切換失敗：服務未連接（曲線未改動）</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.PresetFailedUnsaved">切換失敗：{reason}（曲線未改動）</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.PresetRejected">服務端拒絕了這次切換</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.CurveFailed">套用失敗：{reason}</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.CurveInvalid">曲線不合法，未傳送</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.InsertPointNoGap">加點失敗：沒有可安全插入的間隔（至少需要 2 °C）</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.InsertPointNoRoom">加點失敗：這條曲線不接受更多點</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.AutoTakeoverRunning">正在自動接管風扇（{preset}檔）…</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.AutoTakeoverFailed">自動接管未完成：{reason}（可在上方手動接管）</sys:String>
+  <!-- 曲线校验拒绝理由（M11-B1）：curve:* 词表 → 一句能行动的人话。 -->
+  <sys:String x:Key="S.Fan.CurveReject.PointCount">曲線點數必須是 3–8 個</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.NotFinite">曲線裡有無效數值</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.TempOrder">曲線點的溫度必須依次升高</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.DutyRange">占空比超出風扇可寫範圍</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.DutyFloor">占空比不能低于 15 %</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.DutyDecreasing">溫度升高時占空比不能下降</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.Slope">相鄰點之間變化太快（每 °C 最多 2 %）</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.FirstTemp">曲線的第一個點必須在 30 °C 或更低</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.LastPoint">曲線的最後一個點必須是 100 °C / 100 %</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.Args">曲線資料無法識別</sys:String>
+  <sys:String x:Key="S.Fan.CurveReject.Unknown">服務端拒絕了這條曲線</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.ApplyFailedGeneric">套用失敗，請再試一次</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.ApplyFailedNoConnection">套用失敗：服務未連接（曲線未傳送）</sys:String>
+  <sys:String x:Key="S.Fan.Feedback.RestoreFailedNoConnection">復原失敗：服務未連接</sys:String>
+  <!-- 配置库校验与操作反馈（M11-B1）：校验结论是键+参数，由视图模型按当前语言渲染。 -->
+  <sys:String x:Key="S.Fan.Profile.NameEmpty">配置名稱不能為空</sys:String>
+  <sys:String x:Key="S.Fan.Profile.NameTooLong">配置名稱最多 {max} 個字符</sys:String>
+  <sys:String x:Key="S.Fan.Profile.NameControlChars">配置名稱不能包含控制字符或不可見字符</sys:String>
+  <sys:String x:Key="S.Fan.Profile.NameInvalidChars">配置名稱不能包含 \ / : * ? " &lt; &gt; | 這些字符</sys:String>
+  <sys:String x:Key="S.Fan.Profile.NameUnrecognized">配置名稱包含無法識別的字符</sys:String>
+  <sys:String x:Key="S.Fan.Profile.NameInvalid">配置名稱不合規</sys:String>
+  <sys:String x:Key="S.Fan.Profile.NoPoints">配置缺少曲線點</sys:String>
+  <sys:String x:Key="S.Fan.Profile.CurveInvalid">曲線不合法：{detail}</sys:String>
+  <sys:String x:Key="S.Fan.Profile.CurveInvalidGeneric">曲線不合法</sys:String>
+  <sys:String x:Key="S.Fan.Profile.TempOutOfRange">曲線溫度必須在 {min}–{max} °C</sys:String>
+  <sys:String x:Key="S.Fan.Profile.TempGapTooSmall">相鄰曲線點的溫度至少相差 {gap} °C</sys:String>
+  <sys:String x:Key="S.Fan.Profile.DutyTooLow">占空比不能低于 {min} %，再低會被韌體地板吞掉</sys:String>
+  <sys:String x:Key="S.Fan.Profile.LastPoint">曲線的最後一個點必須是 100 °C / 100 %</sys:String>
+  <sys:String x:Key="S.Fan.Profile.DuplicateName">已存在同名配置「{name}」，請換一個名稱</sys:String>
+  <sys:String x:Key="S.Fan.Profile.LibraryFull">配置庫最多 {max} 份，請先刪除一份舊配置</sys:String>
+  <sys:String x:Key="S.Fan.Profile.UnsavedGuard">目前曲線未儲存：先「儲存/另存為」，或點「還原」放棄改動</sys:String>
+  <sys:String x:Key="S.Fan.Profile.Loaded">已載入「{name}」，點「套用曲線」後生效</sys:String>
+  <sys:String x:Key="S.Fan.Profile.RenameFailed">重命名失敗，請再試一次</sys:String>
+  <sys:String x:Key="S.Fan.Profile.Renamed">已重命名為「{name}」</sys:String>
+  <sys:String x:Key="S.Fan.Profile.SaveFailed">儲存失敗，請再試一次</sys:String>
+  <sys:String x:Key="S.Fan.Profile.LibraryUnreadableSave">配置庫檔案無法讀取，本次未儲存（原檔案已保留）</sys:String>
+  <sys:String x:Key="S.Fan.Profile.LibraryUnreadableRename">配置庫檔案無法讀取，本次未改名（原檔案已保留）</sys:String>
+  <sys:String x:Key="S.Fan.Profile.LibraryUnreadableDelete">配置庫檔案無法讀取，本次未刪除（原檔案已保留）</sys:String>
+  <sys:String x:Key="S.Fan.Profile.WriteFailedRename">未能寫入磁碟，本次未改名</sys:String>
+  <sys:String x:Key="S.Fan.Profile.WriteFailedPageOnly">未能寫入磁碟，本次僅本頁有效</sys:String>
+  <sys:String x:Key="S.Fan.Profile.Created">已新建「{name}」，請確認名稱</sys:String>
+  <sys:String x:Key="S.Fan.Profile.Saved">已儲存「{name}」· 最多 {max} 份</sys:String>
+  <sys:String x:Key="S.Fan.Profile.Deleted">已刪除，目前為未命名曲線</sys:String>
+  <sys:String x:Key="S.Fan.Profile.DeleteFailed">刪除失敗，請再試一次</sys:String>
+  <sys:String x:Key="S.Fan.Profile.Reverted">已還原到「{name}」</sys:String>
+  <sys:String x:Key="S.Fan.Profile.SkippedEntries">已跳過 {count} 條無法識別的配置</sys:String>
+  <sys:String x:Key="S.Fan.Profile.RejectedRaw">配置庫拒絕了這次儲存：{detail}</sys:String>
+  <sys:String x:Key="S.Fan.Profile.CapacityHint">最多 {max} 份</sys:String>
+  <sys:String x:Key="S.Fan.Profile.DefaultName">配置 {index}</sys:String>
+  <!-- 功耗页状态槽 / 回执 / 撤销（M11-C1）：档名复用既有 S.Power.Tier.*，不另建一套。 -->
+  <sys:String x:Key="S.Power.Tier.Custom">自訂</sys:String>
+  <sys:String x:Key="S.Power.Current.Unknown">目前：—</sys:String>
+  <sys:String x:Key="S.Power.Current.Value">目前：{watts} W · {tier}檔</sys:String>
+  <sys:String x:Key="S.Power.Current.CustomValue">目前：{watts} W · {tier}</sys:String>
+  <sys:String x:Key="S.Power.Applied.Value">已套用{tier} {watts} W</sys:String>
+  <sys:String x:Key="S.Power.Applied.NoValue">已套用{tier}</sys:String>
+  <sys:String x:Key="S.Power.Custom.Applying">正在套用 {watts} W…</sys:String>
+  <sys:String x:Key="S.Power.Custom.Applied">已套用 {watts} W</sys:String>
+  <sys:String x:Key="S.Power.Custom.AppliedAutoOn">{base}（開機復原已開啟：不高于出廠設定時會自動復原）</sys:String>
+  <sys:String x:Key="S.Power.Custom.AppliedAutoOff">{base}（開機復原已關閉）</sys:String>
+  <sys:String x:Key="S.Power.Custom.AppliedAtPeak">{base}（高于出廠設定，下次開機需手動確認）</sys:String>
+  <sys:String x:Key="S.Power.Custom.PeakNotice">該值為瞬時峰值上限，無法長時間維持</sys:String>
+  <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}。{notice}</sys:String>
+  <sys:String x:Key="S.Power.Auto.Unknown">目前值未知（尚未讀到偏好）</sys:String>
+  <sys:String x:Key="S.Power.Auto.NotSaved">開關未儲存：{reason}</sys:String>
+  <sys:String x:Key="S.Power.Notice.NotConnected">服務未連接，設定未生效</sys:String>
+  <sys:String x:Key="S.Power.Notice.Rejected">設定未生效，請稍後再試一次</sys:String>
+  <sys:String x:Key="S.Power.Hint.NotConnected">服務未連接，功率設定暫不可用</sys:String>
+  <sys:String x:Key="S.Power.Hint.Sealed">功率設定暫不可用，請重新啟動電腦後再試一次</sys:String>
+  <sys:String x:Key="S.Power.Hint.CapabilityBlocked">本機不支援功率設定</sys:String>
+  <sys:String x:Key="S.Power.Hint.TemperatureGate">CPU 溫度偏高，暫時無法提升功率</sys:String>
+  <sys:String x:Key="S.Power.Hint.TemperatureGateUnavailable">溫度讀數暫不可用，請稍後再試</sys:String>
+  <sys:String x:Key="S.Power.Input.OutOfRange">請輸入 {min}–{max} 之間的整數（W）</sys:String>
+  <sys:String x:Key="S.Power.Undo.Switched">已切到{tier}檔 · 撤銷</sys:String>
+  <!-- 哔啵啵彩蛋（M15，SDS §5）：抽屉标题 / 按钮 / 来源标注 / 默认文案。
+         文案与 SDS 逐字一致；来源标注是 MIT 署名义务的界面形态。 -->
+  <sys:String x:Key="S.BibiBobo.Title">嗶嗶啵啵</sys:String>
+  <sys:String x:Key="S.BibiBobo.Say">說！</sys:String>
+  <sys:String x:Key="S.BibiBobo.SaveWav">下載 WAV</sys:String>
+  <sys:String x:Key="S.BibiBobo.Credit">聲音效果來自 bibibobo（MIT）</sys:String>
+  <sys:String x:Key="S.BibiBobo.DefaultText">沒飯了？沒飯了！</sys:String>
+  <!-- M11-Z 上屏残留键化（2026-11-19）：43 键，含 S.Ipc.WithCode（键名泄漏修复） -->
+  <sys:String x:Key="S.App.StartupCheck">啟動檢查：{detail}</sys:String>
+  <sys:String x:Key="S.Placeholder.Cpu">CPU：占用率、溫度、頻率。</sys:String>
+  <sys:String x:Key="S.Placeholder.Gpu">GPU：占用率、溫度、顯存占用、適配器清單。</sys:String>
+  <sys:String x:Key="S.Placeholder.Storage">儲存：各分區容量、讀寫占用與剩餘空間。</sys:String>
+  <sys:String x:Key="S.Display.SwitchIncomplete">顯示切換未完成：{detail}</sys:String>
+  <sys:String x:Key="S.Display.MigrateFailed">視窗無法遷移到剩餘使用中的螢幕：{reason}，已還原拓撲</sys:String>
+  <sys:String x:Key="S.Display.OverlayOffscreenRollback">倒計時覆蓋層不在使用中的螢幕內，已還原拓撲（否則使用者看不到「保持」）</sys:String>
+  <sys:String x:Key="S.Display.KeepWindowHint">{detail}；15 秒內可「保持」，否則自動復原</sys:String>
+  <sys:String x:Key="S.Display.CommitFailed">提交失敗：{reason}，已還原</sys:String>
+  <sys:String x:Key="S.Display.CommitException">提交拓撲變更異常：{detail}</sys:String>
+  <sys:String x:Key="S.Display.RestoreException">復原顯示配置異常：{detail}</sys:String>
+  <sys:String x:Key="S.Shell.DegradedToActiveDisplay">小螢幕未識別，已按使用中的螢幕 {device} 全螢幕（降級）</sys:String>
+  <sys:String x:Key="S.Shell.FallbackToMaximized">SetWindowPos 未達成整螢幕（rc={rc}），已退化為最大化</sys:String>
+  <sys:String x:Key="S.Shell.SwitchedWindowed">已切換到視窗化（排障模式，可用 --windowed 直接啟動）</sys:String>
+  <sys:String x:Key="S.Shell.OffscreenRolledBack">視窗脫螢幕且有未提交拓撲變更 → 已還原：{detail}</sys:String>
+  <sys:String x:Key="S.Shell.OffscreenMigrated">視窗脫螢幕（2 s 自檢）→ 遷回使用中的螢幕</sys:String>
+  <sys:String x:Key="S.Ipc.ConnectFailed">連接服務端失敗：{detail}</sys:String>
+  <sys:String x:Key="S.Ipc.HandshakeUnparsable">握手回應無法解析</sys:String>
+  <sys:String x:Key="S.Ipc.HandshakeRejected">握手被拒絕：{detail}</sys:String>
+  <sys:String x:Key="S.Ipc.HandshakeNoToken">握手回應缺少會話令牌</sys:String>
+  <sys:String x:Key="S.Ipc.ProtocolMismatch">服務端協議版本不符（{version}）</sys:String>
+  <sys:String x:Key="S.Ipc.ReconnectLoopFailed">重連循環異常：{detail}</sys:String>
+  <sys:String x:Key="S.Ipc.NoResponse">無回應</sys:String>
+  <sys:String x:Key="S.Ipc.WithCode">{reason}（code={code}）</sys:String>
+  <sys:String x:Key="S.Tray.IconCreateFailed">系統匣圖示建立失敗（熱鍵仍可用）</sys:String>
+  <sys:String x:Key="S.Tray.HotkeyTaken">快速鍵 Ctrl+Alt+F12 已被其它程式占用，請用系統匣選單「復原上次顯示配置」</sys:String>
+  <sys:String x:Key="S.Tray.EscapeHatchMissing">快速鍵與系統匣不可用，顯示切換已暫停</sys:String>
+  <sys:String x:Key="S.Tray.MenuOpenRetry">系統匣選單暫時無法開啟，請重新開啟一次</sys:String>
+  <sys:String x:Key="S.Tray.MenuOpenRetryShort">系統匣選單暫時無法開啟，請再試一次</sys:String>
+  <sys:String x:Key="S.Tray.EscapeHatchResult">顯示還原結果　{detail}</sys:String>
+  <sys:String x:Key="S.Fan.ProfileFallbackName">配置 {index}</sys:String>
+  <sys:String x:Key="S.Fan.ReadbackEffective">實際生效 {value}</sys:String>
+  <sys:String x:Key="S.Fan.ReadbackLaggingCombined">實際生效 {actual} · 目標 {target}（未跟上）</sys:String>
+  <sys:String x:Key="S.Fan.ReadbackMissing">目標 {value}（讀回缺失）</sys:String>
+  <sys:String x:Key="S.Common.Pending">讀取中…</sys:String>
+  <sys:String x:Key="S.Common.Unsupported">本機型不支援</sys:String>
+  <sys:String x:Key="S.Overview.Metric.MemoryTotalOnly">總量 {value}</sys:String>
+  <sys:String x:Key="S.Settings.UiException">界面操作異常：{detail}</sys:String>
+  <sys:String x:Key="S.Chart.Empty">暫無資料</sys:String>
+  <sys:String x:Key="S.Placeholder.ServiceRequired">暫時無法讀取裝置資料，請檢查裝置服務。</sys:String>
+  <sys:String x:Key="S.StatusBar.StaleTooltip">有 {count} 項資料超過 {seconds} 秒未更新</sys:String>
+    <sys:String x:Key="S.Platform.Account">帳號、意見與更新</sys:String>
+    <sys:String x:Key="S.Platform.Installed">目前版本</sys:String>
+    <sys:String x:Key="S.Platform.CheckUpdate">檢查更新</sys:String>
+    <sys:String x:Key="S.Platform.Checking">正在檢查更新…</sys:String>
+    <sys:String x:Key="S.Platform.UpToDate">已是最新版本</sys:String>
+    <sys:String x:Key="S.Platform.NewVersion">有新版本</sys:String>
+    <sys:String x:Key="S.Platform.NoRelease">尚未發佈版本</sys:String>
+    <sys:String x:Key="S.Platform.Light">淺色</sys:String>
+    <sys:String x:Key="S.Platform.Dark">深色</sys:String>
+    <sys:String x:Key="S.Platform.System">跟隨系統</sys:String>
+    <sys:String x:Key="S.Platform.Email">電子郵件</sys:String>
+    <sys:String x:Key="S.Platform.Password">密碼（10–128 個字元）</sys:String>
+    <sys:String x:Key="S.Platform.Login">登入</sys:String>
+    <sys:String x:Key="S.Platform.Register">註冊</sys:String>
+    <sys:String x:Key="S.Platform.Switch">切換帳號</sys:String>
+    <sys:String x:Key="S.Platform.Logout">登出</sys:String>
+    <sys:String x:Key="S.Platform.Feedback">問題或建議（最多 2000 字）</sys:String>
+    <sys:String x:Key="S.Platform.Send">送出意見</sys:String>
+    <sys:String x:Key="S.Platform.Sent">已收到意見</sys:String>
+    <sys:String x:Key="S.Platform.Move">視窗移至小螢幕</sys:String>
+    <sys:String x:Key="S.Platform.Moved">已移動</sys:String>
+    <sys:String x:Key="S.Platform.RolledBack">移動失敗，已還原</sys:String>
+    <sys:String x:Key="S.Platform.Partial">無法還原的視窗</sys:String>
+    <sys:String x:Key="S.Platform.NoPanel">請在本機啟用內螢幕並確認配置</sys:String>
+    <sys:String x:Key="S.Platform.PanelFailed">無法切換小螢幕，請檢查外接螢幕與顯示保護服務。</sys:String>
+    <sys:String x:Key="S.Platform.ReadOnlyStartup">未取得系統管理員權限，已進入唯讀模式。若要控制硬體，請結束後以系統管理員身分重新開啟。</sys:String>
+    <sys:String x:Key="S.Platform.Storage">無法儲存，請檢查權限</sys:String>
+    <sys:String x:Key="S.Platform.Offline">尚未設定雲端服務</sys:String>
+    <sys:String x:Key="S.Platform.Expired">登入已過期，請重新登入</sys:String>
+    <sys:String x:Key="S.Platform.Invalid">請檢查電子郵件地址和密碼長度。</sys:String>
+    <sys:String x:Key="S.Platform.Denied">信箱或密碼錯誤</sys:String>
+    <sys:String x:Key="S.Platform.Conflict">已註冊，請登入</sys:String>
+    <sys:String x:Key="S.Platform.Limited">請稍後再試一次</sys:String>
+    <sys:String x:Key="S.Platform.Timeout">請求逾時，請再試一次</sys:String>
+    <sys:String x:Key="S.Platform.Service">服務暫時無法使用，請檢查網路</sys:String>
+</ResourceDictionary>

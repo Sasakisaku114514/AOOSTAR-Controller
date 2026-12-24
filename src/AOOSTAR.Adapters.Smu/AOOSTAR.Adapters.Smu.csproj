@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.Adapters.Smu</RootNamespace>
+    <AssemblyName>AOOSTARController.Adapters.Smu</AssemblyName>
+  </PropertyGroup>
+
+  <!--
+    395 三层硬闸的第一层（SDS v1.1 §18.5 / 计划 v0.4 §1）：
+    真实 PawnIO 写通道只在「target = win-x64」下编译。
+    判定按**目标**而不是构建机（返工 P1-4）：PROCESSOR_ARCHITECTURE + OS 会让
+    AnyCPU/x86 目标也编进写通道；这里用发布物实际使用的 RuntimeIdentifier。
+    TFM 已限定 windows，无需再看 $(OS)。
+
+    为什么还要 AOOSTAR_SMU_CHANNEL 显式开关（370 实测，2026-10-31）：
+    RuntimeIdentifier 全局属性**不流经 ProjectReference**——publish SmuProbe（-r win-x64）
+    时本工程拿到的 RID 为空，通道被剔除，370 上 G1 变 ChannelUnavailable。
+    故补第三条路：发布命令显式 -p:AOOSTAR_SMU_CHANNEL=1（全局 -p: 必定流经引用链）。
+    语义偏保守：忘传 = 静默只读（fail-safe），且 G1 探针第一行就会暴露
+    channel-not-compiled，不可能误判"已开写"。日常 dotnet build/test 不带开关，
+    本机（395）永远零写通道。
+
+    非 win-x64 构建下 PawnIoExecutor 整文件被条件编译剔除，组合根只能拿到
+    UnavailablePawnIoExecutor（只读）。运行期仍会再检查 Environment.Is64BitProcess。
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64' or '$(Platform)' == 'x64' or '$(AOOSTAR_SMU_CHANNEL)' == '1'">
+    <DefineConstants>$(DefineConstants);AOOSTAR_SMU_CHANNEL</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      RyzenSMU.bin 的唯一来源（SDS v1.1 §18.1）：运行时从该程序集的内嵌资源读取，
+      禁止 Assembly.LoadFrom / 落盘复制。版本锁 0.9.6（370 部署同哈希 984b53904888）。
+    -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+  </ItemGroup>
+
+</Project>

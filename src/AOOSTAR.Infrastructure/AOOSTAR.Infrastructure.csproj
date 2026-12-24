@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.Infrastructure</RootNamespace>
+    <AssemblyName>AOOSTARController.Infrastructure</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!--
+    开发通道（SDS §4.4.6）：只有开发构建（Debug）才有 DevToken 与 hello 的 devToken 分支。
+    Release 里整块被条件编译剔除，因此 CI 的 "产物不得含 GLFIP_DEVCONNECT" 门禁天然成立；
+    M7 若要额外保护，可在 Release 下断言 DefineConstants 中不含该符号。
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);GLFIP_DEVCONNECT</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Application\AOOSTAR.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 测试工程需要注入 GuardianAliveMutex.ProbeExisting 的假件（M5 批次 1 审核修订 2） -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AOOSTAR.Infrastructure.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      SDS §4.5 规则 7：detached CMS 验签（System.Security.Cryptography.Pkcs）。
+      SDS §5.5 #67：HVCI/SAC 探测走 WMI Win32_DeviceGuard（System.Management）。
+      两个包都随 MachineContextProbe / CmsSignatureVerifier 的下沉归属本工程——
+      Guardian（M5 批次 2）能力门控需要与服务完全同源的 match 上下文与验签器。
+    -->
+    <PackageReference Include="System.Management" Version="10.0.2" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+  </ItemGroup>
+
+</Project>

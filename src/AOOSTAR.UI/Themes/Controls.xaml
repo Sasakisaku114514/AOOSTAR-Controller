@@ -1,0 +1,1107 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:AOOSTAR.UI.Views.Controls"
+                    xmlns:themes="clr-namespace:AOOSTAR.UI.Themes"
+                    xmlns:ui="clr-namespace:AOOSTAR.UI.Services.Localization">
+    <!-- ==========================================================================================
+         控件模板与全局样式（UI 2.0 · B0-1 新建，B0-2 补组件库模板与两处审核修正）
+
+         本文件装三类东西：
+         ① **搬来的全局样式**：SectionCard / StatusMessageText / 隐式 ToolTip / 隐式 Button。
+            判据是"跨页复用"——SectionCard 在 6 页 37 处、隐式 Button 全站、ToolTip 全站、
+            StatusMessageText 在状态条与总览。留在 MainWindow.xaml 的只有壳层专属模板
+            （NavTabItem / WindowCloseButton / StatusLinkButton / ChoiceRadio / EvidenceBox）。
+         ② **新建的深色控件模板**：ComboBox(+Item) / ProgressBar / ScrollBar / TextBox / Slider /
+            TouchButton。它们存在的唯一理由（G4）：WPF 默认模板是浅色的，
+            在 Brush.Window 的深底上会蹦出白底块——改 Foreground 没用，必须换模板。
+         ③ **组件库模板（B0-2）**：BigCheck（审核 #22：从 MainWindow.xaml 搬来，页面单独构造
+            时也要查得到）+ InfoCard / Drawer / ConfirmPanel / BusyOverlay 四个
+            ContentControl 的隐式样式。四个组件没有自己的 XAML（ContentControl 的模板必须可被
+            宿主替换），模板只能挂在这里；它们**没有 x:Key**（隐式样式按类型键查），
+            所以键表只随有键样式变化——B2 新增 Button.Primary / Button.Secondary / Button.Danger
+            三个有键派生样式（全局表 42 → 45，见 XamlResourceKeyTests）。
+
+         **零浅色规则（本仓 T3/G4 门禁）**：本文件不允许出现任何白色色值字面量、
+         SystemColors 引用或 {x:Static SystemColors.*}。任何"看起来是白的"都必须是
+         Brush.TextPrimary（浅灰，不是纯白）。
+         系统的 ComboboxItem/ScrollBar/ProgressBar 默认值会从主题里取白，这也是必须整模板替换的原因。
+
+         **颜色与间距一律 DynamicResource**：本字典由 App.xaml 按 Colors→Typography→Space→Radius→
+         Controls 的顺序 merge，兄弟字典在 Source 装载期是否已就绪取决于装载时机；DynamicResource
+         在运行期沿树查，跟页面写法一致，也避免了"StaticResource 拿到 UnsetValue"那类只在
+         首次 Measure 才炸的故障（Themes/Typography.xaml 顶部注释记了同款事故）。
+         唯一的 StaticResource 是 BasedOn——它只能吃 StaticResource。
+         ========================================================================================== -->
+
+    <!-- ==================== ① 搬来的全局样式（原 MainWindow.xaml:58-162） ==================== -->
+
+    <Style x:Key="SectionCard" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <!-- Fluent 2 的 hairline：1px 细描边 + 明度分层，替代原来的 2px 工业边框。 -->
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.M}" />
+        <!-- 内边距仍是 24,20 而不是 Space.L：上下 20 是"卡片内的呼吸量"，与 24 的区块间距
+             不是同一档语义，硬套 Space.L 会让每张卡在纵向上多花 8 DIP（七页合计多出 100+ DIP）。 -->
+        <Setter Property="Padding" Value="24,20" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+
+    <!-- 状态条消息（壳层 + 总览状态区）：字号走 Text.Label，但行高必须钉成 45。
+         45 = 32 × 1.4、135 = 45 × 3，这组算式决定"展开态最多 3 行"；
+         换字号就得三个一起改，所以单独派生而不是在页面里就地写 Setter。 -->
+    <Style x:Key="StatusMessageText" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="LineHeight" Value="45" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="MaxHeight" Value="135" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 全站 ToolTip（隐式，无 x:Key）：系统默认 12 DIP，5 寸屏侧看几乎读不了；
+         风扇页的 4 处按钮说明是"这个按钮会做什么"的唯一出口，不能是最小的字。
+         为什么不 BasedOn Text.Label：BasedOn 要求基样式的 TargetType 是派生 TargetType 的基类，
+         ToolTip 不是 TextBlock，那种写法在加载时直接抛 InvalidOperationException。
+         所以这里按 Text.Label 的度量写同一组值（32 / 雅黑 / 主色）——用例
+         XamlResourceKeyTests.全站ToolTip字号与Label层一致 守着这两处同步。 -->
+    <Style TargetType="ToolTip">
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="Padding" Value="12,6" />
+    </Style>
+
+    <!-- 全站默认按钮（隐式）：页面里 30+ 处 <Button Content="…"/> 都吃这一份。
+         hover 用主色描边、pressed 换 Panel 底——两处都复用既有令牌，不新增 hover 色。
+         为什么不为 hover 加一个专用灰（原先硬编码的那档比 Raised 亮 11 个灰阶）：
+         令牌表是"四层表面 + 三级文本 + 主色 + 告警 + 危险 + 遮罩"，为一个只在鼠标下
+         出现一瞬的灰开一个键，会让"色值只有一处定义"这个承诺先破一个口子。
+         触控屏没有 hover，这条只为外接鼠标的桌面调试路径保留可辨反馈。 -->
+    <Style TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource Brush.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="FontSize" Value="46" />
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="Padding" Value="30,12" />
+        <Setter Property="MinHeight" Value="130" />
+        <Setter Property="MinWidth" Value="240" />
+        <Setter Property="Margin" Value="0,0,20,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource Radius.Pill}"
+                            Padding="{TemplateBinding Padding}">
+                        <!-- 文字放不下时**向下缩放**而不是溢出边框（2026-11-13 用户反馈：
+                             「编辑风扇曲线」在高 DPI 下文字比按钮宽，而模板不裁剪，字就跑到框外）。
+                             DownOnly 意味着正常尺寸完全不受影响；WrapPanel 里测量宽度为无穷，
+                             也不会把按钮缩窄——只有"给了固定宽度但内容更宽"时才生效。 -->
+                        <Viewbox x:Name="ContentScale"
+                                 StretchDirection="DownOnly" Stretch="Uniform"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Viewbox>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <!-- 悬停只换描边、不换底色：把 Brush.Border 整块铺满会亮得像"当前选中"，
+                                 而主色描边与 ChoiceRadio/页签是同一套"可操作/当前"语言。 -->
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Panel}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <!-- Opacity.Disabled = 0.40（SDS §1.2"禁用态统一"）：全仓唯一一个禁用透明度，
+                                 原先 0.38/0.45/0.35 三套并存，同一屏上禁用按钮深浅不一。 -->
+                            <Setter Property="Opacity" Value="0.40" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ①b 新建：主 / 次 / 危险按钮（B2 §4.5A） ====================
+         为什么是三个**有键**的派生样式而不是把隐式 Button 改成参数化：隐式样式全仓只有一份，
+         页面里 30+ 处裸 <Button> 靠它统一量纲；把"主/次/危险"塞进隐式样式只能靠附加属性，
+         而附加属性在 Designer/用例里看不见也用不对。派生样式的命中高度与配色写在 Setter 上，
+         `Style="{DynamicResource Button.Primary}"` 一眼可读，误用也无法静默（键拼错会回落成
+         隐式样式的最小高度 130 —— 与 140 只差 10，所以 Key 表用例把这三个键也钉进全局表）。
+
+         为什么按下态写在 Style.Triggers 而不是改模板：WPF 的取值优先级里 **样式触发器高于模板触发器**，
+         所以这里设的 Background/Foreground 能盖住基础模板的 IsPressed 触发器（它把底色换成 Panel）。
+         主按钮按下转 Raised + 主色文字，而不是继续留在 Accent 上：
+         5 寸屏上没有指针悬停，"按下去变暗"是唯一能确认"这一下确实点到了"的反馈。
+         危险按钮按下整块铺 Danger、文字转 Window 色（Danger 上的浅灰只有 2.4:1）。 -->
+    <Style x:Key="Button.Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="MinHeight" Value="{x:Static themes:TouchMetrics.Primary}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Window}" />
+        <Style.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Raised}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 列表行按钮（2026-11-26 快捷档位改版）：内容**左对齐**。
+         不复用隐式模板的原因：那份模板用 Viewbox 包 ContentPresenter 且居中——
+         对"一行选项"（名称左、状态右）来说，居中会让内容悬在行中间，两侧全是空。
+         行标签都是短词（安静/平衡/性能），不需要 DownOnly 缩字，所以模板里直接放
+         ContentPresenter 并吃 HorizontalContentAlignment。 -->
+    <Style x:Key="Button.Row" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="MinHeight" Value="64" />
+        <Setter Property="Padding" Value="24,8" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource Radius.M}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Left"
+                                          VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Panel}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.40" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 次操作：只压高度，底色/描边沿用隐式样式（Raised + Border）。
+         不换底色是有意的——次级按钮若也上色，"主操作是哪一个"就又要靠读字判断。 -->
+    <Style x:Key="Button.Secondary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="MinHeight" Value="{x:Static themes:TouchMetrics.Secondary}" />
+    </Style>
+
+    <!-- 危险操作（交还固件 / 删除配置）：描边与文字用 Danger，底色仍是 Raised。
+         底色一整块红会让"交还固件"和"应用曲线"在同一行里争注意力，而它一秒只该被点一次。 -->
+    <Style x:Key="Button.Danger" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="MinHeight" Value="{x:Static themes:TouchMetrics.Secondary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+        <Style.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Danger}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Window}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ==================== ② 新建：ComboBox（含 ComboBoxItem） ====================
+         G4：默认 ComboBox 的下拉浮层是系统色（白底黑字）。只改 Foreground 会得到
+         "白底浅灰字"，5 寸屏上等于看不见；Popup 里的 ScrollViewer 与 Item 容器各自带一份
+         系统底色，三处都得显式接管，否则会露出一条白边。 -->
+    <Style TargetType="ComboBox">
+        <Setter Property="Height" Value="{x:Static themes:TouchMetrics.Input}" />
+        <Setter Property="MinWidth" Value="240" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Sunken}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <!-- 2026-12-03：6 项 × 121 DIP = 726，原 484 只装 4 项 → 滚动条 + 一滚翻一页 + 底部留白。
+             一次全展开（740）三项问题一起消失；语言项就 6 个，全显比滚动更好找。 -->
+        <Setter Property="MaxDropDownHeight" Value="740" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <!-- 展开/收起靠 ToggleButton：ComboBox 的默认模板就是这么做的，
+                             自己画 Border 再抢鼠标事件会在"点在文字上"和"点在空白处"之间
+                             出现两种手感（只有一处能开）。 -->
+                        <ToggleButton x:Name="DropDownToggle"
+                                      ClickMode="Press"
+                                      Focusable="False"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="Chrome"
+                                            Background="{DynamicResource Brush.Sunken}"
+                                            BorderBrush="{DynamicResource Brush.Border}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource Radius.M}">
+                                        <!-- 折叠箭头：矩形而不是 Path，四边等宽，
+                                             在任何 DPI 下都不会因为线宽四舍五入而缺一角。 -->
+                                        <Border Width="14"
+                                                Height="14"
+                                                Margin="0,0,20,0"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                Background="{DynamicResource Brush.TextSecondary}"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <RotateTransform Angle="45" />
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+
+                        <!-- 选中项文本：IsHitTestVisible=False 让点击穿过到 ToggleButton。
+                             ContentTemplate 必须一起绑，否则 DisplayMemberPath 生效不了（会显示类型名）。
+                             右边界 52 = 箭头 20（右边距）+ 14（箭头本宽）+ 18 余量：
+                             原来的 Padding 只留 16，长配置名直接压到折叠箭头下面（审核 I-09②）。 -->
+                        <themes:TrimmingContentPresenter x:Name="SelectionSite"
+                                          Margin="16,0,52,0"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Center"
+                                          IsHitTestVisible="False"
+                                          Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" />
+
+                        <Popup x:Name="PART_Popup"
+                               AllowsTransparency="True"
+                               Focusable="False"
+                               IsOpen="{TemplateBinding IsDropDownOpen}"
+                               Placement="Bottom"
+                               PopupAnimation="Fade">
+                            <Border Background="{DynamicResource Brush.Raised}"
+                                    BorderBrush="{DynamicResource Brush.Border}"
+                                    BorderThickness="1"
+                                    CornerRadius="{DynamicResource Radius.S}"
+                                    MinWidth="{TemplateBinding ActualWidth}"
+                                    MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                <!-- ScrollViewer 必须显式给底色：它的默认模板带系统色，
+                                     浮层一旦滚动就在右侧露出一条白带。 -->
+                                <ScrollViewer Background="Transparent"
+                                              BorderThickness="0"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.40" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 下拉项：121 高（TouchMetrics.ListItem），选中项左侧 4 px 主色条。
+         为什么强调条画在左边而不是换整行底色：下拉里同时有"指针所在项"（IsHighlighted）与
+         "已选项"，两个都换底色就分不清哪个是哪个；色条是单向的、不占底色的语义。 -->
+    <Style TargetType="ComboBoxItem">
+        <!-- Focusable=False（2026-11-30）：下拉项获得焦点会触发 BringIntoView，
+             页面 ScrollViewer 被滚动 → 弹层跟着鼠标上下"挪动"（用户实测）。 -->
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Height" Value="{x:Static themes:TouchMetrics.ListItem}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="20,0,16,0" />
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Border x:Name="AccentBar"
+                                Width="4"
+                                HorizontalAlignment="Left"
+                                Background="{DynamicResource Brush.Accent}"
+                                Visibility="Collapsed" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource Brush.Border}" />
+                            <Setter TargetName="AccentBar" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="AccentBar" Property="Visibility" Value="Visible" />
+                            <Setter Property="Background" Value="{DynamicResource Brush.Sunken}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.40" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ② 新建：ProgressBar ====================
+         8 px 高、主色前景、Sunken 槽。不确定态用 TranslateTransform 平移一条 200 宽的短条：
+         动的是 RenderTransform，不触发布局（每帧 Measure/Arrange 会在 30 fps 采样下变成掉帧）。 -->
+    <Style TargetType="ProgressBar">
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Sunken}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid x:Name="Root" Background="{TemplateBinding Background}" ClipToBounds="True">
+                        <!-- 轨道：PART_Track 是 ProgressBar 代码量指示器宽度的基准，少它会让进度值失效。
+                             圆角 4 = 半高（8 px 条），是胶囊而不是 Radius 三档里的面块圆角。 -->
+                        <Border x:Name="PART_Track"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="4" />
+                        <Border x:Name="PART_Indicator"
+                                HorizontalAlignment="Left"
+                                Background="{TemplateBinding Foreground}"
+                                CornerRadius="4" />
+                        <!-- 不确定态的流动光带：**宽度无关**。
+                             旧写法是"200 宽滑块、行程写死 −200→2200"——在 1800 宽的进度条上占空比 83% 尚可，
+                             但在 TouchButton 的 BusyBar（约 180 宽）上只剩 16%，每 1.4 s 才闪一次，不是"流动"。
+                             改用 OpacityMask 的 RelativeTransform：平移单位是"元素宽度的倍数"，
+                             任何宽度的条都得到同样的相对扫过速度（−1 → 1 走完整个宽度）。 -->
+                        <Border x:Name="Glow"
+                                HorizontalAlignment="Stretch"
+                                Background="{TemplateBinding Foreground}"
+                                CornerRadius="4"
+                                Visibility="Collapsed">
+                            <Border.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <LinearGradientBrush.RelativeTransform>
+                                        <TranslateTransform x:Name="GlowOffset" X="-1" />
+                                    </LinearGradientBrush.RelativeTransform>
+                                    <GradientStop Color="Transparent" Offset="0.00" />
+                                    <GradientStop Color="Black" Offset="0.30" />
+                                    <GradientStop Color="Black" Offset="0.70" />
+                                    <GradientStop Color="Transparent" Offset="1.00" />
+                                </LinearGradientBrush>
+                            </Border.OpacityMask>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsIndeterminate" Value="True">
+                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Glow" Property="Visibility" Value="Visible" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="GlowStoryboard">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="GlowOffset"
+                                                         Storyboard.TargetProperty="X"
+                                                         From="-1"
+                                                         To="1"
+                                                         Duration="0:0:1.4"
+                                                         RepeatBehavior="Forever" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="GlowStoryboard" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ② 新建：ScrollBar ====================
+         12 px 宽（原系统条 17）。触控没有 hover，所以不写任何 IsMouseOver 依赖；
+         两端的 RepeatButton 保留但画成空模板——它们仍负责"点轨道翻页"，
+         只是不再有箭头（箭头在 5 寸屏上比拇指还大，且点不中）。 -->
+    <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="MinWidth" Value="12" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="Transparent">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="{TemplateBinding Orientation}">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False" Opacity="0">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb MinHeight="48" Cursor="Hand">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <!-- 拇指用 Brush.Border：它是四层表面之外唯一"够亮"的中性色，
+                                                 在 Brush.Window 底上对比约 3:1，侧看也能找到。 -->
+                                            <Border Background="{DynamicResource Brush.Border}"
+                                                    CornerRadius="{DynamicResource Radius.S}"
+                                                    Margin="1,0" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False" Opacity="0">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- 横向条：页面区横向滚动是 Disabled，这条只为"别处误用时不至于变成 12 宽的竖条"。 -->
+                        <Trigger Property="Orientation" Value="Horizontal">
+                            <Setter Property="Width" Value="Auto" />
+                            <Setter Property="MinWidth" Value="0" />
+                            <Setter Property="Height" Value="12" />
+                            <Setter Property="MinHeight" Value="12" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ② 新建：TextBox ====================
+         88 高、Sunken 底、Border 1 px、获焦 Accent 2 px。
+         EvidenceBox / CustomWattsBox 用 BasedOn="{StaticResource {x:Type TextBox}}" 继承本模板，
+         各自只保留自己的 Padding/字号——底色、边框、圆角、光标色一律由这里接管
+         （原先两处各写一遍 Background/BorderBrush，改一处必漏一处）。 -->
+    <Style TargetType="TextBox">
+        <Setter Property="MinHeight" Value="{x:Static themes:TouchMetrics.Input}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Sunken}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Brush.TextPrimary}" />
+        <!-- 选中底色：系统默认是浅蓝，深底上选中区会变成一块白斑。 -->
+        <Setter Property="SelectionBrush" Value="{DynamicResource Brush.Accent}" />
+        <Setter Property="SelectionOpacity" Value="0.45" />
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Chrome"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource Radius.S}"
+                            SnapsToDevicePixels="True">
+                        <!-- PART_ContentHost 只允许是 ScrollViewer/AdornerDecorator：
+                             换成 Border 会让多行文本与滚动条一起失效（EvidenceBox 是多行的）。 -->
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      Background="Transparent"
+                                      BorderThickness="0"
+                                      Focusable="False"
+                                      HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
+                                      VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.40" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ② 新建：Slider ====================
+         全仓原本没有 Slider（SDS §1.2"改造实为新建"）。轨道 20、拇指视觉 64×64，
+         命中靠 121×121 的透明外壳补——拇指本体放大到 121 会让相邻刻度看起来连成一片。
+         V0.3.1（2026-11-12 真机反馈"滑轨有点小"）：轨道 12→20、拇指 48→64（白圆改强调色）。
+         只动视觉不动命中：行高仍由 MinHeight=121 决定，页面高度预算不受影响。 -->
+    <Style TargetType="Slider">
+        <Setter Property="MinHeight" Value="{x:Static themes:TouchMetrics.HitSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Sunken}" />
+        <Setter Property="IsSnapToTickEnabled" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid MinHeight="{TemplateBinding MinHeight}" Background="Transparent">
+                        <Border x:Name="TrackBase"
+                                Height="20"
+                                VerticalAlignment="Center"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="{DynamicResource Radius.S}" />
+                        <Track x:Name="PART_Track">
+                            <!-- 右负边距 32：Track 把拇指按 121 命中壳算位置，填充段只到壳的左缘，
+                                 而圆的视觉只有 64——两者之间空出 (121−64)/2 = 28.5 DIP 的空白，
+                                 看起来像"填充停在圆外面"（2026-11-13 用户反馈）。
+                                 把填充往圆里多伸 32（圆的半径），接缝被不透明的圆盖住，视觉上连续。 -->
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False"
+                                              Margin="0,0,-32,0">
+                                    <RepeatButton.Template>
+                                        <!-- 减侧必须与增侧同构（审核 I-08）：原来这里的模板根是
+                                             一个 12 DIP 高的 Border，可命中的带只有轨道那么细——手指落在
+                                             轨道上下 12 DIP 的空白里点不动，而增侧却整块都能点。
+                                             现在根是撑满的透明 Grid（命中），12 px 的条只是它的视觉子元素。 -->
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Grid Background="Transparent">
+                                                <Border x:Name="TrackFilled"
+                                                        Height="20"
+                                                        VerticalAlignment="Center"
+                                                        Background="{DynamicResource Brush.Accent}"
+                                                        CornerRadius="{DynamicResource Radius.S}" />
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="{x:Static themes:TouchMetrics.HitSize}"
+                                       Height="{x:Static themes:TouchMetrics.HitSize}"
+                                       Cursor="Hand">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Grid Background="Transparent">
+                                                <Border x:Name="ThumbVisual"
+                                                        Width="64"
+                                                        Height="64"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        Background="{DynamicResource Brush.Accent}"
+                                                        BorderBrush="{DynamicResource Brush.Window}"
+                                                        BorderThickness="4"
+                                                        CornerRadius="32" />
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ② 新建：TouchButton（七态） ====================
+         用法：Style="{DynamicResource TouchButton}" + themes:TouchButton.TouchState="Busy"。
+         七态由模板触发器读附加属性直接出（见 Themes/TouchState.cs 里"为什么不是 VisualState"）。 -->
+    <Style x:Key="TouchButton" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource Brush.Raised}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="40" />
+        <Setter Property="Padding" Value="30,12" />
+        <Setter Property="MinHeight" Value="{x:Static themes:TouchMetrics.Secondary}" />
+        <Setter Property="MinWidth" Value="240" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource Radius.Pill}"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <!-- 固定 18（8 条 + 10 间距）：用 Auto 的话 Busy 进出会让按钮瞬时长高 18 DIP，
+                                     把同一行里的相邻按钮顶得跳一下。 -->
+                                <RowDefinition Height="18" />
+                            </Grid.RowDefinitions>
+                            <!-- 与隐式按钮模板同一条兜底（2026-11-13）：文字放不下时向下缩放，
+                                 不溢出边框。HorizontalContentAlignment=Stretch 的按钮仍按内容宽度测量，
+                                 只有被喂了更窄的宽度才会收缩。 -->
+                            <Viewbox x:Name="BodyScale"
+                                     Grid.Row="0"
+                                     StretchDirection="DownOnly"
+                                     Stretch="Uniform"
+                                     HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                                <ContentPresenter x:Name="Body"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            </Viewbox>
+                            <!-- 执行中：8 px 不确定进度（SDS §1.2）。用 8 px 而不是整块遮罩，
+                                 是为了让"哪个按钮在跑"这件事本身就可见——遮罩会把它变成"整页在忙"。 -->
+                            <ProgressBar x:Name="BusyBar"
+                                         Grid.Row="1"
+                                         Margin="0,10,0,0"
+                                         IsIndeterminate="True"
+                                         Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="themes:TouchButton.TouchState" Value="Pressed">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Panel}" />
+                        </Trigger>
+                        <Trigger Property="themes:TouchButton.TouchState" Value="Selected">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="4" />
+                        </Trigger>
+                        <Trigger Property="themes:TouchButton.TouchState" Value="Disabled">
+                            <Setter Property="Opacity" Value="0.40" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                        <Trigger Property="themes:TouchButton.TouchState" Value="Busy">
+                            <Setter TargetName="BusyBar" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Body" Property="Opacity" Value="0.60" />
+                            <!-- 只关 IsHitTestVisible 只挡指针：按钮仍可获焦，Space/Enter 与自动化 Invoke
+                                 照样触发 Click——"执行中禁止重复提交"就没说完。焦点一并摘掉。 -->
+                            <Setter Property="IsHitTestVisible" Value="False" />
+                            <Setter Property="Focusable" Value="False" />
+                            <Setter Property="IsTabStop" Value="False" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                        <!-- 裸用（宿主只设 IsEnabled/什么都不设）也要有按下反馈：
+                             TouchState 是可选的状态叠加，不该成为"按下必须由宿主告诉"的前提。 -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Panel}" />
+                        </Trigger>
+                        <Trigger Property="themes:TouchButton.TouchState" Value="Success">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="4" />
+                        </Trigger>
+                        <Trigger Property="themes:TouchButton.TouchState" Value="Failure">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+                            <Setter TargetName="Chrome" Property="BorderThickness" Value="4" />
+                        </Trigger>
+                        <!-- 控件自身禁用与 TouchState=Disabled 合并成同一个 0.40：
+                             两个入口（绑定 IsEnabled / 显式置状态）不该有两种灰。 -->
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.40" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ==================== ③ 组件库（B0-2，SDS §1.3） ==================== -->
+
+    <!-- 大号勾选框（M10-5 R2 重设计，用户反馈默认样式简陋；B0-2 从 MainWindow.xaml 搬来）。
+         44×44 圆角框 + 选中态 Accent 填充与对勾（0.15s 过渡）+ 悬停描边转 Accent + 禁用降透明。
+         交互行为不变（IsChecked/IsEnabled 绑定不动）；Indeterminate 三态本产品不使用，模板不写。
+         B0-1（SDS §1.2 的 CheckBox 行）：框 44 → 56（5 寸屏上 44 的方框在侧看时与背景糊成一片），
+         整行命中 ≥121（TouchMetrics.HitSize），文字 46（Text.Body 同号）。
+
+         **为什么必须搬到 App 级字典（审核 #22 / 附录 A #22）**：页面（UserControl）在挂进窗口
+         逻辑树之前就被单独构造，{DynamicResource} 查不到窗口级的键**不抛异常**，只静默回落——
+         表现是设置页/功率页单独构造（用例、预览、将来任何非 MainWindow 宿主）时勾选框变成
+         系统浅色方框，而运行期一切正常。B0-2 起键在 App 级，单独构造也解析得到。
+
+         **Content 存在的理由**：四个调用点原先都是"框 + 旁边另写 TextBlock"，点文字不切换。
+         模板给出 ContentPresenter 后，文字进 Content 就同时成为命中区（整行可点）；
+         Content 为空时（本模板仍要能当纯方框用）那条 16 DIP 的左边距会被触发器收回。 -->
+    <Style x:Key="BigCheck" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="FontFamily" Value="Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="46" />
+        <Setter Property="MinHeight" Value="{x:Static themes:TouchMetrics.HitSize}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent" MinHeight="{TemplateBinding MinHeight}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border x:Name="Box"
+                                Grid.Column="0"
+                                Width="56" Height="56"
+                                VerticalAlignment="Center"
+                                CornerRadius="{DynamicResource Radius.M}"
+                                BorderThickness="3"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource Brush.TextSecondary}"
+                                Opacity="0.55" />
+                        <!-- 勾的尺寸按用户 2026-11-13 反馈放大：原来的 28 在 5 寸屏上几乎看不出是个勾。 -->
+                        <Path x:Name="Check"
+                              Grid.Column="0"
+                              Data="M10,19 L16,25 L26,13"
+                              Stroke="{DynamicResource Brush.Window}"
+                              StrokeThickness="4"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              StrokeLineJoin="Round"
+                              Width="36" Height="36"
+                              Stretch="None"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Opacity="0" />
+                        <ContentPresenter x:Name="Label"
+                                          Grid.Column="1"
+                                          Margin="16,0,0,0"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- 无内容时不留 16 DIP 的空档：个别位置仍要用"纯方框"（图例/表头），
+                             留着这段边距会让多列并排时参差不齐。 -->
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="Label" Property="Margin" Value="0" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Box" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            <Setter TargetName="Box" Property="Opacity" Value="1" />
+                            <Setter TargetName="Check" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Box" Property="Opacity" Value="0.40" />
+                            <Setter TargetName="Check" Property="Opacity" Value="0.40" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 信息卡（SDS §1.3）：Header / Badge（可空）/ Body；内边距 24（Space.L）、Radius.L、
+         Brush.Panel、1 px Brush.Border。
+         为什么正文走 ContentPresenter.Content="{TemplateBinding Body}" 而不是 Content：
+         卡片有三块内容，只有正文是"主体"；让正文占住 Content 通道会把 ContentTemplate/
+         ContentStringFormat 的语义（它们只该作用于正文）搅浑。 -->
+    <Style TargetType="{x:Type controls:InfoCard}">
+        <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="{DynamicResource Space.L}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:InfoCard}">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{DynamicResource Radius.L}"
+                            Padding="{TemplateBinding Padding}">
+                        <StackPanel>
+                            <DockPanel>
+                                <!-- 标题左侧的 4px 强调条：Fluent NavigationView / Apple 分组标题同源的
+                                     层级锚点。只占横向宽度，不增加任何行高（七页高度预算不变）。 -->
+                                <Border x:Name="HeaderAccent"
+                                        DockPanel.Dock="Left"
+                                        Width="4"
+                                        Height="28"
+                                        Margin="0,0,12,0"
+                                        VerticalAlignment="Center"
+                                        CornerRadius="{DynamicResource Radius.S}"
+                                        Background="{DynamicResource Brush.Accent}" />
+                                <Border x:Name="BadgeHost"
+                                        DockPanel.Dock="Right"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource Brush.Raised}"
+                                        CornerRadius="{DynamicResource Radius.S}"
+                                        Padding="12,2"
+                                        Margin="12,0,0,0">
+                                    <TextBlock Text="{TemplateBinding Badge}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Foreground="{DynamicResource Brush.TextSecondary}" />
+                                </Border>
+                                <TextBlock x:Name="HeaderText"
+                                           Text="{TemplateBinding Header}"
+                                           Style="{DynamicResource Text.Subtitle}"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+                            <ContentPresenter x:Name="BodyHost"
+                                              Content="{TemplateBinding Body}"
+                                              Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- 徽标为空时整块收起：留一个空的 Border 会在标题右侧多一块 12+ 的底色。 -->
+                        <Trigger Property="Badge" Value="{x:Null}">
+                            <Setter TargetName="BadgeHost" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <!-- 标题为空时连 12 DIP 的正文上边距一起收掉（纯内容卡不该有抬头）。 -->
+                        <Trigger Property="Header" Value="">
+                            <Setter TargetName="HeaderText" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="HeaderAccent" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="BodyHost" Property="Margin" Value="0" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 抽屉（SDS §1.3 / §2.4）：560 宽 + 遮罩，从右侧滑入 160 ms。
+         Visibility 由 Style.Triggers 管（不是模板触发器）：关着的时候必须**连命中一起消失**，
+         而模板还没套上的那一瞬间（单独构造、尚未 ApplyTemplate）也应该已经是 Collapsed。 -->
+    <Style TargetType="{x:Type controls:Drawer}">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:Drawer}">
+                    <Grid>
+                        <!-- 遮罩自己吃点击（Background 非空），所以点空白处 = 关闭，而不是穿透到页面。 -->
+                        <Border x:Name="PART_Scrim" Background="{DynamicResource Brush.Scrim}" />
+
+                        <Border x:Name="Panel"
+                                Width="560"
+                                HorizontalAlignment="Right"
+                                Background="{DynamicResource Brush.Panel}"
+                                BorderBrush="{DynamicResource Brush.Border}"
+                                BorderThickness="2,0,0,0"
+                                Padding="{DynamicResource Space.L}">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="Slide" X="0" />
+                            </Border.RenderTransform>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <DockPanel Grid.Row="0">
+                                    <!-- 命中区必须 ≥121（TouchMetrics.HitSize）：这是抽屉唯一的
+                                         可见退出按钮，72×72 只有 5184 DIP²，5 寸屏上按不准。
+                                         可视仍是 32 号 ✕，靠 Padding 把命中撑到 121。 -->
+                                    <Button x:Name="PART_CloseButton"
+                                            DockPanel.Dock="Right"
+                                            Width="121"
+                                            Height="121"
+                                            MinWidth="0"
+                                            MinHeight="0"
+                                            Padding="0"
+                                            Margin="0"
+                                            Content="&#x2715;"
+                                            FontSize="32"
+                                            AutomationProperties.Name="{ui:LocalizedText S.Drawer.Close}" />
+                                    <TextBlock Text="{TemplateBinding Title}"
+                                               Style="{DynamicResource Text.Subtitle}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+
+                                <ScrollViewer Grid.Row="1"
+                                              Margin="0,16,0,0"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ContentPresenter Content="{TemplateBinding Content}" />
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsOpen" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <!-- 只动渲染变换：不触发布局（抽屉里是一列 121 高的行）。 -->
+                                        <DoubleAnimation Storyboard.TargetName="Slide"
+                                                         Storyboard.TargetProperty="X"
+                                                         From="560"
+                                                         To="0"
+                                                         Duration="0:0:0.16" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsOpen" Value="False">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsOpen" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 二级确认条（SDS §1.3）：高度固定 140（TouchMetrics.Primary），倒计时占固定 88 宽且用
+         Hidden（占位不显示）——"武装"时不允许任何一块内容移位（手指会落在刚挪走的按钮上）。
+         两个按钮撑满面板高度：140 ≥ 121 的最小命中，面板本身就是一个大按钮条。 -->
+    <Style TargetType="{x:Type controls:ConfirmPanel}">
+        <Setter Property="Height" Value="{x:Static themes:TouchMetrics.Primary}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:ConfirmPanel}">
+                    <Border Height="{TemplateBinding Height}"
+                            Background="{DynamicResource Brush.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.M}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- 后果说明必须**换行**而不是截断：en 的「Fan control returns to firmware」
+                                 在单行 + CharacterEllipsis 下只剩「Fan contro…」，用户读不到"风扇会回到
+                                 固件"这句唯一的后果说明，而这一条正是危险操作的最后一句话。
+                                 字号取 Text.Label（32）而不是 Body（46）：这一格实测只有约 358 DIP 宽
+                                 （倒计时 88 + 两枚按钮先占位），zh 的 19 个字在 46 号下要 3 行 = 168 DIP，
+                                 比 140 高的面板还高、会溢出到相邻卡片上；32 号是 2 行 ≈ 86 DIP，稳定在框内。
+                                 两枚按钮也是 32 号（M11-D）：en 的 "Release control" 在 46 号下要 390 DIP，
+                                 把正文列压到 166 → 说明 7 行 = 266 溢出；降到 32 后正文列 ≈336 → 3 行 = 114，
+                                 双分支折行都稳在框内。本地值覆盖隐式样式的 46（优先级：本地值 > 样式 Setter）。 -->
+                            <TextBlock Grid.Column="0"
+                                       Text="{TemplateBinding DangerText}"
+                                       Style="{DynamicResource Text.Label}"
+                                       Foreground="{DynamicResource Brush.Danger}"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Margin="24,0,0,0" />
+
+                            <!-- 倒计时：固定 88 宽 + Hidden，出现时只换内容不挪布局。 -->
+                            <Border x:Name="CountdownHost"
+                                    Grid.Column="1"
+                                    Width="88"
+                                    Visibility="Hidden"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Countdown, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0} s}"
+                                           Style="{DynamicResource Text.Numeric}"
+                                           Foreground="{DynamicResource Brush.Warn}"
+                                           HorizontalAlignment="Center" />
+                            </Border>
+
+                            <Button x:Name="PART_ConfirmButton"
+                                    Grid.Column="2"
+                                    MinWidth="200"
+                                    MinHeight="0"
+                                    FontSize="32"
+                                    Margin="0"
+                                    Padding="24,0"
+                                    Content="{TemplateBinding ConfirmText}" />
+                            <Button x:Name="PART_CancelButton"
+                                    Grid.Column="3"
+                                    MinWidth="160"
+                                    MinHeight="0"
+                                    FontSize="32"
+                                    Margin="12,0,0,0"
+                                    Padding="24,0"
+                                    Content="{TemplateBinding CancelText}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <!-- 武装态：确认按钮转危险描边（4 DIP，与 TouchButton 的失败态同宽）。 -->
+                        <Trigger Property="IsConfirming" Value="True">
+                            <Setter TargetName="PART_ConfirmButton" Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+                            <Setter TargetName="PART_ConfirmButton" Property="BorderThickness" Value="4" />
+                            <Setter TargetName="CountdownHost" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.40" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 阻塞式执行态（SDS §1.3，仅 L3′）：IsBusy=true 时用 Brush.Scrim 盖住宿主区域并阻断命中。
+         遮罩的根 Grid 带 Background → WPF 命中测试由它吃掉所有点击，下层按钮点不到；
+         这比挂 PreviewMouseDown 更可靠（后者会被内层的 Handled 标记绕开）。 -->
+    <Style TargetType="{x:Type controls:BusyOverlay}">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:BusyOverlay}">
+                    <Grid Background="{DynamicResource Brush.Scrim}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ProgressBar Width="360" IsIndeterminate="True" />
+                            <TextBlock x:Name="MessageText"
+                                       Text="{TemplateBinding Message}"
+                                       Style="{DynamicResource Text.Body}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,16,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Message" Value="">
+                            <Setter TargetName="MessageText" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsBusy" Value="False">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsBusy" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

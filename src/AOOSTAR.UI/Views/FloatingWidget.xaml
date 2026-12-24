@@ -1,0 +1,112 @@
+﻿<!--
+    悬浮框（M13-C）：仅在「仅外接」且设置页开关打开时出现，主窗口隐藏后它是用户唯一的入口。
+
+    为什么 Owner 不设：Owner 会把本窗口的可见性绑到主窗口上——主窗口 Hide 时 Owned 窗口的
+    行为由系统决定（多数情况下一起消失），而这里需要的恰恰相反（主窗口藏起来、它还在）。
+    关闭由 MainWindow.OnWindowClosed 显式完成（见 FloatingWidget.CloseForShutdown 的注释）。
+
+    为什么宽度只有 220 DIP：370 的外接屏是 1920 宽，悬浮框贴边后只剩一条竖条（收起态 8 DIP），
+    但它展开时不能压住任何主窗口内容——220 是"三行读数 + 数值右对齐"能读清的下限。
+-->
+<Window x:Class="AOOSTAR.UI.Views.FloatingWidget"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:AOOSTAR.UI.Services.Localization"
+        Title="AOOSTAR Controller Widget"
+        Width="220" Height="120"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        Foreground="{DynamicResource Brush.TextPrimary}"
+        FontFamily="Microsoft YaHei UI"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <!-- 背景画刷与圆角复用壳层卡片（Radius.M / Brush.Panel），透明度只在本窗口叠一层 0.94：
+         完全不透明会挡死它压住的那一行内容，太透明则深色桌面下读数对比度不够。 -->
+    <Border x:Name="Card"
+            CornerRadius="{DynamicResource Radius.M}"
+            Background="{DynamicResource Brush.Panel}"
+            BorderBrush="{DynamicResource Brush.Border}"
+            BorderThickness="1"
+            Opacity="0.94"
+            MouseEnter="OnCardMouseEnter"
+            MouseLeave="OnCardMouseLeave"
+            MouseLeftButtonDown="OnCardMouseLeftButtonDown">
+
+        <Grid x:Name="ContentPanel" Margin="12,9,12,9">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 标题只用品牌字标（"AOOSTAR Controller" 是标识符，不翻译），避免为此新增一条字典键。 -->
+            <TextBlock Grid.Row="0"
+                       Text="AOOSTAR Controller"
+                       Style="{DynamicResource Text.Caption}"
+                       Foreground="{DynamicResource Brush.TextSecondary}" />
+
+            <!-- 三行的标签全部复用既有字典键（S.Cpu.Temperature / S.Fan.Rpm.Cpu /
+                 S.Overview.Metric.CpuPower）：同一路读数不能有两个名字——风扇那一路的裁决见
+                 FanReadings.KeyOf 的 remarks。 -->
+            <Grid Grid.Row="1" Margin="0,2,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="{ui:LocalizedText S.Cpu.Temperature}"
+                           Style="{DynamicResource Text.Label}"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding CpuText}"
+                           Style="{DynamicResource Text.Body}"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="{ui:LocalizedText S.Fan.Rpm.Cpu}"
+                           Style="{DynamicResource Text.Label}"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding FanText}"
+                           Style="{DynamicResource Text.Body}"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="{ui:LocalizedText S.Overview.Metric.CpuPower}"
+                           Style="{DynamicResource Text.Label}"
+                           VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding PowerText}"
+                           Style="{DynamicResource Text.Body}"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AOOSTAR.UI</RootNamespace>
+    <AssemblyName>AOOSTARController.UI</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 程序图标（用户 2026-11-05 指定占位图）：同时进 exe 资源与 WPF 资源。
+         托盘图标也从 exe 里取，见 TrayAndHotkey.CreateIconData。 -->
+    <ApplicationIcon>Assets\appicon.ico</ApplicationIcon>
+    <!-- 版本号不在这里写：统一由根 Directory.Build.props 的 AOOSTARAlphaVersion / Version 提供。
+         本文件在 props 之后求值，一旦在此写 <Version>，就会静默覆盖 α 版本（曾写死 1.0.0）。 -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SMART 回退层（P-6）：NVMe 日志直查被拒（err=87，与参数/会话/重启无关）时，
+         走 Storage Management 栈（MSFT_PhysicalDisk + GetStorageReliabilityCounter，
+         温度/磨损/健康状态可读，粒度降级）。与 Infrastructure 的 Win32_DeviceGuard 同包。 -->
+    <PackageReference Include="System.Management" Version="10.0.2" />
+    <!-- XamlMcp 运行时检查（仅 Debug）：AI 助手在开发机上检查运行中界面的树/属性/绑定/截图。 -->
+    <PackageReference Include="XamlMcp.Wpf" Version="1.0.0-preview.3" Condition=" '$(Configuration)' == 'Debug' " />
+    <!-- 品牌图片随程序集内嵌（M6 计划 §11.1）：不放 loose 文件，避免部署漏拷。 -->
+    <Resource Include="Assets\*.png" />
+    <Resource Include="Assets\appicon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Application\AOOSTAR.Application.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- 仅正式发布或显式联合构建携带 Rust 桌面。保留独立 WPF 构建供诊断和回退。 -->
+  <!-- The packaged host keeps the installer's read-only handshake. Development builds
+       retain the legacy UI capture and IPC test harnesses for regression tests. -->
+  <PropertyGroup Condition="'$(RustDesktopPath)' != ''">
+    <DefineConstants>$(DefineConstants);AOOSTAR_SHIPPING</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RustDesktopPath)' != ''">
+    <Compile Remove="Services\SelfTest.cs;Services\Ipc\IpcProbe.cs" />
+    <Content Include="$(RustDesktopPath)" Link="AOOSTARController.Desktop.exe"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
+    <AssemblyMetadata Include="RustDesktopSHA256" Value="$(RustDesktopSHA256)" Condition="'$(RustDesktopSHA256)' != ''" />
+  </ItemGroup>
+</Project>

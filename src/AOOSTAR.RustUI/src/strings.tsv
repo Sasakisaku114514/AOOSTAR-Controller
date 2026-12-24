@@ -1,0 +1,254 @@
+安静	安靜	Quiet	静音	Leise	Тихий
+平衡	平衡	Balanced	バランス	Ausbalanciert	Сбалансированный
+性能	效能	Performance	パフォーマンス	Leistung	Производительность
+未接入	未連接	Offline	未接続	Offline	Нет связи
+CPU 温度	CPU 溫度	CPU temp	CPU 温度	CPU-Temp.	Темп. CPU
+CPU 功率	CPU 功率	CPU power	CPU 電力	CPU-Leistung	Питание CPU
+桌面布局	桌面配置	Desktop layout	画面配置	Anordnung	Расположение
+{} 个活动显示区域	{} 個使用中區域	Active displays · {}	使用中の画面 · {}	Aktive Anzeigen · {}	Активных экранов · {}
+显示设置	顯示設定	Display settings	画面設定	Anzeigeoptionen	Настройки экрана
+暂时无法读取显示器布局	暫時無法讀取顯示器配置	Layout unavailable	画面配置を取得できません	Layout nicht verfügbar	Схема недоступна
+未获取到显示信息	未取得顯示資訊	No display information	画面情報なし	Keine Anzeigedaten	Нет данных об экране
+稍后会自动重试。	稍後會自動重試。	Retrying shortly.	まもなく再試行します。	Neuer Versuch in Kürze.	Повторим через секунду.
+主显示器	主顯示器	Main display	メイン画面	Hauptbildschirm	Основной экран
+显示区域  {}	顯示區域 {}	Display {}	画面 {}	Bildschirm {}	Экран {}
+扩展区域	延伸區域	Extended	拡張画面	Erweitert	Расширенный
+分辨率	解析度	Resolution	解像度	Auflösung	Разрешение
+排列方向	方向	Orientation	向き	Ausrichtung	Ориентация
+纵向	直向	Portrait	縦	Hochformat	Книжная
+横向	橫向	Landscape	横	Querformat	Альбомная
+方形	正方形	Square	正方形	Quadratisch	Квадрат
+桌面坐标	桌面座標	Position	座標	Position	Координаты
+选择左侧屏幕查看详情	選取左側螢幕查看詳細資料	Select a display on the left	左の画面を選択	Links eine Anzeige wählen	Выберите экран слева
+布局随 Windows 自动更新	配置隨 Windows 自動更新	Synced with Windows	Windows と同期	Mit Windows synchronisiert	Синхронизация с Windows
+G-FLIP 小窗	G-FLIP 小視窗	G-FLIP panel	G-FLIP パネル	G-FLIP Panel	Панель G-FLIP
+紧凑小窗	精簡小視窗	Mini panel	ミニパネル	Mini-Panel	Мини-панель
+5 英寸触控面板	5 吋觸控面板	5-inch touch display	5 インチタッチ画面	5-Zoll-Touchscreen	Сенсорный экран 5″
+实时读数与快捷控制	即時讀數與快捷控制	Live stats and shortcuts	リアルタイム表示と操作	Live-Werte und Schnellzugriff	Показатели и управление
+触控映射	觸控對應	Touch mapping	タッチ割り当て	Touch-Zuordnung	Привязка сенсора
+默认绑定至 GEM12 小屏	預設綁定 GEM12 小螢幕	Default target · GEM12	既定の画面 · GEM12	Standardziel · GEM12	По умолчанию · GEM12
+保留外接显示器	保留外接顯示器	Keep the external display	外部画面を維持	Externe Anzeige beibehalten	Оставить внешний экран
+恢复扩展显示	還原延伸顯示	Restore extended desktop	拡張表示に戻す	Desktop erweitern	Расширить рабочий стол
+小屏与窗口	小螢幕與視窗	Panel and windows	小画面とウィンドウ	Panel und Fenster	Панель и окна
+开关小屏与迁移窗口	開關小螢幕與移動視窗	Toggle panel or move windows	小画面の切替とウィンドウ移動	Panel schalten, Fenster verschieben	Экран и перенос окон
+关闭小屏	關閉小螢幕	Turn panel off	小画面をオフ	Panel ausschalten	Выключить экран
+开启小屏	開啟小螢幕	Turn panel on	小画面をオン	Panel einschalten	Включить экран
+设备档案	裝置設定檔	Device profile	機器プロファイル	Geräteprofil	Профиль
+查看或更改机型	檢視或變更機型	View or change model	モデルの確認と変更	Modell anzeigen oder ändern	Выбор модели
+当前设备	目前裝置	This device	現在の機器	Dieses Gerät	Это устройство
+本机设备	本機裝置	Local device	このデバイス	Lokales Gerät	Мой компьютер
+选择机型	選擇機型	Select model	モデルを選択	Modell wählen	Выбор модели
+外观	外觀	Theme	外観	Design	Тема
+偏好未能写入，仅本次生效	無法儲存，僅本次生效	Could not save. Applies to this session only.	保存できません。今回はこのまま使用します。	Speichern fehlgeschlagen. Nur für diese Sitzung.	Не сохранено. Только для этого сеанса.
+桌面与四季小窗同步	桌面與四季小視窗同步	Sync desktop and seasonal panel	デスクトップと四季パネルを同期	Desktop und Jahreszeiten-Panel synchronisieren	Общая тема окна и сезонной панели
+独立监控仅本次生效	獨立監控僅本次生效	Standalone · this session only	単体モード・今回のみ	Einzelmodus · nur diese Sitzung	Автономно · до перезапуска
+跟随系统	跟隨系統	System	システム	System	Системная
+深色	深色	Dark	ダーク	Dunkel	Тёмная
+浅色	淺色	Light	ライト	Hell	Светлая
+账号、反馈与更新	帳號、意見與更新	Account, feedback & updates	アカウント・ご意見・更新	Konto, Feedback & Updates	Аккаунт, отзывы и обновления
+登录、提交反馈或检查更新	登入、提交意見或檢查更新	Sign in, send feedback or check for updates	ログイン、フィードバック、更新確認	Anmelden, Feedback senden, Updates prüfen	Вход, обратная связь и проверка обновлений
+启动与偏好	啟動與偏好	Startup & preferences	起動と環境設定	Start & Einstellungen	Запуск и параметры
+开机启动、采样间隔与退出行为	開機啟動、取樣間隔與結束行為	Autostart, refresh rate and exit behavior	自動起動、更新間隔、終了時の動作	Autostart, Aktualisierung und Beenden	Автозапуск, обновление и выход
+显示语言	顯示語言	Language	表示言語	Sprache	Язык
+桌面、小窗与托盘	桌面、小視窗與系統匣	Desktop, mini panel and tray	デスクトップ、パネル、トレイ	Desktop, Panel und Infobereich	Интерфейс, панель и трей
+硬件与诊断	硬體與診斷	Hardware & diagnostics	ハードウェアと診断	Hardware & Diagnose	Устройства и диагностика
+查看设备档案并导出诊断报告	檢視裝置設定檔並匯出診斷報告	View profiles and export diagnostics	機器情報と診断レポート出力	Geräteprofil und Diagnosebericht	Профиль и экспорт отчёта
+尚未配置云服务	尚未設定雲端服務	Cloud service not configured	クラウド未設定	Cloud-Dienst nicht eingerichtet	Облако не настроено
+系统总览	系統總覽	Overview	概要	Übersicht	Обзор
+性能监控	效能監控	Performance	モニター	Leistung	Мониторинг
+存储空间	儲存空間	Storage	ストレージ	Speicher	Накопители
+风扇控制	風扇控制	Cooling	ファン制御	Lüfter	Охлаждение
+功率管理	功率管理	Power	電力管理	Energie	Питание
+屏幕与触控	螢幕與觸控	Display & touch	画面とタッチ	Anzeige & Touch	Экран и сенсор
+设置中心	設定中心	Settings	設定	Einstellungen	Настройки
+当前为独立监控模式。请从控制中心启动设备控制。	獨立監控中。請從控制中心啟動裝置控制。	Monitoring only. Open Control Center to manage this device.	監視専用モードです。デバイスの操作はコントロールセンターで行ってください。	Nur Überwachung. Zum Steuern das Control Center öffnen.	Только мониторинг. Откройте центр управления для настройки.
+外部数据过期	外部資料已過期	Feed expired	外部データ期限切れ	Daten veraltet	Данные устарели
+外部数据已接入	已連接外部資料	Feed connected	外部データ接続中	Daten verbunden	Данные получены
+外部数据格式错误	外部資料格式錯誤	Invalid data format	外部データ形式エラー	Datenformat ungültig	Ошибка формата
+无法读取外部数据	無法讀取外部資料	Feed unavailable	外部データ読込エラー	Daten nicht lesbar	Нет доступа к данным
+内存	記憶體	RAM	メモリ	RAM	ОЗУ
+系统盘	系統碟	System disk	システム	Systemdisk	Сист. диск
+已用内存	已用記憶體	RAM used	使用 RAM	RAM belegt	Занято ОЗУ
+可用内存	可用記憶體	Available RAM	利用可能なメモリ	Verfügbarer RAM	Доступная ОЗУ
+可用空间	可用空間	Free space	空き容量	Frei	Свободно
+运行时间	運作時間	Uptime	稼働時間	Laufzeit	В работе
+温度	溫度	Temp	温度	Temp.	Темп.
+功率	功率	Power	電力	Energie	Питание
+CPU 风扇	CPU 風扇	CPU fan	CPU ファン	CPU-Lüfter	Кулер CPU
+SSD 风扇	SSD 風扇	SSD fan	SSD ファン	SSD-Lüfter	Кулер SSD
+GPU 温度	GPU 溫度	GPU temp	GPU 温度	GPU-Temp.	Темп. GPU
+显存	顯示記憶體	VRAM	VRAM	VRAM	Видеопамять
+配置损坏，已使用默认值	設定損毀，已套用預設值	Invalid settings. Defaults applied.	設定破損。初期値を適用しました	Standardwerte wiederhergestellt	Настройки сброшены
+无法读取配置	無法讀取設定	Cannot read settings	設定を読めません	Lesefehler	Ошибка чтения
+无法访问用户目录	無法存取使用者目錄	User folder unavailable	保存先にアクセスできません	Kein Ordnerzugriff	Папка недоступна
+无法保存，请检查目录权限	無法儲存，請檢查權限	Cannot save. Check permissions.	保存権限を確認してください	Schreibrechte prüfen	Нет прав на запись
+导入失败，请重试	匯入失敗，請重試	Import failed. Retry.	再度読み込んでください	Import fehlgeschlagen	Ошибка импорта
+图片不可用，已回退至自动背景	圖片失效，已改用自動背景	Image unavailable. Using seasonal backgrounds.	画像が利用できないため、四季の背景に戻しました。	Bild nicht verfügbar. Saisonaler Hintergrund aktiv.	Фото недоступно. Включён сезонный фон.
+正在导入图片…	正在匯入圖片…	Importing…	読込中…	Import läuft…	Импорт…
+数据	資料	Data	データ	Daten	Данные
+背景	背景	Scene	背景	Bild	Фон
+完成	完成	Save	保存	Fertig	Готово
+已隐藏	已隱藏	Hidden	非表示	Versteckt	Скрыто
+本机模式 · 编辑后按六项显示	本機模式 · 編輯後顯示六項	Local · Editing enables six slots	ローカル・編集後は6項目を表示	Lokal · Nach dem Bearbeiten 6 Felder	После настройки — 6 полей
+自动布局 · 点选位置更换	自動配置 · 點選位置更換	Tap a slot to edit	項目をタップして変更	Feld zum Ändern antippen	Нажмите для замены
+选中已有项可互换位置	選取已有項目可交換位置	Pick an active item to swap	使用中の項目で入替	Aktives Feld tauschen	Выберите для обмена
+恢复默认	還原預設	Reset	初期化	Standard	Сброс
+返回	返回	Back	戻る	Zurück	Назад
+位置 0{}	位置 0{}	Slot 0{}	位置 0{}	Feld 0{}	Поле 0{}
+隐藏	隱藏	Hide	隠す	Aus	Скрыть
+暂无读数	尚無讀數	No data	データなし	Keine Daten	Нет данных
+外部 · {}	外部 · {}	Feed · {}	外部 · {}	Extern · {}	Внеш. · {}
+上一页	上一頁	Prev	前へ	Zurück	Назад
+下一页	下一頁	Next	次へ	Weiter	Далее
+按季节与时间轮换	隨季節與時間輪換	Season & time	季節と時間	Jahreszeit	По сезону
+跟随电源模式	跟隨電源模式	Power profile	電源モード	Energieprofil	По питанию
+固定场景	固定場景	Fixed scene	固定背景	Festes Bild	Один фон
+使用我的图片	使用我的圖片	Custom image	マイ画像	Eigenes Bild	Своё фото
+四季自动	四季自動	Seasons	四季・自動	Saisons	Сезоны
+电竞联动	電競連動	Gaming	ゲーム	Gaming	Игровой
+控制中心优先	控制中心優先	Prefer Control Center	コントロールセンター優先	Control Center bevorzugen	Приоритет центра управления
+仅跟随 Windows 电源模式	僅跟隨 Windows 電源模式	Use Windows power mode only	Windows 電源モードのみ	Nur Windows-Energiemodus	Только режим Windows
+读不到功率档位时跟随 Windows	無法讀取功率模式時跟隨 Windows	Use Windows if the profile is unavailable	取得できない時は Windows に従う	Ohne Profil gilt der Windows-Modus	Без профиля используется режим Windows
+春	春	Spring	春	Frühling	Весна
+夏	夏	Summer	夏	Sommer	Лето
+秋	秋	Autumn	秋	Herbst	Осень
+冬	冬	Winter	冬	Winter	Зима
+清晨	清晨	Morning	朝	Morgen	Утро
+白天	白天	Day	昼	Tag	День
+夜晚	夜晚	Night	夜	Nacht	Ночь
+导入图片	匯入圖片	Import	画像読込	Importieren	Импорт
+我的图片	我的圖片	Edit photo	画像を編集	Bild anpassen	Моё фото
+请先导入 JPG、PNG 或 BMP	請先匯入 JPG、PNG 或 BMP	Import JPG, PNG or BMP first	JPG、PNG、BMP を選択	Erst JPG, PNG oder BMP laden	Выберите JPG, PNG или BMP
+图片文件	圖片檔案	Image files	画像ファイル	Bilddateien	Изображения
+导入小屏背景	匯入小螢幕背景	Import panel background	背景を読み込む	Panelbild laden	Импорт фона
+无法打开图片选择器	無法開啟檔案選擇器	Cannot open the file picker	画像選択画面を開けません	Dateiauswahl nicht verfügbar	Не удалось открыть выбор файла
+文件名过长	檔名過長	File name too long	名前が長すぎます	Name zu lang	Длинное имя
+图片无法读取或超过 20 MB	無法讀取或超過 20 MB	Unreadable or over 20 MB	読込不可または 20 MB 超	Lesefehler oder über 20 MB	Ошибка или более 20 МБ
+无法解码，请换一张图片	解碼失敗，請換圖片	Cannot decode image	画像を読めません	Bild nicht lesbar	Ошибка формата
+请选择 JPG、PNG 或 BMP 图片	請選擇 JPG、PNG 或 BMP	Use JPG, PNG or BMP	JPG、PNG、BMP のみ	JPG, PNG oder BMP wählen	Нужен JPG, PNG или BMP
+图片尺寸过大，请缩小后重试	圖片過大，請縮小後重試	Reduce image size	画像が大きすぎます	Bild verkleinern	Уменьшите фото
+轮换	輪播	Cycle	切替	Wechsel	Смена
+参数轮换	參數輪播	Cycle readings	表示項目の切り替え	Messwerte wechseln	Смена показаний
+关闭	關閉	Off	オフ	Aus	Выкл.
+选择间隔后启用 B 组	選擇間隔後啟用 B 組	Choose an interval to enable B	間隔を選ぶと B が有効になります	Intervall wählen, um B zu aktivieren	Выберите интервал для группы B
+仅总览页自动轮换	只在總覽頁自動輪播	Auto-rotate on the overview only	自動切替はホーム画面のみ	Wechsel nur in der Übersicht	Автосмена только на главной
+拖动图片调整显示区域	拖曳圖片調整顯示區域	Drag to frame the image	ドラッグで位置を調整	Bild durch Ziehen ausrichten	Переместите фото пальцем
+左侧	左側	Left	左側	Links	Слева
+全屏	全螢幕	Full	全画面	Vollbild	Весь экран
+旋转	旋轉	Rotate	回転	Drehen	Поворот
+填满	填滿	Fill	拡大	Füllen	Заполнить
+适应	符合	Fit	全体	Einpassen	Вписать
+缩放	縮放	Zoom	ズーム	Zoom	Масштаб
+亮度	亮度	Brightness	明るさ	Helligkeit	Яркость
+重置	重設	Reset	リセット	Reset	Сброс
+应用	套用	Apply	適用	OK	Готово
+全部	全部	All	すべて	Alle	Все
+游戏	遊戲	Gaming	ゲーム	Gaming	Игровые
+迷你	迷你	Mini	ミニ	Mini	Мини
+已恢复自动识别	已還原自動辨識	Auto-detection restored	自動認識に戻しました	Automatik wieder aktiv	Автоопределение включено
+已保存  ·  {}	已儲存 · {}	Saved · {}	保存済み · {}	Gespeichert · {}	Сохранено · {}
+请先完成小窗中的确认，再选择机型	請先在小視窗完成確認，再選擇機型	Complete the pending confirmation first.	確認を完了してから選択してください。	Bitte zuerst die offene Abfrage bestätigen.	Сначала завершите подтверждение.
+未能保存机型，请检查配置文件和写入权限	無法儲存機型，請檢查寫入權限	Model not saved. Check write permissions.	保存できません。アクセス権を確認してください。	Modell nicht gespeichert. Schreibrechte prüfen.	Модель не сохранена. Проверьте доступ.
+未收到保存结果，请检查当前机型后重试	未收到儲存結果，請檢查目前機型	No response. Check the model and retry.	応答なし。モデルを確認して再試行してください。	Keine Antwort. Modell prüfen und erneut versuchen.	Нет ответа. Проверьте модель и повторите.
+搜索型号、别名或 CPU	搜尋型號、別名或 CPU	Search model, alias or CPU	モデル、別名、CPU を検索	Modell, Alias oder CPU suchen	Модель, псевдоним или CPU
+正在等待控制中心响应	正在等待控制中心回應	Waiting for Control Center	応答を待っています	Warte auf Control Center	Ожидание ответа
+本机  {}	本機  {}	Device  {}	本機  {}	Gerät  {}	Устройство  {}
+{} 对应 {} 款机型，请按机身标识选择	{} 對應 {} 款機型，請依機身標示選擇	{} · {} matches. Check the device label.	{} · {} モデル。本体表示に従って選択。	{} · {} Modelle. Typenschild prüfen.	{} · Моделей найдено — {}. Проверьте маркировку.
+未识别整机，请按机身标识选择	未辨識到機型，請依機身標示選擇	Model unknown. Check the device label.	機種不明。本体のラベルを確認してください。	Modell unbekannt. Typenschild prüfen.	Модель неизвестна. Сверьте маркировку.
+自动识别	自動辨識	Automatic	自動認識	Automatisch	Автовыбор
+已选  {}	已選  {}	Selected  {}	選択中  {}	Gewählt  {}	Выбрано  {}
+已启用	已啟用	Active	使用中	Aktiv	Активно
+恢复自动	恢復自動	Use auto	自動に戻す	Automatik	Автовыбор
+没有找到匹配的机型	沒有符合的機型	No matching models	該当するモデルなし	Keine Treffer	Совпадений нет
+当前无法读取机型目录	目前無法讀取機型目錄	Model list unavailable	モデル一覧を取得できません	Modellliste nicht verfügbar	Список недоступен
+清除筛选	清除篩選	Clear filters	条件を解除	Filter löschen	Сброс фильтра
+本机	本機	Local	本機	Lokal	Мой ПК
+同 CPU	同 CPU	Same CPU	同一 CPU	CPU	Тот же CPU
+正在保存机型…	正在儲存機型…	Saving model…	保存中…	Speichere…	Сохранение…
+手动选择与本机识别结果不同，硬件控制仍取决于实际设备。	手動選擇與辨識結果不同，硬體控制仍依實際裝置而定。	Model differs from detection. Controls follow the actual hardware.	選択が検出結果と異なります。操作は実機に従います。	Modell weicht ab. Die Hardware bestimmt die verfügbaren Funktionen.	Модель отличается. Управление зависит от оборудования.
+选择后自动保存   ·   方向键定位，Enter 确认，Esc 返回	選擇後自動儲存 · 方向鍵移動，Enter 確認，Esc 返回	Auto-save · Arrows to move, Enter to select, Esc to return	自動保存 · 矢印で移動、Enter で決定、Esc で戻る	Automatisch gespeichert · Pfeile, Enter, Esc	Автосохранение · Стрелки, Enter для выбора, Esc для возврата
+{} / {} 款	{} / {} 款	{} / {} models	{} / {} 機種	{} / {} Modelle	{} / {} моделей
+总览	總覽	Home	概要	Start	Обзор
+风扇	風扇	Fan	ファン	Lüfter	Кулер
+更多	更多	More	その他	Mehr	Ещё
+更多功能	更多功能	More	その他	Mehr	Ещё
+添加读数	新增讀數	Add metrics	項目を追加	Werte wählen	Добавить
+本机读数    ·    已运行 {}	本機讀數 · 已運作 {}	Local · Up {}	ローカル · 稼働 {}	Lokal · Laufzeit {}	Локально · В работе {}
+接管风扇	接管風扇	Take control	制御開始	Übernehmen	Управлять
+调整功率	調整功率	Adjust power	電力を変更	Leistung	Мощность
+取消	取消	Cancel	取消	Abbruch	Отмена
+确认应用	確認套用	Apply	適用	Anwenden	Применить
+设备服务未连接	裝置服務未連接	Service offline	サービス未接続	Dienst offline	Служба офлайн
+等待有效读数或授权	等待有效讀數或授權	Waiting for data or access	データまたは許可待ち	Warte auf Daten oder Zugriff	Ожидание данных или доступа
+选择档位，确认后应用	選擇模式，確認後套用	Choose a mode, then apply	モードを選択して適用	Modus wählen und bestätigen	Выберите режим и примените
+交还固件	交還韌體	Auto fan	自動に戻す	Automatik	Авто
+处理器	處理器	CPU	CPU	CPU	CPU
+显卡	顯示卡	GPU	GPU	GPU	GPU
+存储	儲存	Storage	ストレージ	Speicher	Диски
+触控	觸控	Touch	タッチ	Touch	Сенсор
+显示	顯示	Display	画面	Anzeige	Экран
+设置	設定	Settings	設定	Optionen	Настройки
+主界面	主畫面	Main window	メイン画面	Hauptfenster	Главное окно
+屏幕管理	螢幕管理	Displays	画面管理	Bildschirme	Экраны
+工作台	工作區	Workspace	ワークスペース	Übersicht	Рабочая область
+设备管理	裝置管理	Device	デバイス	Gerät	Устройство
+设备服务已连接	裝置服務已連接	Connected	接続済み	Verbunden	Подключено
+等待设备服务	等待裝置服務	Connecting	接続待ち	Verbinde	Подключение
+本机实时监控	本機即時監控	Local monitor	ローカル	Lokale Werte	Мониторинг
+{}  逻辑处理器     /     {}	{} 個邏輯處理器   /   {}	{} logical CPUs   /   {}	{} 論理 CPU   /   {}	{} logische CPUs   /   {}	{} логических CPU   /   {}
+查看性能	檢視效能	Performance	性能を見る	Leistung	Показатели
+运行时间   {}	運作時間   {}	Uptime   {}	稼働時間   {}	Laufzeit   {}	В работе   {}
+CPU 占用	CPU 使用率	CPU usage	CPU 使用率	CPU-Auslastung	Загрузка CPU
+正在采样	正在取樣	Sampling	計測中	Messen	Сбор данных
+均值  {} %	平均  {} %	Avg  {} %	平均  {} %	Ø  {} %	Ср.  {} %
+已使用	已使用	Used	使用中	Belegt	Занято
+可用	可用	Available	利用可能	Verfügbar	Доступно
+总容量	總容量	Total	合計	Gesamt	Всего
+散热状态	散熱狀態	Cooling	冷却状態	Kühlung	Охлаждение
+处理器功率	處理器功率	CPU power	CPU 電力	CPU-Leistung	Мощность CPU
+{} GB 可用	{} GB 可用	{} GB free	空き {} GB	{} GB frei	Свободно {} ГБ
+当前功耗模式	目前功耗模式	Power mode	電力モード	Energiemodus	Режим питания
+查看功率管理	檢視功率管理	Manage power	電力管理へ	Energie verwalten	Питание
+处理器与内存	處理器與記憶體	CPU and memory	CPU とメモリ	CPU und RAM	Процессор и память
+实时占用与最近 60 次采样	即時使用率與最近 60 次取樣	Live usage · last 60 samples	使用率と直近 60 回の測定値	Live-Auslastung · letzte 60 Messungen	Загрузка за последние 60 замеров
+处理器详情	處理器詳細資料	CPU details	CPU 詳細	CPU-Details	Подробнее о CPU
+系统卷容量与设备健康状态	系統磁碟區容量與裝置健康狀態	System volume and drive health	システム容量とドライブの状態	Systemvolume und Laufwerkszustand	Объём системного раздела и состояние диска
+所有物理盘与分区	所有實體磁碟與分割區	Drives & partitions	ディスクとパーティション	Laufwerke & Partitionen	Диски и разделы
+散热与风扇	散熱與風扇	Cooling and fans	冷却とファン	Kühlung und Lüfter	Охлаждение и вентиляторы
+设备控制由本机服务执行，保留温控保护和固件回退。	本機服務執行控制，保留溫度保護與韌體接管。	Local control with thermal protection and firmware fallback.	本体サービスによる温度保護と自動復帰。	Lokale Steuerung mit Temperaturschutz und Firmware-Rückfall.	Локальная служба защищает от перегрева и возвращает управление прошивке.
+打开风扇控制	開啟風扇控制	Fan settings	ファン設定	Lüfter einstellen	Настроить кулер
+功率与能效	功率與能效	Power and efficiency	電力と効率	Leistung und Effizienz	Мощность и эффективность
+查看功率限制、温度和档位。应用设置前会检查设备能力。	檢視功率限制、溫度和模式。套用前會檢查裝置能力。	Review limits, temperature and modes. Hardware is checked before applying.	電力制限、温度、モードを表示。適用前に対応状況を確認します。	Leistungsgrenzen, Temperatur und Profile. Hardwareprüfung vor der Übernahme.	Лимиты, температура и режимы. Перед применением проверяется оборудование.
+管理功率档位	管理功率模式	Power profiles	電力プロファイル	Energieprofile	Режимы питания
+内存占用	記憶體使用率	RAM usage	メモリ使用率	RAM-Auslastung	Загрузка ОЗУ
+显卡详情	顯示卡詳細資料	GPU details	GPU 詳細	GPU-Details	Подробнее о GPU
+GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
+核心温度	核心溫度	Core temp	コア温度	Kerntemperatur	Темп. ядра
+已用显存	已用顯示記憶體	VRAM used	使用 VRAM	VRAM belegt	Занято VRAM
+已用容量	已用容量	Space used	使用容量	Belegt	Занято
+可用容量	可用容量	Free space	空き容量	Verfügbar	Свободно
+系统卷容量来自 Windows。物理盘健康状态以设备报告为准。	系統容量取自 Windows，實體磁碟健康狀態依裝置報告。	Windows reports volume size. Drive health comes from the device.	容量は Windows、健康状態はドライブの報告に基づきます。	Kapazität laut Windows. Zustand laut Laufwerk.	Объём сообщает Windows, состояние — сам диск.
+物理盘详细信息	實體磁碟詳細資料	Drive details	物理ディスク詳細	Laufwerkdetails	Сведения о диске
+选择安静、平衡或性能档位，也可以编辑风扇曲线。	在風扇控制頁選擇模式或編輯自訂曲線。	Choose Quiet, Balanced or Performance, or edit the fan curve.	静音、バランス、パフォーマンスを選ぶか、ファンカーブを編集できます。	Lüfterprofil auswählen oder eigene Kurve bearbeiten.	Выберите профиль или настройте кривую вентилятора.
+风扇控制权	風扇控制權	Fan control	ファン制御	Lüftersteuerung	Управление кулером
+处理器温度	處理器溫度	CPU temperature	CPU 温度	CPU-Temperatur	Температура CPU
+功率上限由机型和温控状态决定。当前读数过期时停止显示。	功率上限依機型與溫度而定，過期讀數會隱藏。	Limits depend on temperature and model. Stale values are hidden.	温度と機種により上限が決まります。古い値は非表示。	Grenzen sind modell- und temperaturabhängig. Alte Werte werden ausgeblendet.	Лимиты зависят от модели и температуры. Устаревшие данные скрыты.
+查看 SMART 与分区	檢視 SMART 與分割區	SMART & partitions	SMART とパーティション	SMART & Partitionen	SMART и разделы
+风扇策略	風扇策略	Fan profile	ファン設定	Lüfterprofil	Режим кулера
+功率档位	功率模式	Power profile	電力設定	Energieprofil	Режим питания
+设备服务未连接，当前无法写入。	裝置服務未連接，無法寫入。	Device service offline. Changes are unavailable.	デバイスサービスに未接続のため変更できません。	Gerätedienst offline. Änderungen nicht möglich.	Нет связи со службой устройства. Изменения недоступны.
+等待有效读数或设备授权。	等待有效讀數或裝置授權。	Waiting for data or device access.	読み取りまたは許可を待っています。	Warte auf Daten oder Gerätezugriff.	Ожидание данных или доступа.
+应用档位后由软件接管风扇。	套用後由軟體接管風扇。	Applying a profile enables software fan control.	適用後はソフトウェアが制御します。	Nach Übernahme steuert die Software die Lüfter.	После применения вентиляторами управляет программа.
+应用前将重新检查设备温度和功率范围。	套用前會重新檢查溫度與功率範圍。	Temperature and power limits are checked before applying.	適用前に温度と電力範囲を再確認します。	Vor der Übernahme werden Temperatur und Grenzen geprüft.	Перед применением проверяются температура и лимиты.
+交还固件控制	交還韌體控制	Use firmware control	制御をファームウェアに戻す	Firmware-Steuerung	Вернуть управление
+确认应用「{}」档位？	確認套用「{}」模式？	Apply the {} profile?	「{}」を適用しますか？	Profil „{}“ anwenden?	Применить режим «{}»?
+连接恢复后自动更新可用操作。	連接恢復後自動更新可用操作。	Controls update when reconnected.	再接続時に更新します。	Nach Verbindung automatisch aktualisiert.	Обновится после подключения.
+显卡来源	顯示卡來源	GPU source	GPU の選択	GPU-Auswahl	Выбор GPU
+显卡未连接	顯示卡未連接	GPU disconnected	GPU 未接続	GPU getrennt	GPU отключён
+自动	自動	Auto	自動	Auto	Авто
+暂无可用显卡	尚無可用顯示卡	No GPU available	GPU がありません	Keine GPU verfügbar	Нет доступных GPU
+核显	內顯	iGPU	内蔵	iGPU	iGPU
+独显	獨顯	dGPU	単体	dGPU	dGPU
+固定显示所选显卡	固定顯示所選顯示卡	Show only the selected GPU	選択した GPU のみ表示	Nur gewählte GPU anzeigen	Только выбранный GPU
+轮换有占用读数的显卡	輪播有使用率讀數的顯示卡	Cycle GPUs with usage data	使用率を取得できる GPU を順に表示	GPUs mit Messwerten im Wechsel	Смена GPU с данными о загрузке
+自动优先核显，选秒数轮换	自動優先內顯，選秒數輪播	Auto prefers the iGPU · Choose an interval to cycle	内蔵 GPU を優先・秒数を選んで切り替え	Auto bevorzugt iGPU · Intervall zum Wechseln	Авто выбирает встроенный GPU · Выберите интервал

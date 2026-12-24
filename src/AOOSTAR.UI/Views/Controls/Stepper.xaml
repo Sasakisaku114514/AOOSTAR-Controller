@@ -1,0 +1,84 @@
+﻿<UserControl x:Class="AOOSTAR.UI.Views.Controls.Stepper"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="clr-namespace:AOOSTAR.UI.Themes"
+             x:Name="Root"
+             Focusable="False">
+    <!-- 步进器（UI 2.0 SDS §1.3）：− [值 + 单位] +。
+         命中区：两侧按钮各 121×121（TouchMetrics.HitSize），本体就是命中，不靠 Padding 补——
+         本控件常常被塞进一行 121 高的标注里，靠 Padding 补会把行高撑破。 -->
+    <UserControl.Resources>
+        <Style x:Key="StepButton" TargetType="Button">
+            <Setter Property="Width" Value="{x:Static themes:TouchMetrics.HitSize}" />
+            <Setter Property="Height" Value="{x:Static themes:TouchMetrics.HitSize}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Raised}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Chrome"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="2"
+                                    CornerRadius="{DynamicResource Radius.M}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Sunken}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <!-- 到顶/到底时按钮置灰：按下无变化比置灰更像"卡住了"。 -->
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid MinHeight="{x:Static themes:TouchMetrics.HitSize}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <Button x:Name="MinusButton"
+                Grid.Column="0"
+                Style="{StaticResource StepButton}"
+                Click="OnMinusClick">
+            <!-- 键面走字阶（Text.Numeric）而不是 Button.FontSize 字面量：字号只有一处来源。 -->
+            <TextBlock Text="−" Style="{DynamicResource Text.Numeric}" />
+        </Button>
+
+        <!-- 值与单位同一个基线：单位掉到下一行会让 121 高的行里出现两行字，视觉上像两个控件。 -->
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Margin="12,0">
+            <TextBlock x:Name="ValueText"
+                       Style="{DynamicResource Text.Subtitle}"
+                       VerticalAlignment="Center" />
+            <TextBlock x:Name="UnitText"
+                       Style="{DynamicResource Text.Caption}"
+                       Foreground="{DynamicResource Brush.TextSecondary}"
+                       VerticalAlignment="Bottom"
+                       Margin="8,0,0,6" />
+        </StackPanel>
+
+        <Button x:Name="PlusButton"
+                Grid.Column="2"
+                Style="{StaticResource StepButton}"
+                Click="OnPlusClick">
+            <TextBlock Text="+" Style="{DynamicResource Text.Numeric}" />
+        </Button>
+    </Grid>
+</UserControl>

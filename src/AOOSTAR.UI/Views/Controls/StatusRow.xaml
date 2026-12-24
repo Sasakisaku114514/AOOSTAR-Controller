@@ -1,0 +1,61 @@
+﻿<UserControl x:Class="AOOSTAR.UI.Views.Controls.StatusRow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False">
+    <!-- ==========================================================================================
+         状态行（UI 2.0 SDS §1.3 / §2.3 的状态区）：严重度 + 标签 + 读数 + 说明。
+
+         为什么严重度要有一条 4 px 竖条：5 寸屏侧看时 32 号字的颜色差（次要灰 / 告警黄 / 危险红）
+         在小字号下先糊掉，竖条是同一条信息在"余光里"也能看到的通道。竖条与文字同时换色，
+         两者由同一个 Severity 驱动（见 StatusRow.xaml.cs 的 ApplySeverity）。
+         ========================================================================================== -->
+    <Border Padding="{DynamicResource Space.M}"
+            Background="Transparent"
+            AutomationProperties.Name="{Binding Label, ElementName=Root}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="SeverityBar"
+                    Grid.Column="0"
+                    Width="4"
+                    MinHeight="28"
+                    VerticalAlignment="Center"
+                    CornerRadius="{DynamicResource Radius.S}"
+                    Background="{DynamicResource Brush.TextSecondary}" />
+
+            <TextBlock x:Name="LabelText"
+                       Grid.Column="1"
+                       Text="{Binding Label, ElementName=Root}"
+                       Style="{DynamicResource Text.Label}"
+                       VerticalAlignment="Center"
+                       TextWrapping="NoWrap"
+                   TextTrimming="CharacterEllipsis"
+                       Margin="12,0,0,0" />
+
+            <TextBlock x:Name="ValueText"
+                       Grid.Column="2"
+                       Text="{Binding Value, ElementName=Root}"
+                       Style="{DynamicResource Text.Numeric}"
+                       VerticalAlignment="Center"
+                       Margin="16,0,0,0" TextWrapping="NoWrap"
+                   TextTrimming="CharacterEllipsis"
+                   />
+
+            <!-- 说明（可选）：空串时不占位——留一个空 TextBlock 会让每一行右边多 16 DIP。 -->
+            <TextBlock x:Name="DetailText"
+                       Grid.Column="3"
+                       Text="{Binding Detail, ElementName=Root}"
+                       Style="{DynamicResource Text.Caption}"
+                       Foreground="{DynamicResource Brush.TextSecondary}"
+                       VerticalAlignment="Center"
+                       Margin="16,0,0,0"
+                       Visibility="Collapsed" />
+        </Grid>
+    </Border>
+</UserControl>

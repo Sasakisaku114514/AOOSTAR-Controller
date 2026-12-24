@@ -1,0 +1,200 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- ==========================================================================================
+         七层字阶（UI 2.0 · B0-0：从 MainWindow.xaml 的 Window.Resources 原样搬出）
+         SDS §1.1 的令牌拆分第一步：只有字阶先落地（B0-1 才建 Colors/Space/Radius/Controls），
+         因为"字阶键集合改读 Typography.xaml"这条断言必须有文件可读。
+
+         为什么搬到 App 级字典而不是留在 Window.Resources：页面（UserControl）在挂进窗口逻辑树
+         之前就被单独构造（`new SettingsPage()`），{DynamicResource} 找不到键时不抛异常、只静默
+         回落成继承值——界面上表现为"某一处字变小了"，没有日志，截图也未必看得出来。
+         放到 Application.Resources 后，页面即使还没挂进窗口也能查到全站字阶。
+
+         为什么引用集 ⊆ 键集由 XamlResourceKeyTests 静态校验：DynamicResource 静默失败的代价
+         太高，删键/改名必须在提交前当场红。扫描器已改为"扫全部 xaml + 解析
+         MergedDictionaries 建全局键表"，本文件是全局键表的一部分。
+
+         键名固定为 Text.*，页面一律 {DynamicResource Text.Xxx} 引用，页面里不许再写字号。
+
+         为什么 Text.Value / Text.Numeric 显式写 LineHeight + BlockLineHeight：
+         Consolas 的行距约 1.17 em、雅黑约 1.32 em，"58 ℃"这类串里数字走 Consolas、单位回落到
+         雅黑，行高会在同一行里跳 5–8 DIP。总览 2×2 大卡是自适应高（MinHeight=108），
+         行高跳动会连带整卡抖一帧，而这两层恰好是每秒刷新的读数。固定行高后，字号的视觉变化
+         不再牵动布局。
+
+         层级（功耗页是唯一需要显式校验的地方）：PageTitle 60（区块）> Subtitle 40（档位名）
+         > Label 32（当前功率值）。档位名从 60 降到 40 后与只读数值同级，会把主操作的权重拉平，
+         故同批把"当前功率值"压到 32。
+         七层按字号排：PageTitle 60 > Value 56 > Body 46 > Numeric 40 = Subtitle 40
+         > Label 32 > Caption 24（另有 Secondary 40 是 Subtitle 的派生层，见它的注释）。
+         Numeric 与 Subtitle 同号却独立成层：表格数值要 40 + 等宽，Subtitle 是 40 + 雅黑 SemiBold。
+
+         **唯一一处与"原样复制"不同**：样式里指向画刷的那 14 处
+         {StaticResource Brush.*} 改成了 {DynamicResource Brush.*}。原因是实测出来的：
+         Brush.* 仍定义在 MainWindow.xaml 的 Window.Resources（B0-1 才搬去 Themes/Colors.xaml），
+         而本字典装在 Application.Resources 上——StaticResource 是**子查父**，父字典查不到子字典的键。
+         后果不是编译错，而是装载时静默解析成 UnsetValue，等第一次套用样式（窗口 Measure）
+         才炸成 InvalidOperationException：「{DependencyProperty.UnsetValue}」不是属性"Foreground"的有效值。
+         DynamicResource 在运行期沿逻辑树向上查，正好覆盖"Brush 在窗口、字阶在应用"这段过渡期；
+         B0-1 把 Brush.* 搬进 App 级字典后，这 14 处可原样改回 StaticResource（届时同字典可见）。
+         ========================================================================================== -->
+
+    <Style x:Key="Text.PageTitle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="FontFamily" Value="DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="60" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 大号读数。字体列表是**逐字符回落**：数字/单位走 Consolas（等宽，逐秒刷新不抖），
+         中文（"读取中…"）回落到雅黑，不会出现豆腐块。 -->
+    <Style x:Key="Text.Value" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI, DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="56" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LineHeight" Value="68" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 表格/网格里的数值：比读数小一档，仍等宽（小数点在一条竖线上，逐行对比才读得下去）。
+         为什么与 Subtitle 同号（40）还要单独成层：表格数值要的是 40 + Consolas 等宽，
+         Subtitle 是 40 + 雅黑 SemiBold——借用它会得到"标题字重的数字"并且丢掉等宽对齐；
+         字号相同不代表语义相同，所以这两层各留一个键。 -->
+    <Style x:Key="Text.Numeric" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI, DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="40" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="LineHeight" Value="48" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="Text.Body" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="FontFamily" Value="DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="46" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="LineHeight" Value="56" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 卡片标题、分区标题、操作项名称（功耗三档名）。 -->
+    <Style x:Key="Text.Subtitle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="FontFamily" Value="DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="40" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LineHeight" Value="48" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 次要正文：与 Subtitle 同号 40，靠字重 + 颜色分层，不再添一层字号。
+         Subtitle = 标题（SemiBold + 主色）；Secondary = 说明/正文（Normal + 次要色）。
+         为什么不换字号：换号会把"这是标题还是正文"变成字号问题，5 寸屏上 32/40 的差别读不出来，
+         而字重与颜色一眼可辨。为什么不让正文借用 Subtitle：那会让提示句变成亮色半粗的标题，
+         一屏出现三个"标题"，真正的标题反而没有层级（V0.1.1 审核 P1）。
+         语义来源：旧 CaptionText 就是灰的 Normal，本层是对它的有名字阶化。 -->
+    <Style x:Key="Text.Secondary" TargetType="TextBlock" BasedOn="{StaticResource Text.Subtitle}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+
+    <!-- 字段标签、表头、状态行：32 号。前景用次要色而不是主色——
+         "灰 = 字段名，白 = 字段值"是本仓从第一版就有的层级信号，
+         标签提亮成主色后读数与标签抢注意力，20 处标签会一起变吵（V0.1.1 审核 P1）。 -->
+    <Style x:Key="Text.Label" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="FontFamily" Value="DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="LineHeight" Value="38" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 轴刻度、脚注、版本号：元信息层，次要色 + 24 号。 -->
+    <Style x:Key="Text.Caption" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}" />
+        <Setter Property="FontFamily" Value="DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="LineHeight" Value="30" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 三个状态色样式：只换前景色/触发器，字号一律继承字阶（32 号 = Text.Label）。
+         这样"状态"与"层级"互不干扰：警告变不变红，与它该有多大无关。 -->
+    <Style x:Key="Text.Warn" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Warn}" />
+    </Style>
+
+    <!-- 空串即收起：Hint 类文案在"正常态"必须是空行且不占位（否则每张卡都多一条空白）。 -->
+    <Style x:Key="Text.Hint" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Warn}" />
+        <Setter Property="Margin" Value="0,10,0,0" />
+        <Style.Triggers>
+            <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 功耗页的单状态槽（B3a / U-49）：断连、动作结果与事实共用这一行。放在全局字典而不是
+         PowerPage.Resources：它要按语义取色（成功 = 品牌绿 / 警告 = 橙）并继承 Text.Label 的字号，
+         而页面级 BasedOn 只能写 StaticResource——页面可以脱离窗口单独构造，StaticResource
+         在解析期找不到键会直接抛异常。收起语义不变：空串即折叠。 -->
+    <Style x:Key="Text.Notice" TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+        <!-- 中性态显式回到主色：Text.Label 的前景是次要色（字段名用），
+             状态槽说的是"刚刚发生了什么"，属于正文而不是字段名。 -->
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsStatusSlotSuccess}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsStatusSlotWarning}" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Warn}" />
+            </DataTrigger>
+            <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- 总览主角读数（B2）：96 号 + Bold + 等宽数字。总览页只让"温度"用这一层——
+         同一卡片里的占用率走进度条 + 百分比（40 号），温度不再有第二个小号读数，
+         一处数值只有一种长相（U-15 的延续）。
+         为什么单立一层而不是复用 Text.Countdown：Countdown 是"填满卡片"的居中倒数，
+         带 Brush.Warn 前景与居中布局；总览的 Hero 要正常态主色、左对齐、并和 32 号的单位并排。
+         改前景会连带改回滚层，所以前景只给默认主色，异常色由页面按 Severity 覆盖。
+         等宽：96 号的 "1" 与 "8" 字宽不同的话，逐秒刷新会让整行左右抽动；
+         Consolas 本身等宽，Tabular 只是把这条要求显式写进令牌（与 Text.Value/Numeric 同口径）。 -->
+    <Style x:Key="Text.Hero" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI, DengXian, Microsoft YaHei UI" />
+        <Setter Property="FontSize" Value="96" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="LineHeight" Value="112" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+
+    <!-- 倒计时读数：96 号刻意在字阶之外——它是回滚层"填满卡片的主数字"，
+         与七层文本不构成层级关系（只出现在回滚层的 15 秒倒数里）。
+         与上面的 Text.Hero 同号不同层：Hero 是"读数"（左对齐、主色），本层是"倒数"
+         （居中、告警色），改一个不会牵连另一个。 -->
+    <Style x:Key="Text.Countdown" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Warn}" />
+        <Setter Property="FontSize" Value="96" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+</ResourceDictionary>

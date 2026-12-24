@@ -1,0 +1,88 @@
+﻿<UserControl x:Class="AOOSTAR.UI.Views.Controls.MetricTile"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False"
+             KeyDown="OnKeyDown">
+    <!-- ==========================================================================================
+         指标卡（UI 2.0 SDS §1.3 / §2.3）：标签 + 大号读数 + 单位 + 涨跌，可点下钻。
+
+         为什么外层是 Button：总览 2×2 卡片的"可点"必须是**整卡**命中（不是右下角一个小箭头）。
+         Button 自带 Click/Command/IsEnabled/键盘焦点这一整套，比在 Grid 上挂三个鼠标事件可靠；
+         代价是它会把 Content 居中，所以模板显式给 HorizontalContentAlignment=Stretch。
+         卡内文字一律 ElementName 绑到本控件的 DP：宿主给 <MetricTile Label="CPU 温度" .../>，
+         不需要包一层 DataContext。
+         ========================================================================================== -->
+    <UserControl.Resources>
+        <Style x:Key="TileSurface" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="{DynamicResource Space.L}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{DynamicResource Radius.L}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Sunken}" />
+                            </Trigger>
+                            <!-- 不可下钻时（Command 为 null）不画任何"可点"的迹象：
+                                 悬停态会让鼠标用户以为能点进去，点下去却没反应比没有悬停更糟。 -->
+                            <Trigger Property="IsHitTestVisible" Value="False">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Panel}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Button x:Name="Surface"
+            Style="{StaticResource TileSurface}"
+            Padding="{Binding ContentPadding, ElementName=Root}"
+            Command="{Binding Command, ElementName=Root}"
+            AutomationProperties.Name="{Binding Label, ElementName=Root}">
+        <StackPanel>
+            <TextBlock Text="{Binding Label, ElementName=Root}"
+                       Style="{DynamicResource Text.Label}" />
+
+            <!-- 读数与单位同一个基线：单位掉到下一行会让 2×136 的卡里出现第三行字。
+                 与标签之间不留额外间距：Text.Label 的行盒（38 对 32 号字）与 Text.Value 的
+                 行盒（68 对 56 号字）本身已含上下留白，再加 4 DIP 会让每张卡高 4、
+                 一屏四张卡就是 8 DIP——而总览的高度预算正好卡在 800（B1 实测 796）。 -->
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Value, ElementName=Root}"
+                           Style="{DynamicResource Text.Value}" />
+                <TextBlock x:Name="UnitText"
+                           Text="{Binding Unit, ElementName=Root}"
+                           Style="{DynamicResource Text.Caption}"
+                           Foreground="{DynamicResource Brush.TextSecondary}"
+                           VerticalAlignment="Bottom"
+                           Margin="8,0,0,6"
+                           Visibility="Collapsed" />
+            </StackPanel>
+
+            <!-- 涨跌（可选）：正数主色、负数危险色。空时不占高度。 -->
+            <TextBlock x:Name="DeltaText"
+                       Text="{Binding Delta, ElementName=Root}"
+                       Style="{DynamicResource Text.Label}"
+                       Foreground="{DynamicResource Brush.Accent}"
+                       Margin="0,4,0,0"
+                       Visibility="Collapsed" />
+        </StackPanel>
+    </Button>
+</UserControl>

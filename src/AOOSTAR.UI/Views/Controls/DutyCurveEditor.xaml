@@ -1,0 +1,117 @@
+﻿<UserControl x:Class="AOOSTAR.UI.Views.Controls.DutyCurveEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:AOOSTAR.UI.Views.Controls"
+             xmlns:themes="clr-namespace:AOOSTAR.UI.Themes"
+             xmlns:ui="clr-namespace:AOOSTAR.UI.Services.Localization"
+             x:Name="Root"
+             Focusable="False">
+    <!-- 风扇曲线编辑器（UI 2.0 SDS §1.3 / U-38）。
+         画布 1700×390 与既有曲线页同尺寸（§3.2：CanvasWidth/Height 不改）；Background=Transparent
+         是**功能要求**而不是外观：Canvas 默认不参与命中，整块就只剩画出来的线和点可点，
+         指头落在空白处会被判"没点中"，拖动也就起不来。 -->
+    <UserControl.Resources>
+        <Style x:Key="CurveButton" TargetType="Button">
+            <Setter Property="Width" Value="{x:Static themes:TouchMetrics.HitSize}" />
+            <Setter Property="Height" Value="{x:Static themes:TouchMetrics.HitSize}" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Raised}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.TextPrimary}" />
+            <!-- 不写 Focusable=False：± 是这个控件里唯一的键盘/辅助技术入口，
+                 关掉焦点等于把"微调 1 %"从键盘与读屏器里删掉（触屏上仍只是普通点击）。 -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Chrome"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="2"
+                                    CornerRadius="{DynamicResource Radius.M}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush.Sunken}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <!-- 没有选中点时 ± 无意义：灰掉是唯一能说明"先点一个点"的反馈。 -->
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 轴标题：纵轴单位只写一次（刻度里已去掉 "%"），横轴靠"温度"说明这一排是 ℃。
+             两条都走 {ui:LocalizedText}（§5 的 S.Fan.DutyAxis / S.Fan.TempAxis）：
+             旧页把同一句话硬编码在页面里，字面量与控件分居两处，换语言时只有一边会变。 -->
+        <TextBlock Grid.Row="0"
+                   Text="{ui:LocalizedText S.Fan.DutyAxis}"
+                   Style="{DynamicResource Text.Caption}"
+                   Foreground="{DynamicResource Brush.TextMuted}"
+                   Margin="0,0,0,4" />
+
+        <!-- 深色底由 Border 给（画布本身必须 Transparent）。 -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource Brush.Sunken}"
+                BorderBrush="{DynamicResource Brush.Border}"
+                BorderThickness="2"
+                CornerRadius="{DynamicResource Radius.M}">
+            <Canvas x:Name="CurveCanvas"
+                    Width="{x:Static local:DutyCurveMath.CanvasWidth}"
+                    Height="{x:Static local:DutyCurveMath.CanvasHeight}"
+                    Background="Transparent"
+                    ClipToBounds="True"
+                    Focusable="False"
+                    PreviewMouseLeftButtonDown="OnPointerDown"
+                    PreviewMouseMove="OnPointerMove"
+                    PreviewMouseLeftButtonUp="OnPointerUp"
+                    LostMouseCapture="OnLostCapture"
+                    PreviewTouchDown="OnTouchDown"
+                    PreviewTouchMove="OnTouchMove"
+                    PreviewTouchUp="OnTouchUp"
+                    LostTouchCapture="OnLostTouchCapture" />
+        </Border>
+
+        <TextBlock Grid.Row="2"
+                   Text="{ui:LocalizedText S.Fan.TempAxis}"
+                   Style="{DynamicResource Text.Caption}"
+                   Foreground="{DynamicResource Brush.TextMuted}"
+                   Margin="0,4,0,0" />
+
+        <!-- ± 微调选中点（SDS §1.3：「± 按钮微调选中点」）。放在画布下方而不是浮在画布上：
+             浮在 390 高的绘图区里必然压住某条曲线或刻度，而曲线页没有"可让位"的空白。
+             两个按钮的文字只有「− / +」，读屏器读不出"这是加还是减"，
+             所以名字走 S.Fan.Nudge.Up/Down（en 与 zh 各自说清方向与步长）。 -->
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    Margin="0,12,0,0">
+            <Button x:Name="DecreaseButton"
+                    Style="{StaticResource CurveButton}"
+                    AutomationProperties.Name="{ui:LocalizedText S.Fan.Nudge.Down}"
+                    Click="OnDecreaseClick">
+                <TextBlock Text="−" Style="{DynamicResource Text.Numeric}" />
+            </Button>
+            <Button x:Name="IncreaseButton"
+                    Style="{StaticResource CurveButton}"
+                    Margin="12,0,0,0"
+                    AutomationProperties.Name="{ui:LocalizedText S.Fan.Nudge.Up}"
+                    Click="OnIncreaseClick">
+                <TextBlock Text="+" Style="{DynamicResource Text.Numeric}" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

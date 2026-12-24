@@ -1,0 +1,802 @@
+<UserControl x:Class="AOOSTAR.UI.Views.Pages.FanPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AOOSTAR.UI.Views.Controls"
+             xmlns:ui="clr-namespace:AOOSTAR.UI.Services.Localization"
+             Focusable="False">
+    <!-- 风扇页（UI 2.0 §4.5A/§4.5B，B2 两级视图重写）。
+         一级 = 主页：回答"现在多快 / 谁在控制 / 要改去哪"三个问题，一屏看完；
+         二级 = 曲线编辑器：低频、要专注与精度（拖点 + 数值键盘）。
+         哪一级由 IsEditorOpen 决定（视图模型裁决：交还固件/租约丢失会强制回主页，
+         那个判定发生在 1 s 节拍里，视图收不到通知）。两层 Grid 叠在同一位置，靠可见性切换——
+         用两层而不是两个 UserControl：两级共享同一个 DataContext 与同一个曲线点集，
+         拆成两个控件就要多一层"把点集搬来搬去"的转发。
+
+         高度记账（1920×1080，视口 802，**实测**最坏一屏 = 双路转速 + 已连接 + 接管按钮在场）：
+         页标题 96.2 + 转速行 148 + 控制卡 176 + 底部两卡 316 = **736.2 DIP**，余量 65.8。
+         行高含各自的外边距（如转速行 = 卡高 140 + 上边距 8）；控制卡的 176 由 140 高的
+         「接管风扇」主按钮决定，所以删掉策略行不会改变这个最坏值。
+         主页**不出现**任何曲线编辑控件与配置下拉（§1.4：编辑进二级、配置进抽屉）。 -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <controls:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
+
+        <!-- 连接行的值：正常=主色、异常=危险色。
+             默认写危险色（不是主色）——"未知/断连"是默认结论，只有读到状态才允许提亮；
+             反过来的话，一次读失败会让上一拍的"已连接"继续亮着主色。 -->
+        <Style x:Key="ConnectionValue" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ConnectionOk}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- ======================================================================= -->
+        <!-- 一级：主页                                                              -->
+        <!-- ======================================================================= -->
+        <Grid x:Name="HomePanel"
+              Visibility="{Binding IsEditorOpen, Converter={StaticResource InverseBoolToVisibility}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+    <Grid.Resources>
+        <!-- 快捷档位芯片：默认沿用 Secondary（Raised 底 + 描边）；
+             当前档位（ActivePreset 对应项）换 accent 底 + 深色字，即"正在跑"的那颗。
+             三个样式只差触发器绑定的属性，不值得抽通用化。 -->
+        <!-- 档位行（×3）：默认 Raised 底；当前档 accent 底 + Window 字 + 实心点。
+             点的样式与行的样式成对（FanPresetDotXxx 与 FanPresetCardXxx 共用同一个
+             IsXxxPresetActive 数据触发），只差目标属性。 -->
+        <Style x:Key="FanPresetCardSilent" TargetType="Button" BasedOn="{StaticResource Button.Row}">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="14,14" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Row" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Radius.M}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Raised}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSilentPresetActive}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FanPresetCardBalanced" TargetType="Button" BasedOn="{StaticResource Button.Row}">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="14,14" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Row" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Radius.M}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Raised}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsBalancedPresetActive}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FanPresetCardPerformance" TargetType="Button" BasedOn="{StaticResource Button.Row}">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="14,14" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Row" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Radius.M}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Raised}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPerformancePresetActive}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.AccentSubtle}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FanPresetDotSilent" TargetType="Ellipse">
+            <Setter Property="Stroke" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Fill" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSilentPresetActive}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Brush.Accent}" />
+                    <Setter Property="Stroke" Value="{DynamicResource Brush.Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FanPresetDotBalanced" TargetType="Ellipse">
+            <Setter Property="Stroke" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Fill" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsBalancedPresetActive}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Brush.Accent}" />
+                    <Setter Property="Stroke" Value="{DynamicResource Brush.Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FanPresetDotPerformance" TargetType="Ellipse">
+            <Setter Property="Stroke" Value="{DynamicResource Brush.Border}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="Fill" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsPerformancePresetActive}" Value="True">
+                    <Setter Property="Fill" Value="{DynamicResource Brush.Accent}" />
+                    <Setter Property="Stroke" Value="{DynamicResource Brush.Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Grid.Resources>
+            <!-- ① 页标题：Trailing 只在**手动**时显示"当前曲线策略"（安静预设/自定义…）。
+                 固件态不显示：那时 StrategyText 的内容就是「固件控制」，与控制卡里的
+                 「风扇控制权」同值，同屏两处同值是 U-35 同类（用户不知道哪一处才是当前结论）。
+                 手动态两者是**不同维度**（谁在控制 vs 用哪条曲线），并排才都有信息。 -->
+            <!-- 2026-12-01 用户裁决：删页标题（导航条已表明当前页）。
+                 原来挂在标题右侧的「当前曲线策略」是手动态才有的信息，降为右对齐小字保留。
+                 固件态整行收起：那句话与「风扇控制权」同值，同屏两处同值会让人不知道信哪个。 -->
+            <TextBlock Grid.Row="0"
+                       Text="{Binding StrategyText}"
+                       HorizontalAlignment="Right"
+                       Margin="24,8,24,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsManual}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- ② 转速行：两路都有 → 两卡；只有一路 → 单卡横跨整行；都没有 → 一句空态。
+                 四种形态各是一个容器，靠 MultiDataTrigger 切换：不写"跨列"的转换器，
+                 因为跨列一旦算错，卡片会与右侧空白重叠，而那种重叠在截图里看不出来。
+                 卡的 ContentPadding 统一收到 16,12：MetricTile 默认 24 的内边距是为总览 2×2 定的，
+                 风扇主页只放两行字（标签 38 + 读数 68 = 106），24 会让卡高凑到 154 并顶出预算。 -->
+            <Grid Grid.Row="1" Height="180" Margin="24,12,24,0">
+                <!-- 两路都有 -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasCpuFan}" Value="True" />
+                                        <Condition Binding="{Binding HasSystemFan}" Value="True" />
+                                        <Condition Binding="{Binding ShowFanUnavailable}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <controls:MetricTile Grid.Column="0"
+                                         Label="{ui:LocalizedText S.Fan.Rpm.Cpu}"
+                                         Value="{Binding CpuFanRpmText}"
+                                         ContentPadding="16,12" />
+                    <controls:MetricTile Grid.Column="2"
+                                         Label="{ui:LocalizedText S.Fan.Rpm.System}"
+                                         Value="{Binding SystemFanRpmText}"
+                                         ContentPadding="16,12" />
+                </Grid>
+
+                <!-- 只有 CPU 一路：横跨整行（不渲染另一张空壳） -->
+                <controls:MetricTile Label="{ui:LocalizedText S.Fan.Rpm.Cpu}"
+                                     Value="{Binding CpuFanRpmText}"
+                                     ContentPadding="16,12">
+                    <controls:MetricTile.Style>
+                        <Style TargetType="controls:MetricTile">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasCpuFan}" Value="True" />
+                                        <Condition Binding="{Binding HasSystemFan}" Value="False" />
+                                        <Condition Binding="{Binding ShowFanUnavailable}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:MetricTile.Style>
+                </controls:MetricTile>
+
+                <!-- 只有系统风扇一路 -->
+                <controls:MetricTile Label="{ui:LocalizedText S.Fan.Rpm.System}"
+                                     Value="{Binding SystemFanRpmText}"
+                                     ContentPadding="16,12">
+                    <controls:MetricTile.Style>
+                        <Style TargetType="controls:MetricTile">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasCpuFan}" Value="False" />
+                                        <Condition Binding="{Binding HasSystemFan}" Value="True" />
+                                        <Condition Binding="{Binding ShowFanUnavailable}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </controls:MetricTile.Style>
+                </controls:MetricTile>
+
+                <!-- 空态分两句，互斥且优先级明确：
+                     ① 服务未连接/整区不可用 → 「读数不可用」（此时我们**没有**任何"这机器没有风扇"的证据，
+                        写"未检测到风扇"是在把一个不知道的结论印在屏幕上——同 OwnerText 的理由）；
+                     ② 真的本帧一条 fan.rpm 都没出现 → 「未检测到风扇」。
+                     两句都用一个 Border 承载，避免两套边框样式各自漂移。 -->
+                <Border Background="{DynamicResource Brush.Panel}"
+                        BorderBrush="{DynamicResource Brush.Border}"
+                        BorderThickness="2"
+                        CornerRadius="{DynamicResource Radius.L}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowFanUnavailable}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ShowFanUnavailable}" Value="False" />
+                                        <Condition Binding="{Binding HasAnyFan}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <TextBlock Text="{ui:LocalizedText S.Fan.Rpm.Unavailable}"
+                                   Foreground="{DynamicResource Brush.TextSecondary}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ShowFanUnavailable}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{ui:LocalizedText S.Fan.Rpm.None}"
+                                   Foreground="{DynamicResource Brush.TextSecondary}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding ShowFanUnavailable}" Value="False" />
+                                                <Condition Binding="{Binding HasAnyFan}" Value="False" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ③ 控制状态卡：连接与控制权是**并列两行**（互不替代）。
+                 卡里**不重复**「控制策略」那一行：结论已经挂在页标题右侧（PageHeader.Trailing），
+                 同屏两处同值是 U-35 的同类（用户不知道哪一处才是当前值）。
+                 "控制权"必须用两个 TextBlock 切换（IsManual 真假），而不是一个 TextBlock
+                 加 Style Setter + 标记扩展：后者在 Style 里换 Content 会把 {ui:LocalizedText}
+                 变成一次性字符串，切语言后这一行永远是旧语言。 -->
+            <Border Grid.Row="2"
+                    Style="{DynamicResource SectionCard}"
+                    Margin="24,8,24,0"
+                    Padding="24,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <!-- 行 1：软件连接 | 风扇控制权 -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0"
+                                       Text="{ui:LocalizedText S.Fan.ConnectionLabel}"
+                                       Style="{DynamicResource Text.Label}"
+                                       VerticalAlignment="Center" />
+
+                            <!-- 连接值**不取视图模型的中文常量**（旧版绑 ConnectionStateText）：
+                                 那句话只有中文一份，切 en 之后整页就这一格仍是「已连接」。
+                                 两个 TextBlock 叠在同一格，按 IsConnected 二选一显示——
+                                 用 Style Setter 换 Text 做不到：{ui:LocalizedText} 是一次性字符串，
+                                 切语言后这一行会永远停在旧语言。 -->
+                            <Grid Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{ui:LocalizedText S.Fan.ConnectionOk}"
+                                           Style="{StaticResource ConnectionValue}"
+                                           Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="{ui:LocalizedText S.Fan.ConnectionLost}"
+                                           Style="{StaticResource ConnectionValue}"
+                                           Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisibility}}" />
+                            </Grid>
+
+                            <TextBlock Grid.Column="2"
+                                       Text="{ui:LocalizedText S.Fan.OwnerLabel}"
+                                       Style="{DynamicResource Text.Label}"
+                                       VerticalAlignment="Center" />
+
+                            <!-- 连接与控制分开判断。只读保护与锁定状态不能显示旧的接管方。 -->
+                            <Grid Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="&#x2014;"
+                                           Style="{DynamicResource Text.Body}"
+                                           Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisibility}}" />
+                                <TextBlock Text="{Binding ModeText}" ToolTip="{Binding StatusText}"
+                                           Foreground="{DynamicResource Brush.Warn}"
+                                           Style="{DynamicResource Text.Label}"
+                                           Visibility="{Binding IsProtected, Converter={StaticResource BoolToVisibility}}" />
+                                <Grid Visibility="{Binding IsOwnershipKnown, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{ui:LocalizedText S.Fan.OwnerApp}"
+                                               Style="{DynamicResource Text.Body}"
+                                               Visibility="{Binding IsManual, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{ui:LocalizedText S.Fan.OwnerFirmware}"
+                                               Style="{DynamicResource Text.Body}"
+                                               Visibility="{Binding IsManual, Converter={StaticResource InverseBoolToVisibility}}" />
+                                </Grid>
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 只有固件自管且整区可用时才出现（ShowTakeoverButton）。
+                         放在卡片右侧而不是新起一行：主按钮 140 高，单独一行会把主页顶出 802。 -->
+                    <Button Grid.Column="1"
+                            Content="{ui:LocalizedText S.Fan.Takeover}"
+                            Style="{DynamicResource Button.Primary}"
+                            Command="{Binding TakeoverCommand}"
+                                    AutomationProperties.AutomationId="FanTakeover"
+                            Width="300"
+                            Margin="16,0,0,0"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding ShowTakeoverButton, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </Border>
+
+            <!-- ④ 底部两卡：快捷档位 | 当前曲线（V0.9.3 i18n：Height→MinHeight——
+                 曲线卡三按钮长语言折行后超 300，写死会裁掉第三按钮） -->
+            <Grid Grid.Row="3" MinHeight="264" Margin="24,4,24,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{DynamicResource SectionCard}" Margin="0" Padding="16,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="{ui:LocalizedText S.Fan.QuickTitle}"
+                                   Style="{DynamicResource Text.Subtitle}" />
+
+                        <!-- 三张竖排选项卡（2026-11-26 定稿）：档名 + 副文案 + 状态灯，
+                             三段等分填满卡高；当前档 accent 描边 + 亮灯（ActivePreset）。
+                             未接管仍可点：先接管再应用该档。副文案六语言见 Strings。 -->
+                        <!-- 三档改竖排行（2026-11-30 用户裁决"现在是丑爆了"）：
+                             原来是三颗并排大卡，卡里大片空白、状态灯缩在左下角小圆点。
+                             现在一行一档：档名左、副文案中、状态灯右，三行正好填满 264 的卡高，
+                             不再有"空了一半"的观感；灯在右缘也比左下角醒目。
+                             未接管仍可点：先接管再应用该档。 -->
+                        <!-- 2026-12-01 用户要求「参考大厂」：三档改成一个分组面里的三行列表
+                             （iOS/Fluent 的 grouped list），行与行之间 1px hairline，
+                             选中行用浅色底而不是整块描边——描边会让三行看起来像三个独立按钮。 -->
+                        <Border Grid.Row="1" Margin="0,16,0,12"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource Brush.Border}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource Radius.M}">
+                            <StackPanel>
+                            <Button Style="{DynamicResource FanPresetCardSilent}"
+                                    Command="{Binding SilentCommand}"
+                                    HorizontalContentAlignment="Stretch"
+                                    Margin="0,0,0,14">
+                                <Grid MinHeight="56">
+                                    <Grid.ColumnDefinitions>
+                                        <!-- 2026-12-02 多语言实测（de）：固定 128 会把
+                                             Ausbalanciert / Leistung 折成三行。改成 Auto 并有上下限，
+                                             超长时由档名自己的省略号收尾。 -->
+                                        <ColumnDefinition Width="Auto" MinWidth="128" MaxWidth="220" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="24" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{ui:LocalizedText S.Fan.Preset.Silent}"
+                                               Style="{DynamicResource Text.Subtitle}" VerticalAlignment="Center"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{ui:LocalizedText S.Fan.Preset.Silent.Desc}"
+                                               Style="{DynamicResource Text.Label}" VerticalAlignment="Center"
+                                               Margin="16,0,16,0" TextWrapping="Wrap" />
+                                    <Ellipse Grid.Column="2" Width="16" Height="16" HorizontalAlignment="Right"
+                                             Style="{DynamicResource FanPresetDotSilent}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                            <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0" />
+
+                            <Button Style="{DynamicResource FanPresetCardBalanced}"
+                                    Command="{Binding StandardCommand}"
+                                    HorizontalContentAlignment="Stretch"
+                                    Margin="0,0,0,14">
+                                <Grid MinHeight="56">
+                                    <Grid.ColumnDefinitions>
+                                        <!-- 2026-12-02 多语言实测（de）：固定 128 会把
+                                             Ausbalanciert / Leistung 折成三行。改成 Auto 并有上下限，
+                                             超长时由档名自己的省略号收尾。 -->
+                                        <ColumnDefinition Width="Auto" MinWidth="128" MaxWidth="220" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="24" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{ui:LocalizedText S.Fan.Preset.Standard}"
+                                               Style="{DynamicResource Text.Subtitle}" VerticalAlignment="Center"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{ui:LocalizedText S.Fan.Preset.Balanced.Desc}"
+                                               Style="{DynamicResource Text.Label}" VerticalAlignment="Center"
+                                               Margin="16,0,16,0" TextWrapping="Wrap" />
+                                    <Ellipse Grid.Column="2" Width="16" Height="16" HorizontalAlignment="Right"
+                                             Style="{DynamicResource FanPresetDotBalanced}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                            <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0" />
+
+                            <Button Style="{DynamicResource FanPresetCardPerformance}"
+                                    Command="{Binding StrongCommand}"
+                                    HorizontalContentAlignment="Stretch">
+                                <Grid MinHeight="56">
+                                    <Grid.ColumnDefinitions>
+                                        <!-- 2026-12-02 多语言实测（de）：固定 128 会把
+                                             Ausbalanciert / Leistung 折成三行。改成 Auto 并有上下限，
+                                             超长时由档名自己的省略号收尾。 -->
+                                        <ColumnDefinition Width="Auto" MinWidth="128" MaxWidth="220" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="24" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{ui:LocalizedText S.Fan.Preset.Strong}"
+                                               Style="{DynamicResource Text.Subtitle}" VerticalAlignment="Center"
+                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{ui:LocalizedText S.Fan.Preset.Strong.Desc}"
+                                               Style="{DynamicResource Text.Label}" VerticalAlignment="Center"
+                                               Margin="16,0,16,0" TextWrapping="Wrap" />
+                                    <Ellipse Grid.Column="2" Width="16" Height="16" HorizontalAlignment="Right"
+                                             Style="{DynamicResource FanPresetDotPerformance}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Style="{DynamicResource SectionCard}" Margin="0" Padding="16,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- 标题（2026-11-11 用户裁决：右侧"N 点"计数去掉——曲线上有几个点，
+                             打开编辑器一眼就知道，摆在标题行只是噪音）。 -->
+                        <TextBlock Grid.Row="0"
+                                   Text="{ui:LocalizedText S.Fan.CurveTitle}"
+                                   Style="{DynamicResource Text.Subtitle}"
+                                   VerticalAlignment="Center" />
+
+                        <!-- 迷你曲线已按用户裁决删除（2026-11-11）：这一栏只保留"名字 + 三个入口"。
+                             同一屏上编辑器里已经有一条完整曲线，缩略图只是把同一件事再说一遍。
+                             空出来的行留给按钮贴底（* 行），卡片高度不变。 -->
+
+                        <!-- V0.9.3 i18n 修复（2026-11-23 用户报告）：Height 写死 140 + 三按钮
+                             横排（*/Auto/Auto）在长语言下把「编辑风扇曲线」挤没了（de 实拍
+                             "Kurve bearbeiten" 宽度为 0），行距也不够按钮换行。
+                             统一设计：MinHeight 下限 + WrapPanel 流式等宽三按钮——任何语言
+                             放不下自动折行，卡片高度自适应；确认条仍在同一格叠放。 -->
+                        <Grid Grid.Row="2" MinHeight="140">
+                            <StackPanel VerticalAlignment="Top">
+                                <!-- 2026-12-01 用户裁决：编辑入口独占一行；
+                                     配置档案与交还固件固定同一行——换语言只换字，不改变行数。 -->
+                                <Button Content="{ui:LocalizedText S.Fan.EditCurve}"
+                                        Style="{DynamicResource Button.Primary}"
+                                        Command="{Binding OpenEditorCommand}"
+                                        AutomationProperties.AutomationId="FanEditCurve"
+                                        HorizontalAlignment="Stretch"
+                                        Margin="0,0,0,12" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0"
+                                        Content="{ui:LocalizedText S.Fan.Profiles}"
+                                        Style="{DynamicResource Button.Secondary}"
+                                        Command="{Binding OpenProfilesCommand}"
+                                        AutomationProperties.AutomationId="FanProfiles"
+                                        HorizontalAlignment="Stretch"
+                                        Margin="0" />
+                                <!-- 交还固件：危险色 + 第一次点只"武装"，第二次才执行（L2 就地，不弹窗）。
+                                     不可点时（固件自管/未连接）灰掉而不是消失：这一行本来就该有它，
+                                     而"点了没反应"的解释成本远高于"现在不能点"。 -->
+                                <Button Grid.Column="2"
+                                        Content="{ui:LocalizedText S.Fan.ReturnFirmware}"
+                                        Style="{DynamicResource Button.Danger}"
+                                        HorizontalAlignment="Stretch"
+                                        Margin="0"
+                                        IsEnabled="{Binding IsManual}"
+                                        Click="OnReturnFirmwareClick" />
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- 确认条只在武装态出现（IsConfirming 是控件的只读依赖属性，
+                                 3 s 后自动复位=自动收起）。ConfirmCommand 才是真正交还。 -->
+                            <controls:ConfirmPanel x:Name="ReturnConfirm"
+                                                   DangerText="{ui:LocalizedText S.Fan.ReturnConfirm}"
+                                                   ConfirmText="{ui:LocalizedText S.Fan.ReturnFirmware}"
+                                                   CancelText="{ui:LocalizedText S.Action.Cancel}"
+                                                   ConfirmCommand="{Binding ReturnCommand}"
+                                                   Visibility="{Binding IsConfirming, ElementName=ReturnConfirm, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ======================================================================= -->
+        <!-- 二级：曲线编辑器                                                        -->
+        <!-- ======================================================================= -->
+        <Grid x:Name="EditorPanel"
+              Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVisibility}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- 2026-12-01：全仓不再用页面级大字标题；编辑器浮层留一行次级标题 + 返回。 -->
+            <Grid Grid.Row="0" Margin="24,12,24,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           Text="{ui:LocalizedText S.Fan.EditorTitle}"
+                           Style="{DynamicResource Text.Subtitle}"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Content="{ui:LocalizedText S.Fan.Back}"
+                        Style="{DynamicResource Button.Secondary}"
+                        Command="{Binding RequestBackCommand}"
+                        AutomationProperties.AutomationId="FanBack"
+                        Width="240"
+                        Margin="0" />
+            </Grid>
+
+            <!-- 未保存确认条（§2.1：就地三选一，压住页面而不是弹窗）。
+                 三个按钮的高度是真按钮量纲（140/124）——这一条只在"要离开"时出现，
+                 宁可多占 140 也不把"保存并返回"做小。 -->
+            <Border Grid.Row="1"
+                    Margin="24,0,24,0"
+                    Background="{DynamicResource Brush.Panel}"
+                    BorderBrush="{DynamicResource Brush.Danger}"
+                    BorderThickness="2"
+                    CornerRadius="{DynamicResource Radius.M}"
+                    Padding="24,12"
+                    Visibility="{Binding IsBackConfirmOpen, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="{ui:LocalizedText S.Fan.Unsaved}"
+                               Style="{DynamicResource Text.Body}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <Button Grid.Column="1"
+                            Content="{ui:LocalizedText S.Fan.SaveAndBack}"
+                            Style="{DynamicResource Button.Primary}"
+                            Command="{Binding ConfirmSaveAndBackCommand}"
+                            MinWidth="240"
+                            Margin="16,0,0,0" />
+                    <Button Grid.Column="2"
+                            Content="{ui:LocalizedText S.Fan.Discard}"
+                            Style="{DynamicResource Button.Danger}"
+                            Command="{Binding ConfirmDiscardAndBackCommand}"
+                            MinWidth="200"
+                            Margin="12,0,0,0" />
+                    <Button Grid.Column="3"
+                            Content="{ui:LocalizedText S.Fan.KeepEditing}"
+                            Style="{DynamicResource Button.Secondary}"
+                            Command="{Binding CancelBackCommand}"
+                            MinWidth="200"
+                            Margin="12,0,0,0" />
+                </Grid>
+            </Border>
+
+            <!-- 曲线画布宿主。**不在这里写 ScrollViewer.PanningMode**：那是附加属性，
+                 只有挂在 ScrollViewer 自身上才改变手势容器；写在本 Border 上不会报错、
+                 也不会生效——外层 PageScroll（VerticalOnly）照旧把竖向拖动抢走
+                 （表现为"点不动、页面在滚"）。真正的开关在壳层：
+                 MainWindow.OnFanPropertyChanged 按 IsEditorOpen 把 PageScroll.PanningMode
+                 切成 None / VerticalOnly。370 真机仍需按 §7.2 V-B2-1 实测。 -->
+            <Border Grid.Row="2"
+                    Margin="24,8,24,0"
+                    Background="{DynamicResource Brush.Raised}"
+                    CornerRadius="{DynamicResource Radius.M}"
+                    Padding="8">
+                <controls:DutyCurveEditor x:Name="Editor"
+                                          HorizontalAlignment="Left"
+                                          SelectedPointIndex="{Binding SelectedPointIndex, Mode=TwoWay}" />
+            </Border>
+
+            <!-- 说明行（§2.4）：随数据变化的一句话，替代旧页硬编码的锚点对照（U-36）。 -->
+            <TextBlock Grid.Row="3"
+                       Margin="24,8,24,0"
+                       Text="{Binding MapSummaryText}"
+                       Style="{DynamicResource Text.Label}" />
+
+            <!-- 底部动作：主操作单独一行首列（140 高），次操作五个（124 高）。 -->
+            <Grid Grid.Row="4" Margin="24,8,24,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0"
+                        Content="{ui:LocalizedText S.Fan.Apply}"
+                        Style="{DynamicResource Button.Primary}"
+                        Command="{Binding ApplyCurveCommand}"
+                        Width="360"
+                        Margin="0,0,16,0" />
+
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{ui:LocalizedText S.Fan.AddPoint}"
+                            Style="{DynamicResource Button.Secondary}"
+                            Command="{Binding AddPointCommand}"
+                            Margin="0,0,12,0" />
+                    <Button Content="{ui:LocalizedText S.Fan.RemovePoint}"
+                            Style="{DynamicResource Button.Secondary}"
+                            Command="{Binding RemovePointCommand}"
+                            Margin="0,0,12,0" />
+                    <Button Content="{ui:LocalizedText S.Fan.Save}"
+                            Style="{DynamicResource Button.Secondary}"
+                            Command="{Binding SaveProfileCommand}"
+                            Margin="0,0,12,0" />
+                    <Button Content="{ui:LocalizedText S.Fan.SaveAs}"
+                            Style="{DynamicResource Button.Secondary}"
+                            Command="{Binding SaveAsProfileCommand}"
+                            Margin="0,0,12,0" />
+                    <Button Content="{ui:LocalizedText S.Fan.Revert}"
+                            Style="{DynamicResource Button.Secondary}"
+                            Command="{Binding RevertProfileCommand}"
+                            Margin="0" />
+                </WrapPanel>
+
+                <!-- 数值键盘的"锚"（1×1、不可见、不可命中）。NumericPad.Open 只接受 TextBox：
+                     画布上的数值标签是 TextBlock，没法直接当宿主。探针同时承担两件事——
+                     把当前占空比带进键盘（Text），以及给自避让一个"离被编辑的点最近"的坐标。
+                     它不可见也不可点，用户永远碰不到它。
+                     Focusable 必须是 True：键盘关闭时会把焦点还给 Target（SDS §3.4），
+                     而不可聚焦的探针会让焦点落在不知哪里（下一页的键盘输入就丢在空处）。 -->
+                <TextBox x:Name="DutyProbe"
+                         Grid.Column="1"
+                         Width="1"
+                         Height="1"
+                         MinHeight="0"
+                         Opacity="0"
+                         IsHitTestVisible="False"
+                         Focusable="True"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- 说明：页面内**不再渲染** BusyText / FeedbackText（§2.6：反馈统一进壳层页脚反馈条）。 -->
+
+            <!-- 数字键盘（§2.3）：**放在编辑器根 Grid 里**（最后一个子元素），不是壳层 OverlayHost。
+                 两个理由，缺一不可：
+                 ① 落位换算（NumericPad.Place）要把探针的矩形换到键盘自己的坐标空间；探针与键盘
+                    必须同处一棵可视子树（这里都是 EditorPanel 的子孙），否则 TransformToVisual
+                    抛异常、面板停在 (0,0)——也就是 P1-2 的现象；
+                 ② 键盘的落位视口就是编辑器可视区（RowSpan=6），面板永远盖在用户正在看的那一页上，
+                    不会跑到页面外。
+                 它不是 Popup（原因见 NumericPad 顶部注释），Collapsed 时不参与布局与命中。 -->
+            <controls:NumericPad x:Name="DutyPad"
+                                 Grid.RowSpan="6"
+                                 Min="15"
+                                 Max="100"
+                                 Decimals="0"
+                                 Suffix="%" />
+        </Grid>
+    </Grid>
+</UserControl>

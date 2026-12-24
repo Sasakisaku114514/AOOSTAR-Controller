@@ -1,0 +1,25 @@
+﻿<UserControl x:Class="AOOSTAR.UI.Views.Pages.PlaceholderPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <!-- 数据页占位（总览 / CPU / GPU / 存储）：刻意不造任何假读数——一张"看起来很真"的假数值
+         比空白更难在验收时识别，而它一旦进了截图就会被当成已实现。
+         三行结构固定：页名 → 本页将提供什么 → 统一的未接入说明（同一句，四页共用）。 -->
+    <Border Style="{DynamicResource SectionCard}" Margin="24,24,24,24">
+        <StackPanel VerticalAlignment="Center" Margin="24">
+            <!-- Text 空着：页名由构造参数写入（四个数据页共用本控件，标题各不相同）。
+                 不写字面量的理由——那只是设计器预览值，运行期必然被构造函数覆盖，
+                 留在源码里只会让英文界面的编译产物多一句永不显示的中文。 -->
+            <TextBlock x:Name="TitleLabel"
+                       Style="{DynamicResource Text.PageTitle}" />
+            <TextBlock x:Name="SummaryLabel"
+                       Text=""
+                       Style="{DynamicResource Text.Body}"
+                       Margin="0,20,0,0" />
+            <TextBlock x:Name="NoteLabel"
+                       Text=""
+                       Style="{DynamicResource Text.Secondary}"
+                       Margin="0,16,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- ==========================================================================================
+         圆角令牌（UI 2.0 · B0-1，SDS §1.1）：Radius.S/M/L = 6/10/16。
+
+         三档对应三种量级：S = 小徽标/输入框内边（6）、M = 卡片与按钮（10）、L = 浮层/覆盖层（16）。
+         胶囊（56 高的按钮、2/3 DIP 的下划线）不在令牌范围内——它们靠"半径 ≥ 高度的一半"
+         才成胶囊，把 28 抽成令牌只会让下一个人以为可以用到卡片上（卡片的 28 = 大圆角方块）。
+         所以这几处保留字面量，并在原处注明为什么不是令牌。
+
+         为什么用 CornerRadius 而不是 double：Border.CornerRadius 只接受 CornerRadius，
+         double 在这里没有可用的隐式转换，写 double 资源等于没法引用。
+         ========================================================================================== -->
+
+    <CornerRadius x:Key="Radius.S">8</CornerRadius>
+    <CornerRadius x:Key="Radius.M">12</CornerRadius>
+    <CornerRadius x:Key="Radius.L">20</CornerRadius>
+    <!-- 胶囊：按钮高 40–80，半径 28 保证两端成半圆（Apple 主按钮 / Fluent pill）。 -->
+    <CornerRadius x:Key="Radius.Pill">28</CornerRadius>
+</ResourceDictionary>
