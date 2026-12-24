@@ -9,26 +9,49 @@ namespace AOOSTAR.Domain.Tests.Power;
 public sealed class PowerDefaultsTests
 {
     private const uint Hx370Family = 0x1A;
+    private const string Name395 = "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S";
+
+    [Theory]
+    [InlineData("NEX", "1.02", Name395, true)]
+    [InlineData("NEX", "1.03", Name395, false)]
+    [InlineData("NEX", "1.02", null, false)]
+    [InlineData("NEX", "1.02", "AMD RYZEN AI MAX+ 395S w/ Radeon 8060S", false)]
+    [InlineData("NEX 395S", "1.02", Name395, false)]
+    [InlineData("G-FLIP", "1.02", Name395, false)]
+    public void HaloRequiresExactIdentity(string sku, string bios, string? name, bool allowed)
+    {
+        Assert.Equal(allowed, PowerDefaults.TryResolve(sku, bios, 0x1A, 0x70, name, out _));
+    }
+
+    [Theory]
+    [InlineData(40, 40)]
+    [InlineData(119, 119)]
+    [InlineData(120, 120)]
+    [InlineData(121, 120)]
+    [InlineData(140, 120)]
+    public void HaloBurstRangeDoesNotRaiseSustainedLimit(double watts, double sustained)
+    {
+        Assert.True(PowerDefaults.TryResolve("NEX", "1.02", 0x1A, 0x70, Name395, out var profile));
+        var target = profile.ResolveCustomTarget(new(watts, watts, watts));
+        Assert.Equal(watts, target.PptFastW);
+        Assert.Equal(sustained, target.PptSlowW);
+        Assert.Equal(sustained, target.StapmW);
+    }
+
     private const uint Hx370Model = 0x24;
 
     [Fact]
     public void 目录只放已适配的CPU家族且未实测档不锁BIOS()
     {
-        // 2026-11-25 用户裁决：全面适配 Zen4（逐台实测随后进行）。
-        // 目录因此从"只放 370 一个实测组合"扩为"Strix 锁 BIOS 1.28 + Zen4 三档放开"。
-        // 两道底线仍然守住：
-        //   ① 只允许已适配的 CPU 家族（Zen5 Strix 0x1A / Zen4 Phoenix-HawkPoint-Rembrandt 0x19）；
-        //   ② Strix 档必须继续锁 BIOS 1.28——那是"已实测组合"的凭据，不能因放开 Zen4 而松掉。
-        // 2026-12-04：真机 SKU 有 G-FLIP / MACO / WORK(7735U 行不限 SKU 靠型号串)，
-        // 旧断言"所有行 SKU 都是 G-FLIP"已不成立，改为只允许这三种已实测/已裁决的值。
+        // NEX 395 和 G-FLIP 370 分别校验 BIOS。空 SKU 只允许目录中定义的 CPU 匹配规则。
         Assert.All(PowerDefaults.Catalog, row =>
         {
-            Assert.Contains(row.SkuPattern, new[] { "G-FLIP", "MACO", string.Empty });
+            Assert.Contains(row.SkuPattern, new[] { "G-FLIP", "MACO", "NEX", string.Empty });
             Assert.Equal(3, row.Presets.Count);
             Assert.Contains(row.CpuFamily, new uint[] { Hx370Family, 0x19 });
         });
 
-        // 2026-12-04：Zen5 两行（G-FLIP 370 锁 BIOS / MACO HX470 放开），各自独立断言。
+        Assert.Equal("1.02", PowerDefaults.Catalog.Single(r => r.IsNex395).BiosPattern);
         var strix = PowerDefaults.Catalog.Single(r => r.CpuFamily == Hx370Family && r.SkuPattern == "G-FLIP");
         Assert.Equal(string.Empty,
             PowerDefaults.Catalog.Single(r => r.CpuFamily == Hx370Family && r.SkuPattern == "MACO").BiosPattern);
@@ -70,6 +93,13 @@ public sealed class PowerDefaultsTests
         // 2026-12-03：7735U 专属行为 10–35（28 W 级，三档 15/20/25 等保守占位）。
         foreach (var row in PowerDefaults.Catalog)
         {
+            if (row.IsNex395)
+            {
+                Assert.Equal(40, row.HardMinW);
+                Assert.Equal(140, row.HardMaxW);
+                Assert.Equal(120, row.SustainedMaxW);
+                continue;
+            }
             if (string.Equals(row.CpuNamePattern, "7735U", StringComparison.Ordinal))
             {
                 Assert.Equal(PowerDefaults.HardMin7735U, row.HardMinW);

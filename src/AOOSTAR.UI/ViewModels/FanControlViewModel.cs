@@ -1246,7 +1246,15 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
     /// <summary>1 s 节拍：刷新状态、能力、探测窗口、转速与当前温度。</summary>
     /// <param name="ct">取消。</param>
-    public async Task RefreshAsync(CancellationToken ct = default)
+    public Task RefreshAsync(CancellationToken ct = default) => RefreshCoreAsync(ct, allowReplay: true);
+
+    internal Task ReadForTrayAsync(CancellationToken ct) => RefreshCoreAsync(ct, allowReplay: false);
+    internal ControlState? ReportedOwner { get; private set; }
+    internal bool TrayReady => !_refreshing && _freshWritable && ReportedOwner.HasValue &&
+        (ReportedOwner == ControlState.Auto || IsManual && _fan.IsLeaseHeld);
+    private bool _freshWritable;
+
+    private async Task RefreshCoreAsync(CancellationToken ct, bool allowReplay)
     {
         if (_refreshing)
         {
@@ -1254,6 +1262,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         }
 
         _refreshing = true;
+        ReportedOwner = null;
+        _freshWritable = false;
         try
         {
             // 回执自消（成功回执 5 s，见 ReceiptTtlSeconds）：放在节拍最前面，
@@ -1286,6 +1296,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
             // 读到状态 = 连接在（后续任何一个分支都不再改这一格，只有 NotConnected 会把它置假）。
             IsConnected = true;
+            ReportedOwner = dto.ControlState;
             IsProtected = dto.SafeMode || dto.ControlState == ControlState.Locked;
             if (IsProtected)
             {
@@ -1378,7 +1389,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             await RefreshRpmAsync(ct).ConfigureAwait(true);
 
             // 重启后重放：只在 Manual 时做（Auto 下服务端必拒，重放只会制造一条假失败）。
-            if (IsManual && _replayPending && _savedCurve is { } saved)
+            if (allowReplay && IsManual && _replayPending && _savedCurve is { } saved)
             {
                 _replayPending = false;
                 await ApplyCurveCoreAsync(saved, fromReplay: true, ct).ConfigureAwait(true);
@@ -2941,6 +2952,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             // 只有真正被服务端接受的点集才落盘：存下一份"未生效"的曲线会让下次启动
             // 自动重放一条服务端从未接受过的配置。
             _savedCurve = curve.Points;
+            if (!fromReplay && !PointsEqual(CurrentCurvePoints(), curve.Points))
+                ApplyPointsToEditor(curve.Points);
             _curveStore.Write(curve.Points);
             _replayPending = false;
 
@@ -3282,7 +3295,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         }
 
         var info = probe.Value!;
-        _writable = info.IsWritable;
+        _freshWritable = _writable = info.IsWritable;
 
         if (IsManual)
         {
@@ -3488,6 +3501,34 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>把一份点集装进编辑器（模板 / 落盘曲线 / 启动默认）。</summary>
+    internal double DraftFloor => Math.Max(FanCurvePresets.MinStartupPercent, _minPercent);
+    internal double DraftCeiling => Math.Min(FanCurveGeometry.MaxDuty, _maxPercent);
+    internal bool AcceptsDraft(IReadOnlyList<FanCurvePoint> points)
+    {
+        if (points.Count is < FanCurve.MinPoints or > FanCurve.MaxPoints ||
+            !FanCurve.TryCreate(FanCurvePresets.ProductionLimits, FanCurvePresets.MaxSlopePerDegree, points, out _, out _) ||
+            !IsAcceptedByServer(points) || points[0].TempC < 0) return false;
+        for (int i = 0; i < points.Count; i++)
+        {
+            if (points[i].DutyPercent < DraftFloor || points[i].DutyPercent > DraftCeiling ||
+                (i > 0 && points[i].TempC - points[i - 1].TempC < MinPointGapC)) return false;
+        }
+        return true;
+    }
+
+    internal async Task ApplyDraftAsync(IReadOnlyList<FanCurvePoint> points, CancellationToken ct)
+    {
+        if (!CanAdjust || !AcceptsDraft(points)) return;
+        await ApplyCurveCoreAsync(points, fromReplay: false, ct);
+    }
+
+    internal bool SetProfileDraft(IReadOnlyList<FanCurvePoint> points)
+    {
+        if (!CanAdjust || !AcceptsDraft(points)) return false;
+        ApplyPointsToEditor(points);
+        return true;
+    }
+
     private void ApplyPointsToEditor(IReadOnlyList<FanCurvePoint> points)
     {
         // 先清选中：接下来旧对象会被整批替换，留着它等于让"删除点"指向一个不在画布上的点。

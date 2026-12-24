@@ -39,6 +39,8 @@ public sealed record PowerPresetResult(
     string Reason,
     double? Readback1s)
 {
+    public Guid? VerificationId { get; init; }
+
     /// <summary>是否成功。</summary>
     public bool Succeeded => Status == PowerWriteStatus.Succeeded;
 
@@ -147,12 +149,12 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
     public Task<UiReadResult<PowerPresetResult>> ApplyPresetAsync(string kind, bool userConfirmed, bool? autoApplyOnBoot, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
-        return SendWhenConnectedAsync(() => WithSilentRetryAsync(() => SendPresetAsync(kind, userConfirmed, autoApplyOnBoot, ct), ct));
+        return SendWhenConnectedAsync(() => WithSilentRetryAsync(epoch => SendPresetCoreAsync(epoch, kind, userConfirmed, autoApplyOnBoot, ct), ct));
     }
 
     /// <inheritdoc />
     public Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct) =>
-        SendWhenConnectedAsync(() => WithSilentRetryAsync(() => SendApplyCustomAsync(watts, userConfirmed, ct), ct));
+        SendWhenConnectedAsync(() => WithSilentRetryAsync(epoch => SendApplyCustomCoreAsync(epoch, watts, userConfirmed, ct), ct));
 
     /// <summary>
     /// 通道自报未连接时直接给 <see cref="UiReadStatus.NotConnected"/>，连租约都不申请。
@@ -170,51 +172,20 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
     /// </remarks>
     private Task<UiReadResult<PowerPresetResult>> SendWhenConnectedAsync(Func<Task<UiReadResult<PowerPresetResult>>> send) =>
         _channel.IsConnected ? send() : Task.FromResult(UiReadResult<PowerPresetResult>.NotConnected);
-
-    /// <summary>
-    /// 业务失败后"再发一次"，全程不向用户报错（用户 2026-11-05 裁决：检测失败不要提醒，重发即可）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么可以重发</b>：服务端在写入链上是"全部成功 / 全部回滚 / 封印"三态——回滚成功即状态已知，
-    /// 再发一次不会叠加上一次的半成品；封印态则天然拒绝第二次（重发被拒也不会更糟）。
-    /// </para>
-    /// <para>
-    /// <b>为什么不重连</b>（审查 P0，2026-11-05）：断开会触发服务端
-    /// <c>SessionEndedAsync → ReleaseAsync(PipeBroken)</c>，租约立刻失效；而客户端
-    /// <c>ControlLease.EnsureAsync</c> 在 <c>_current</c> 非空时直接复用旧租约，重发请求带的是
-    /// 新连接的 <c>null</c> token → 必然 <c>LeaseRequired</c>。更糟的是租约丢失会把
-    /// 控制状态从 Manual 踢回 Auto（风扇掉回固件）——"静默重试"反而制造一次用户不可见的控制权丢失。
-    /// 所以只在<b>连接仍然可用</b>时重发；传输层失败交给后台重连的下一次用户动作。
-    /// </para>
-    /// <para>
-    /// <b>为什么只重试一次</b>：一次功耗写入含 60 s 稳定性窗口，重试两次会让用户等三分钟；
-    /// 连续失败更可能是硬件/固件层面的确定性问题，再试也不会变。
-    /// </para>
-    /// <para>
-    /// <b>为什么不重试这些原因</b>：温度闸（等一会儿才有意义）、参数错（客户端版本不对）、
-    /// 确认闸（界面已代确认，再问一次也一样）、租约类（重发不会拿到租约）。
-    /// </para>
-    /// </remarks>
+    // One shared retry budget. Never retry a transport failure or cross a handshake.
     private async Task<UiReadResult<PowerPresetResult>> WithSilentRetryAsync(
-        Func<Task<UiReadResult<PowerPresetResult>>> once, CancellationToken ct)
+        Func<int, Task<UiReadResult<PowerPresetResult>>> once, CancellationToken ct)
     {
-        var first = await once().ConfigureAwait(false);
-        if (!IsRetryable(first) || ct.IsCancellationRequested || !_channel.IsConnected)
-        {
-            return first;
-        }
-
-        UiLog.Write("power.retry", "首次失败 reason=" + first.Value!.Reason + "，同连接重发一次");
-
-        // 给服务端一点时间把上一次事务收尾（回滚 / 落 committed），再发同一条命令。
+        int epoch = _lease.ConnectionGeneration;
+        var first = await once(epoch).ConfigureAwait(false);
+        if (!IsRetryable(first) || ct.IsCancellationRequested || !_channel.IsConnected) return first;
+        UiLog.Write("power.retry", first.Value!.Code.ToString());
         await Task.Delay(RetryDelayMs, ct).ConfigureAwait(false);
-        return await once().ConfigureAwait(false);
+        if (epoch != _lease.ConnectionGeneration || !_channel.IsConnected)
+            return UiReadResult<PowerPresetResult>.NotConnected;
+        return await once(epoch).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// 可重试：只有"业务上被拒"才算（传输层失败不在其列——连接断了重发也没用，且重连会拆租约）。
-    /// </summary>
     private static bool IsRetryable(UiReadResult<PowerPresetResult> result)
     {
         if (!result.IsOk)
@@ -228,7 +199,9 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
             return false;
         }
 
-        return outcome.Reason is not (
+        return outcome.Code is (ErrorCode.DeviceBusy or ErrorCode.RateLimited or ErrorCode.Stale
+            or ErrorCode.LeaseNotHeld or ErrorCode.ReadbackMismatch)
+            && outcome.Reason is not (
             PowerLimitService.ReasonTemperatureGate
             or PowerLimitService.ReasonTemperatureGateUnavailable
             or PowerLimitService.ReasonUnknownPreset
@@ -238,7 +211,7 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
 
     /// <inheritdoc />
     public Task<UiReadResult<PowerPresetResult>> SetAutoApplyOnBootAsync(bool enabled, CancellationToken ct) =>
-        SendWhenConnectedAsync(() => SendPresetAsync(null, null, enabled, ct));
+        SendWhenConnectedAsync(() => WithSilentRetryAsync(epoch => SendPresetCoreAsync(epoch, null, null, enabled, ct), ct));
 
     /// <inheritdoc />
     public async Task<UiReadResult<PowerProbeDto>> ProbeAsync(CancellationToken ct)
@@ -297,19 +270,9 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
     /// 重取一次版本再发一次；超过一次就不再重试——连续 Stale 意味着有别的控制方在持续改状态，
     /// 硬顶只会被反复拒绝。确认重发逢版本变更走的也是这条路径（"先试后弹"的两次请求各自现取版本）。
     /// </remarks>
-    private async Task<UiReadResult<PowerPresetResult>> SendPresetAsync(string? preset, bool? userConfirmed, bool? autoApplyOnBoot, CancellationToken ct)
+    private async Task<UiReadResult<PowerPresetResult>> SendPresetCoreAsync(int epoch, string? preset, bool? userConfirmed, bool? autoApplyOnBoot, CancellationToken ct)
     {
-        var first = await SendPresetCoreAsync(preset, userConfirmed, autoApplyOnBoot, ct).ConfigureAwait(false);
-        if (first.IsOk && first.Value!.Code == ErrorCode.Stale)
-        {
-            return await SendPresetCoreAsync(preset, userConfirmed, autoApplyOnBoot, ct).ConfigureAwait(false);
-        }
-
-        return first;
-    }
-
-    private async Task<UiReadResult<PowerPresetResult>> SendPresetCoreAsync(string? preset, bool? userConfirmed, bool? autoApplyOnBoot, CancellationToken ct)
-    {
+        if (epoch != _lease.ConnectionGeneration) return UiReadResult<PowerPresetResult>.NotConnected;
         var lease = await _lease.EnsureAsync(ct).ConfigureAwait(false);
         if (!lease.IsOk)
         {
@@ -339,31 +302,25 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
             args["autoApplyOnBoot"] = preference;
         }
 
+        if (epoch != _lease.ConnectionGeneration || !_channel.IsConnected)
+            return UiReadResult<PowerPresetResult>.NotConnected;
         var response = await _channel.SendAsync(ProtocolOps.PowerPreset, ProtocolJson.ToElement(args), ct).ConfigureAwait(false);
         if (!response.IsOk)
         {
             return UiReadResult<PowerPresetResult>.Unavailable(response.Failure);
         }
 
-        return UiReadResult<PowerPresetResult>.Ok(ToControlResult(response.Value!));
+        if (response.Value is { Ok: false, Code: ErrorCode.LeaseNotHeld })
+            _lease.RejectGrant(lease.Value!);
+        return UiReadResult<PowerPresetResult>.Ok(ToControlResult(response.Value!, settingsOnly: preset is null));
     }
 
     /// <summary>
     /// 发 <c>power.apply</c>（stapm = slow = fast = 瓦数）。Stale 处置与 preset 同语义：重取一次再发一次。
     /// </summary>
-    private async Task<UiReadResult<PowerPresetResult>> SendApplyCustomAsync(double watts, bool userConfirmed, CancellationToken ct)
+    private async Task<UiReadResult<PowerPresetResult>> SendApplyCustomCoreAsync(int epoch, double watts, bool userConfirmed, CancellationToken ct)
     {
-        var first = await SendApplyCustomCoreAsync(watts, userConfirmed, ct).ConfigureAwait(false);
-        if (first.IsOk && first.Value!.Code == ErrorCode.Stale)
-        {
-            return await SendApplyCustomCoreAsync(watts, userConfirmed, ct).ConfigureAwait(false);
-        }
-
-        return first;
-    }
-
-    private async Task<UiReadResult<PowerPresetResult>> SendApplyCustomCoreAsync(double watts, bool userConfirmed, CancellationToken ct)
-    {
+        if (epoch != _lease.ConnectionGeneration) return UiReadResult<PowerPresetResult>.NotConnected;
         var lease = await _lease.EnsureAsync(ct).ConfigureAwait(false);
         if (!lease.IsOk)
         {
@@ -385,17 +342,21 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
             ["expectedStateVersion"] = state.Value!.StateVersion,
         };
 
+        if (epoch != _lease.ConnectionGeneration || !_channel.IsConnected)
+            return UiReadResult<PowerPresetResult>.NotConnected;
         var response = await _channel.SendAsync(ProtocolOps.PowerApply, ProtocolJson.ToElement(args), ct).ConfigureAwait(false);
         if (!response.IsOk)
         {
             return UiReadResult<PowerPresetResult>.Unavailable(response.Failure);
         }
 
+        if (response.Value is { Ok: false, Code: ErrorCode.LeaseNotHeld })
+            _lease.RejectGrant(lease.Value!);
         return UiReadResult<PowerPresetResult>.Ok(ToControlResult(response.Value!));
     }
 
     /// <summary>把协议响应帧折成控制结论：拒绝带 data.reason（门禁词表），成功带 readback1s。</summary>
-    private static PowerPresetResult ToControlResult(ProtocolResponse frame)
+    private static PowerPresetResult ToControlResult(ProtocolResponse frame, bool settingsOnly = false)
     {
         if (!frame.Ok)
         {
@@ -418,11 +379,14 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
             dto = null;
         }
 
+        if (!settingsOnly && dto is not { Effective: true })
+            return new PowerPresetResult(PowerWriteStatus.Rejected, ErrorCode.ReadbackMismatch, string.Empty, null);
+
         return new PowerPresetResult(
             PowerWriteStatus.Succeeded,
             ErrorCode.Ok,
             string.Empty,
-            dto?.Readback1s);
+            dto?.Readback1s) { VerificationId = dto?.VerificationId };
     }
 
     /// <summary>从失败帧取 <c>data.reason</c>；没有该字段时退回错误码描述。</summary>

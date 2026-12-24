@@ -43,18 +43,18 @@ public sealed class DelegateCommand : ICommand
     public bool CanExecute(object? parameter) => !_running && (_canExecute?.Invoke() ?? true);
 
     /// <inheritdoc />
-    public async void Execute(object? parameter)
+    public async void Execute(object? parameter) => await TryExecuteAsync(parameter);
+
+    internal async Task<bool> TryExecuteAsync(object? parameter)
     {
-        if (!CanExecute(parameter))
-        {
-            return;
-        }
+        if (!CanExecute(parameter)) return false;
 
         _running = true;
         RaiseCanExecuteChanged();
         try
         {
             await _execute().ConfigureAwait(true);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -80,6 +80,7 @@ public sealed class DelegateCommand : ICommand
             _running = false;
             RaiseCanExecuteChanged();
         }
+        return false;
     }
 
     /// <summary>让按钮重新求值（状态刷新后调用）。</summary>

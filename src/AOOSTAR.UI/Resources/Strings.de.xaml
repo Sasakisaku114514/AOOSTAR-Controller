@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--
@@ -43,6 +43,8 @@
     <sys:String x:Key="S.Language.English">English</sys:String>
 
     <sys:String x:Key="S.Tray.Tip">AOOSTAR Controller · Anzeige &amp; Touch</sys:String>
+    <sys:String x:Key="S.Tray.PowerMode">Leistungsmodus</sys:String>
+    <sys:String x:Key="S.Tray.FanMode">Lüftermodus</sys:String>
     <sys:String x:Key="S.Tray.ShowMain">Hauptfenster anzeigen</sys:String>
     <sys:String x:Key="S.Tray.RestoreLast">Letzte Anzeigekonfiguration wiederherstellen</sys:String>
     <sys:String x:Key="S.Tray.Exit">Beenden</sys:String>
@@ -400,6 +402,27 @@
     <sys:String x:Key="S.Storage.SmartInfoHeader">S.M.A.R.T.-Informationen</sys:String>
     <sys:String x:Key="S.Storage.SmartAttrName">Name</sys:String>
     <sys:String x:Key="S.Storage.SmartAttrValue">Wert</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WarningBits">Kritische Warnbits</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Spare">Verfügbare Reserve</sys:String>
+    <sys:String x:Key="S.Storage.Attr.SpareLimit">Reservegrenzwert</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Used">Verbrauchte Lebensdauer</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsRead">Gelesene Dateneinheiten</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsWritten">Geschriebene Dateneinheiten</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ReadCommands">Lesebefehle des Hosts</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WriteCommands">Schreibbefehle des Hosts</sys:String>
+    <sys:String x:Key="S.Storage.Attr.BusyMinutes">Controller-Belegungszeit</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ErrorEntries">Einträge im Fehlerprotokoll</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WarmMinutes">Zeit bei Warntemperatur</sys:String>
+    <sys:String x:Key="S.Storage.Attr.HotMinutes">Zeit bei kritischer Temperatur</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Sensor">Temperatursensor</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Reallocated">Neu zugewiesene Sektoren</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PowerRaw">Betriebszeit (Rohwert)</sys:String>
+    <sys:String x:Key="S.Storage.Attr.TempRaw">Temperatur (Rohwert)</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PendingSectors">Ausstehende Sektoren</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Uncorrectable">Nicht korrigierbare Sektoren</sys:String>
+    <sys:String x:Key="S.Storage.Attr.CrcErrors">CRC-Schnittstellenfehler</sys:String>
+    <sys:String x:Key="S.Storage.Attr.AtaRaw">Herstellerattribut (Rohwert)</sys:String>
+    <sys:String x:Key="S.Storage.SmartRefresh">SMART aktualisieren</sys:String>
     <sys:String x:Key="S.Storage.SmartRetry">Wiederholen</sys:String>
     <sys:String x:Key="S.Storage.SmartIdentityWarning">Hinweis: Diese SMART-Daten gehören möglicherweise nicht zu diesem Laufwerk.</sys:String>
     <sys:String x:Key="S.Storage.SmartUnavailable">Erweiterte SMART-Abfrage nicht verfügbar</sys:String>
@@ -632,6 +655,21 @@
     <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}. {notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">Aktueller Wert unbekannt (Einstellung noch nicht gelesen)</sys:String>
     <sys:String x:Key="S.Power.Auto.NotSaved">Schalter nicht gespeichert: {reason}</sys:String>
+    <sys:String x:Key="S.Curve.Axis">Lüfterleistung</sys:String>
+    <sys:String x:Key="S.Curve.Target">Sollwert</sys:String>
+    <sys:String x:Key="S.Curve.Undo">Rückgängig</sys:String>
+    <sys:String x:Key="S.Curve.Redo">Wiederholen</sys:String>
+    <sys:String x:Key="S.Curve.Reset">Zurücksetzen</sys:String>
+    <sys:String x:Key="S.Curve.Locked">Zur Bearbeitung die Lüftersteuerung übernehmen.</sys:String>
+    <sys:String x:Key="S.Curve.Draft">Entwurf nicht angewendet · Gestrichelt ist die ursprüngliche Kurve</sys:String>
+    <sys:String x:Key="S.Curve.Drag">Punkte ziehen oder mit Pfeiltasten fein einstellen.</sys:String>
+    <sys:String x:Key="S.Power.Confirming">Leistungsgrenzen werden geschrieben…</sys:String>
+    <sys:String x:Key="S.Power.Range.Burst">Spitze {min}–{max} W · Dauerleistung bis {cap} W</sys:String>
+    <sys:String x:Key="S.Power.Written">Leistungsgrenzen geschrieben</sys:String>
+    <sys:String x:Key="S.Power.Drift">{field} weicht ab. Eingestellt auf {expected} W, aktuell {actual} W.</sys:String>
+    <sys:String x:Key="S.Power.InvalidLimits">Ungültige Leistungsgrenzen. Schreibvorgänge pausiert. Gerät prüfen.</sys:String>
+    <sys:String x:Key="S.Power.Unverified">Leistungsgrenzen geschrieben. Prüfung nicht möglich. Bitte später auf der Leistungsseite prüfen.</sys:String>
+    <sys:String x:Key="S.Power.Notice.Unconfirmed">Leistungsänderung unbestätigt. Rücklesewert prüfen. {reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">Dienst nicht verbunden, Einstellung nicht wirksam</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">Einstellung nicht wirksam, bitte später erneut versuchen</sys:String>
     <sys:String x:Key="S.Power.Hint.NotConnected">Dienst nicht verbunden, Leistungseinstellungen derzeit nicht verfügbar</sys:String>
@@ -726,4 +764,6 @@
     <sys:String x:Key="S.Platform.Limited">Zu viele Anfragen. Später versuchen.</sys:String>
     <sys:String x:Key="S.Platform.Timeout">Zeitüberschreitung. Erneut versuchen.</sys:String>
     <sys:String x:Key="S.Platform.Service">Dienst nicht verfügbar. Verbindung prüfen.</sys:String>
+    <sys:String x:Key="S.Platform.NoticeTitle">Versionshinweise und Nutzungsbedingungen</sys:String>
+    <sys:String x:Key="S.Platform.NoticeError">Nutzungshinweise konnten nicht geöffnet oder gespeichert werden. Installation und Berechtigungen prüfen.</sys:String>
 </ResourceDictionary>

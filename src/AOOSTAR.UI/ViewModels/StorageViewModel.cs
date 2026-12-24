@@ -248,6 +248,7 @@ public sealed class StorageViewModel : SensorPageViewModel
                     .SequenceEqual(next.Select(x => (x.Info?.Index, x.Info?.Model, x.Info?.SerialNumber))))
                 InvalidateDetails();
             _smartCache = next;
+            _nativeMerged.Clear();
             _smartCacheAt = DateTimeOffset.UtcNow;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -269,6 +270,7 @@ public sealed class StorageViewModel : SensorPageViewModel
     // 不节流等于每秒对每块盘做一次设备查询。缓存 10 s：SMART 的变化粒度本来就是小时级。
     private static readonly TimeSpan SmartCacheTtl = TimeSpan.FromSeconds(10);
     private IReadOnlyList<StorageSmartReport> _smartCache = [];
+    private readonly HashSet<string> _nativeMerged = new(StringComparer.Ordinal);
     private DateTimeOffset _smartCacheAt = DateTimeOffset.MinValue;
 
     /// <summary>构造。</summary>
@@ -307,7 +309,8 @@ public sealed class StorageViewModel : SensorPageViewModel
         });
         RetrySmartDetailCommand = new DelegateCommand(
             RetryDetailAsync,
-            canExecute: () => _selectedKey is not null && _detailErrorKey is not null);
+            canExecute: () => _selectedKey is not null && !_detailLoading &&
+                (_detailErrorKey is not null || (_smartDetail != null && _smartSource is StorageSmartProbeSource)));
         ToggleSmartAttrCommand = new DelegateCommand(() =>
         {
             // 纯状态翻转（无 IO，同步完成）：折叠头整行绑定本命令（SDS 2026-11-24-smart-attr-table §4）。
@@ -365,6 +368,22 @@ public sealed class StorageViewModel : SensorPageViewModel
             var model = snapshot.HardwareOf(id) ?? "—";
             var smartReport = SmartFor(model);
             var detail = _detailCache.GetValueOrDefault(key);
+            // A live, unambiguous native page supersedes a saved or stale detail report.
+            if (_smartSource is StorageSmartProbeSource && smartReport is { Info: { } native, Attributes.Length: > 0 }
+                && !_probing && !(_selectedKey == key && _detailLoading)
+                && _nativeMerged.Add(key) && NativeSmartDetail.Match(_smartCache, native.SerialNumber, native.Model).Data is { } fresh)
+            {
+                if (detail?.Attributes != fresh.Attributes)
+                {
+                    _detailCache[key] = detail = fresh;
+                    _persistedSeeded.Remove(key);
+                    if (_selectedKey == key)
+                    {
+                        DetailAttributes = fresh.Attributes;
+                        DetailErrorKey = null;
+                    }
+                }
+            }
             if (detail is null && _smartCacheStore is not null && !_probing && !_ambiguous.Contains(SmartDetailCacheKeys.Normalize(model) ?? ""))
             {
                 // 落盘缓存命中：直接当已有值渲染。用户看到的是上次的读数（健康/寿命/属性表），
@@ -410,7 +429,7 @@ public sealed class StorageViewModel : SensorPageViewModel
             // 描述符层结论（"有 SMART"与"扩展读取不可用"是两个正交状态，不得互相覆盖）。
             var smartText = loading
                 ? "…"
-                : SmartTextFor(smartReport, smart, fromCdi: detail is not null);
+                : SmartTextFor(smartReport, smart, fromDetail: detail is not null);
 
             // 健康灯的严重度：严格按 SMART/厂商结论映射（方案 §06：禁止用温度推算健康）。
             // Unknown/未读到 → Normal（中性灰点，文案自己会说"未读取到"）。
@@ -612,10 +631,10 @@ public sealed class StorageViewModel : SensorPageViewModel
     /// <summary>SMART 行的一句话结论：按探测结局分档（G2 审核 S2 同款思路——把"为什么"说清楚）。</summary>
     /// <param name="report">描述符层探测报告（<c>null</c> = 未探测到）。</param>
     /// <param name="smart">合并后的 SMART 摘要（CDI 优先，见 <see cref="MergeSmart"/>）。</param>
-    /// <param name="fromCdi">本次结论是否来自 CDI（<c>smart.detail</c> 成功）。</param>
-    private string SmartTextFor(StorageSmartReport? report, StorageSmartInfo? smart, bool fromCdi)
+    /// <param name="fromDetail">本次结论是否来自 CDI（<c>smart.detail</c> 成功）。</param>
+    private string SmartTextFor(StorageSmartReport? report, StorageSmartInfo? smart, bool fromDetail)
     {
-        if (fromCdi)
+        if (fromDetail)
         {
             // CDI 成功就不再走"需要管理员权限"：那是描述符层 IOCTL 的失败原因，
             // 与服务端进程读到的数据不是一回事（SDS §4：CDI 成功时 SmartText 不再走 NeedAdmin）。

@@ -9,7 +9,7 @@ using AOOSTAR.Domain;
 using AOOSTAR.UI.Services;
 using AOOSTAR.UI.Services.Diagnostics;
 using AOOSTAR.UI.Services.Localization;
-using AOOSTAR.UI.Views;
+
 
 namespace AOOSTAR.UI.ViewModels;
 
@@ -2210,6 +2210,8 @@ public sealed class SettingsViewModel : ObservableObject
     /// </para>
     /// </remarks>
     internal const bool LayoutEditorEnabled = false;
+    internal GFlipLayout? NativeLayout => CanMapTouch && !_isRemoteSession && !IsBusy && !IsTopologyCommitPending
+        ? GFlipLayout.Read(_state) : null;
 
     /// <summary>设置页「详细调整…」按钮的可见性（与 <see cref="LayoutEditorEnabled"/> 同源，不另设状态）。</summary>
     public bool IsLayoutEditorVisible => LayoutEditorEnabled;
@@ -2231,43 +2233,12 @@ public sealed class SettingsViewModel : ObservableObject
         && _builtIn is not null;
 
     /// <summary>位置编辑窗口（非模态单例：重复打开只激活已有实例）。</summary>
-    private DisplayLayoutWindow? _layoutWindow;
-
-    /// <summary>
-    /// 打开位置编辑窗口；无 WPF 宿主（纯逻辑用例）时是空操作。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么窗口实例挂在视图模型上</b>：单例判据就是"这一份引用还活着"，挂在壳层要再加一条
-    /// 接线；Owner 取 <c>Application.Current.MainWindow</c>，窗口随主窗口一起关闭（WPF 默认行为）。
-    /// </remarks>
-    private void OpenLayoutEditor()
+    private void OpenLayoutEditor() => LayoutRequested?.Invoke();
+    internal Action? LayoutRequested { get; set; }
+    internal async Task<DisplayOperationResult> ApplyLayoutFromEditorAsync(LayoutOffset offset, int? revision = null)
     {
-        if (System.Windows.Application.Current?.MainWindow is not { } owner)
-        {
-            // 没有 WPF 宿主：与 L() 的口径一致，纯逻辑用例不装载界面，命令执行为空操作。
-            return;
-        }
-
-        if (_layoutWindow is { } existing)
-        {
-            existing.Activate();
-            return;
-        }
-
-        _layoutWindow = new DisplayLayoutWindow(this, _service, _preferences) { Owner = owner };
-        _layoutWindow.Closed += (_, _) => _layoutWindow = null;
-        _layoutWindow.Show();
-    }
-
-    /// <summary>
-    /// 位置编辑窗口的「应用」入口：走 <c>apply-layout</c> 的 pending + watchdog 链，
-    /// 成功后由本视图模型发 <see cref="TopologyChanged"/>（保持单一发布点，B1.5-d P2-8）。
-    /// </summary>
-    /// <param name="offset">相对主屏锚的偏移（窗口拖动产出）。</param>
-    /// <returns>服务返回，窗口据此更新自己的状态行。</returns>
-    internal async Task<DisplayOperationResult> ApplyLayoutFromEditorAsync(LayoutOffset offset)
-    {
-        var result = await _service.ApplyExtendedLayoutAsync(offset).ConfigureAwait(true);
+        var result = await (revision is int id ? _service.PreviewLayoutAsync(offset, id)
+            : _service.ApplyExtendedLayoutAsync(offset)).ConfigureAwait(true);
         _lastDisplay = result;
         _report(result.Code, result.Message);
         Refresh();

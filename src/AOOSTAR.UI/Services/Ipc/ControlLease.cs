@@ -44,6 +44,10 @@ public sealed class ControlLease : IAsyncDisposable
     private readonly SemaphoreSlim _changes = new(1, 1);
     private readonly object _state = new();
     private int _generation;
+    internal int ConnectionGeneration => Volatile.Read(ref _generation);
+
+    // Invalidate only the rejected grant. A later acquisition must survive a late reply.
+    internal void RejectGrant(LeaseDto grant) => Lose("S.Error.LeaseNotHeld", grant);
     private void OnDisconnect(object? sender, AgentDisconnectedEventArgs e)
     {
         Interlocked.Increment(ref _generation);
@@ -241,11 +245,15 @@ public sealed class ControlLease : IAsyncDisposable
         _channel.Disconnected -= OnDisconnect;
     }
 
-    private void Lose(string reason)
+    private void Lose(string reason, LeaseDto? rejected = null)
     {
         lock (_state)
         {
-            if (Interlocked.Exchange(ref _current, null) is null) return;
+            if (rejected == null)
+            {
+                if (Interlocked.Exchange(ref _current, null) is null) return;
+            }
+            else if (!ReferenceEquals(Interlocked.CompareExchange(ref _current, null, rejected), rejected)) return;
             _ = StopRenewalAsync();
         }
         Lost?.Invoke(this, new LeaseLostEventArgs(reason));

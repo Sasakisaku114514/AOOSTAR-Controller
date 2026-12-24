@@ -125,6 +125,16 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
 
     /// <summary>最近一次失败的结构化错误码；不随界面语言变化。</summary>
     public string? LastFailureCode => Volatile.Read(ref _lastFailureCode);
+    // Keep the last operation and error code across a successful reconnect. No payloads.
+    internal string? LastFaultOperation { get; private set; }
+    internal string? LastFaultCode { get; private set; }
+
+    private void NoteFault(string operation, string code)
+    {
+        LastFaultOperation = operation;
+        LastFaultCode = code;
+        Diagnostics.UiLog.Write("ipc.failure", operation + " " + code);
+    }
 
     /// <inheritdoc />
     public event EventHandler<AgentDisconnectedEventArgs>? Disconnected;
@@ -191,10 +201,13 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
     /// （<see cref="ProtocolOps.SmartDetailServerTimeout"/>），用统一 5 s 单帧超时会让客户端
     /// 先判超时——用户看到"读取失败"，而服务端其实还在解析（SDS §3.1 要求两侧共享常量）。
     /// </remarks>
-    private static TimeSpan TimeoutFor(string op) =>
+    internal static TimeSpan TimeoutFor(string op) =>
         op switch
         {
             ProtocolOps.PowerApply or ProtocolOps.PowerPreset => PowerWriteTimeout,
+            // A hardware read/probe may wait on the provider. Leave time for the actual read
+            // after its five-second contention window without extending the write lease.
+            ProtocolOps.PowerRead or ProtocolOps.PowerProbe => TimeSpan.FromSeconds(12),
             ProtocolOps.FanTakeover or ProtocolOps.FanDefault or ProtocolOps.FanCurve or ProtocolOps.FanPreset or ProtocolOps.FanSet => TimeSpan.FromSeconds(10),
             ProtocolOps.SmartDetail => ProtocolOps.SmartDetailClientTimeout,
             _ => ReadTimeout,
@@ -217,8 +230,8 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
         try
         {
             ct.ThrowIfCancellationRequested();
-            stream = Volatile.Read(ref _stream);
-            if (stream is null)
+            // The command queued under an earlier handshake must never use a replacement pipe.
+            if (!ReferenceEquals(stream, Volatile.Read(ref _stream)))
             {
                 return UiReadResult<ProtocolResponse>.Unavailable(
                 LastFailure is { } lost ? UiFailure.Raw(lost) : UiFailure.Key("S.Ipc.Disconnected"));
@@ -240,6 +253,7 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
             var written = await AgentFrames.WriteAsync(stream, payload, wire.Token).ConfigureAwait(false);
             if (!written.Ok)
             {
+                NoteFault(op, written.Reason.Value);
                 await FailAsync(written.Reason).ConfigureAwait(false);
                 return UiReadResult<ProtocolResponse>.Unavailable(written.Reason);
             }
@@ -247,6 +261,7 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
             var frame = await AgentFrames.ReadAsync(stream, TimeoutFor(op), wire.Token).ConfigureAwait(false);
             if (!frame.Ok)
             {
+                NoteFault(op, frame.Reason.Value);
                 await FailAsync(frame.Reason).ConfigureAwait(false);
                 return UiReadResult<ProtocolResponse>.Unavailable(frame.Reason);
             }
@@ -283,6 +298,7 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             var failure = UiFailure.Key("S.Ipc.CommFailed", ("detail", UiText.Sanitize(ex.Message)));
+            NoteFault(op, ex.GetType().Name);
             await FailAsync(failure).ConfigureAwait(false);
             return UiReadResult<ProtocolResponse>.Unavailable(failure);
         }
@@ -451,6 +467,7 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
             Volatile.Write(ref _stream, stream);
             Volatile.Write(ref _lastFailure, null);
             Volatile.Write(ref _lastFailureCode, null);
+            Diagnostics.UiLog.Write("ipc.connect", "ready");
             accepted = true;
             return true;
         }
@@ -586,6 +603,7 @@ public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
 
     private void SetFailure(string reason, string? code = null)
     {
+        if (code is not null) Diagnostics.UiLog.Write("ipc.status", code);
         Volatile.Write(ref _lastFailureCode, code);
         Volatile.Write(ref _lastFailure, reason);
     }

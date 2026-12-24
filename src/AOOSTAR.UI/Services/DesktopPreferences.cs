@@ -28,7 +28,6 @@ internal static class DesktopPreferences
     private static void NotifyPalette(bool light)
     {
         IsLight = light;
-        Views.Controls.SeverityBrushConverter.UpdateColors();
         PaletteChanged?.Invoke();
     }
     public static void Initialize()

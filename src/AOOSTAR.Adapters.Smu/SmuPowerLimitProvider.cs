@@ -97,6 +97,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
 
 
     private readonly ISmuMailbox _mailbox;
+    private readonly object _mailboxSync = new();
     private readonly ISmuWriteGate _writeGate;
     private readonly TimeProvider _time;
     private readonly Action<string>? _audit;
@@ -108,8 +109,12 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     private readonly SemaphoreSlim _singleFlight = new(1, 1);
     private readonly double _hardMinW;
     private readonly double _hardMaxW;
+    private readonly bool _nex395;
+    private readonly double? _sustainedMaxW;
 
     private int _sealed;
+    private volatile PowerVerification? _verification;
+    private CancellationTokenSource? _watch;
 
     /// <summary>只读形态（stub / No-Go 表达）：无通道、门禁恒拒。</summary>
     /// <param name="timeProvider">时钟。</param>
@@ -154,6 +159,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         // 2026-12-03：硬夹按本机白名单（7735U 为 10–35），未注入回落全局常量。
         _hardMinW = defaults?.HardMinW ?? HardMinW;
         _hardMaxW = defaults?.HardMaxW ?? HardMaxW;
+        _nex395 = defaults?.IsNex395 == true;
+        _sustainedMaxW = defaults?.SustainedMaxW;
 
         _silence = silence ?? MinimumSilence;
         if (_silence < MinimumSilence)
@@ -242,7 +249,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         }
 
         // 2026-12-03：探针回报本机硬夹（7735U 为 10–35），UI 滑块据此取值。
-        return Task.FromResult(new PowerLimitInfo(true, _hardMinW, _hardMaxW, ChannelKind));
+        return Task.FromResult(new PowerLimitInfo(true, _hardMinW, _hardMaxW, ChannelKind) { SustainedMaxW = _sustainedMaxW });
     }
 
     /// <inheritdoc />
@@ -254,14 +261,14 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         var triple = ReadTriple(out _);
         if (triple is null)
         {
-            return Task.FromResult(new PowerLimitSnapshot(null, null, null, at));
+            return Task.FromResult(new PowerLimitSnapshot(null, null, null, at) { Verification = _verification });
         }
 
         return Task.FromResult(new PowerLimitSnapshot(
             triple.Value.StapmW,
             triple.Value.FastW,
             triple.Value.SlowW,
-            at));
+            at) { Verification = _verification });
     }
 
     /// <inheritdoc />
@@ -364,10 +371,12 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 return Failure(ErrorCode.NotSupported, at);
             }
 
+            StopWatch();
             var written = new List<WriteStep>(plan.Count);
             foreach (var step in plan)
             {
-                var outcome = await WriteAndConfirmAsync(step, gate.Detail, ct).ConfigureAwait(false);
+                var outcome = await WriteAndConfirmAsync(step, gate.Detail, ct,
+                    acceptEcho: verify == PowerVerifyProfile.Interactive).ConfigureAwait(false);
 
                 if (outcome.Kind == StepKind.Ok)
                 {
@@ -415,6 +424,26 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 }
 
                 return Failure(outcome.Code, at);
+            }
+
+            if (verify == PowerVerifyProfile.Interactive)
+            {
+                // Every component has passed its immediate hardware check. Never acknowledge
+                // a rejected command or leave a pending transaction behind the acknowledgement.
+                var targetTriple = new PowerLimitTriple(requested.StapmW ?? pre.Value.StapmW,
+                    requested.FastW ?? pre.Value.FastW, requested.SlowW ?? pre.Value.SlowW);
+                if (!_sealStore.MarkCommitted(targetTriple, _time.GetUtcNow()))
+                {
+                    Seal("mark-committed-failed");
+                    return Failure(ErrorCode.NotSupported, at);
+                }
+
+                var id = Guid.NewGuid();
+                _verification = new PowerVerification(id, PowerVerification.Pending);
+                _watch = new CancellationTokenSource();
+                _ = ObserveAsync(id, written, _watch.Token);
+                return new PowerApplyResult(ErrorCode.Ok, null, null, null, null, _time.GetUtcNow())
+                    { VerificationId = id };
             }
 
             var readbacks = await DelayedReadbacksAsync(pre.Value, written, gate.Detail, delays, ct).ConfigureAwait(false);
@@ -470,6 +499,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         await _singleFlight.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            StopWatch();
             var snapshot = _sealStore.Read();
             switch (snapshot.State)
             {
@@ -730,9 +760,10 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     /// 读回 ≠ 目标且两条都明确拒绝 → 回滚、不封印。
     /// </para>
     /// </remarks>
-    private async Task<StepOutcome> WriteAndConfirmAsync(WriteStep step, string cpuDetail, CancellationToken ct)
+    private async Task<StepOutcome> WriteAndConfirmAsync(WriteStep step, string cpuDetail, CancellationToken ct, bool acceptEcho = false)
     {
-        var mp1 = _mailbox.Send(step.Mp1Command, step.Milliwatts);
+        PawnIoExecution mp1;
+        lock (_mailboxSync) mp1 = _mailbox.Send(step.Mp1Command, step.Milliwatts);
         AuditNonOkChannel("mp1", mp1.Status);
 
         if (IsAmbiguous(mp1.Status))
@@ -743,7 +774,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 .ConfigureAwait(false);
         }
 
-        var rsmu = _mailbox.Send(step.RsmuCommand, step.Milliwatts);
+        PawnIoExecution rsmu;
+        lock (_mailboxSync) rsmu = _mailbox.Send(step.RsmuCommand, step.Milliwatts);
         AuditNonOkChannel("rsmu", rsmu.Status);
 
         if (IsAmbiguous(rsmu.Status))
@@ -757,6 +789,17 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         // 静默期：模块内部已经把 RSP 握手做完了；我方再等 ≥100 ms（一个分量一次，不是每通道一次），
         // 避免"刚写完就读到缓存值"把一次未落地的写判成成功（SDS §18.5 / v1.2 §2.2）。
         await _delay(_silence, ct).ConfigureAwait(false);
+
+        // A matching RSMU reply confirms the submitted limit without a synchronous PM read.
+        // MP1 "Ok" alone is inconclusive on both Strix Point and Halo. Older firmware
+        // without a target echo must still prove acceptance before we report success.
+        if (acceptEcho && rsmu.Status == SmuChannelStatus.Ok && Rsp0Of(rsmu) == step.Milliwatts)
+        {
+            Audit(FormatWriteAudit(step, mp1.Status, rsmu.Status, Rsp0Of(mp1), Rsp0Of(rsmu), "Acknowledged", cpuDetail));
+            return new StepOutcome(StepKind.Ok, ErrorCode.Ok);
+        }
+        if (acceptEcho && mp1.Status != SmuChannelStatus.Ok && rsmu.Status != SmuChannelStatus.Ok)
+            return new StepOutcome(StepKind.Rejected, MapRejectionError(mp1.Status, rsmu.Status));
 
         var post = ReadTriple(out var detail);
         if (post is null)
@@ -893,7 +936,81 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         return new StepOutcome(StepKind.Unconfirmed, ErrorCode.DeviceBusy);
     }
 
-    /// <summary>三次延迟读回（1/10/60 s）；任一次不符即封印，不变量违例则回滚一次。</summary>
+    // Only called while holding _singleFlight. No lock, vendor lease or IPC request
+    // is held during the 1/10/60 second intervals. A newer write supersedes this observer.
+    private void StopWatch()
+    {
+        _verification = null;
+        _watch?.Cancel();
+        _watch?.Dispose();
+        _watch = null;
+    }
+
+    private async Task ObserveAsync(Guid id, List<WriteStep> written, CancellationToken ct)
+    {
+        try
+        {
+            for (int i = 0; i < _readbackDelays.Length; i++)
+            {
+                await _delay(_readbackDelays[i], ct).ConfigureAwait(false);
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    if (attempt != 0) await _delay(TimeSpan.FromMilliseconds(350), ct).ConfigureAwait(false);
+                    await _singleFlight.WaitAsync(ct).ConfigureAwait(false);
+                    try
+                    {
+                        if (_verification?.Id != id) return;
+                        var observation = CheckReadback(id, written);
+                        if (observation.Status == PowerVerification.Matched)
+                        {
+                            if (i == _readbackDelays.Length - 1) _verification = observation;
+                            break;
+                        }
+                        if (attempt == 0 && !IsSealed) continue;
+                        _verification = observation;
+                        Audit($"power-verification:{observation.Status};field={observation.Component};expected={observation.ExpectedW};observed={observation.ActualW}");
+                        return;
+                    }
+                    finally { _singleFlight.Release(); }
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await _singleFlight.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                if (_verification?.Id == id)
+                {
+                    _verification = new PowerVerification(id, PowerVerification.Unavailable);
+                    Audit("power-verification:unavailable:" + ex.GetType().Name);
+                }
+            }
+            finally { _singleFlight.Release(); }
+        }
+    }
+
+    private PowerVerification CheckReadback(Guid id, List<WriteStep> written)
+    {
+        var read = ReadTriple(out _);
+        if (read is null) return new PowerVerification(id, PowerVerification.Unavailable);
+        if (!InvariantHolds(read.Value))
+        {
+            // Never initiate a hardware write from a background observer without a lease.
+            Seal("power-invariant-violated");
+            return new PowerVerification(id, PowerVerification.Mismatch);
+        }
+        foreach (var step in written)
+        {
+            var actual = ComponentValue(read.Value, step.Component);
+            if (actual is not { } value || Math.Abs(value - step.TargetW) > ReadbackToleranceW)
+                return new PowerVerification(id, PowerVerification.Mismatch, step.Component.ToString(), step.TargetW, actual);
+        }
+        return new PowerVerification(id, PowerVerification.Matched);
+    }
+
+    /// <summary>Diagnostic and startup verification runs inside the hardware transaction.</summary>
     private async Task<DelayedReadbackOutcome> DelayedReadbacksAsync(
         PowerLimitTriple pre,
         List<WriteStep> written,
@@ -1026,14 +1143,15 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
 
     private PowerLimitTriple? ReadTriple(out string detail)
     {
-        var result = _mailbox.ReadPowerTable();
+        PmTableReadResult result;
+        lock (_mailboxSync) result = _mailbox.ReadPowerTable();
         if (!result.Ok)
         {
             detail = result.Detail;
             return null;
         }
 
-        if (!KnownTableVersions.Contains(result.Version))
+        if (_nex395 ? result.Version != 0x64020C : !KnownTableVersions.Contains(result.Version))
         {
             // 版本不在白名单 → 不猜布局（SDS §18.3）。
             detail = "version:0x" + result.Version.ToString("X", CultureInfo.InvariantCulture);
@@ -1059,7 +1177,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
             return false;
         }
 
-        if (!InClamp(target.StapmW) || !InClamp(target.PptFastW) || !InClamp(target.PptSlowW))
+        if (!InClamp(target.StapmW) || !InClamp(target.PptFastW) || !InClamp(target.PptSlowW)
+            || target.StapmW > _sustainedMaxW || target.PptSlowW > _sustainedMaxW)
         {
             return false;
         }
@@ -1084,7 +1203,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     /// 生成方向化写入计划；<b>目标三元组必须满足 STAPM ≤ Slow ≤ Fast</b>，
     /// 且不能同时升/降（混合方向没有安全顺序，直接拒写）。
     /// </summary>
-    private static bool TryBuildPlan(
+    private bool TryBuildPlan(
         PowerLimitTriple current,
         RequestedTriple requested,
         out List<WriteStep> plan,
@@ -1127,7 +1246,12 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
             }
         }
 
-        if (up && down)
+        if (_sustainedMaxW is { } cap && (stapm > cap + 0.001 || slow > cap + 0.001))
+        {
+            detail = "sustained-limit";
+            return false;
+        }
+        if (up && down && !_nex395)
         {
             detail = "mixed-direction";
             return false;
@@ -1138,6 +1262,13 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
             ? new[] { Component.Stapm, Component.Slow, Component.Fast }
             : new[] { Component.Fast, Component.Slow, Component.Stapm };
 
+        if (up && down)
+        {
+            // Maintain STAPM <= slow <= fast at every intermediate point.
+            order = new[] { Component.Stapm, Component.Slow, Component.Fast }
+                .Where(c => requested.ValueOf(c) < ComponentValue(current, c))
+                .Concat(order.Where(c => requested.ValueOf(c) >= ComponentValue(current, c))).ToArray();
+        }
         foreach (var component in order)
         {
             var target = requested.ValueOf(component);

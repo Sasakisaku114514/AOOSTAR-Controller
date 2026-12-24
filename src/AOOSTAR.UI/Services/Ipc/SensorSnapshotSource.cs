@@ -61,7 +61,7 @@ public sealed record SensorSnapshot(
                 continue;
             }
 
-            if (reading.State != CapabilityState.Supported)
+            if (reading.State != CapabilityState.Supported || reading.Code != ErrorCode.Ok)
             {
                 return null;
             }
@@ -210,14 +210,16 @@ public interface IGpuRescanSource
 }
 
 /// <summary>真实实现：<c>sense.read</c> → <see cref="ReadingsDto"/> → <see cref="SensorSnapshot"/>。</summary>
-public sealed class AgentSensorSnapshotSource(IAgentChannel channel) : ISensorSnapshotSource, IGpuRescanSource
+public sealed class AgentSensorSnapshotSource(IAgentChannel channel, IAgentChannel? telemetry = null) : ISensorSnapshotSource, IGpuRescanSource
 {
     private readonly IAgentChannel _channel = channel ?? throw new ArgumentNullException(nameof(channel));
 
     /// <inheritdoc />
     public async Task<UiReadResult<SensorSnapshot>> ReadAsync(CancellationToken ct)
     {
-        var response = await _channel.SendAsync(ProtocolOps.SenseRead, args: null, ct).ConfigureAwait(false);
+        // Never move the lease, GPU rescan, SMART or any writes onto the sampler.
+        var source = telemetry is { IsConnected: true } ? telemetry : _channel;
+        var response = await source.SendAsync(ProtocolOps.SenseRead, args: null, ct).ConfigureAwait(false);
         if (!response.IsOk)
         {
             return UiReadResult<SensorSnapshot>.Unavailable(response.Failure);
@@ -252,6 +254,12 @@ public sealed class AgentSensorSnapshotSource(IAgentChannel channel) : ISensorSn
         // GPU 适配器：旧服务端没有该字段时保持空集合（页面显示"读取中…"，不编造型号）。
         var adapters = TryReadAdapters(data);
 
+        if (dto.Readings is { } readings)
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            if (readings.Any(r => r is null || string.IsNullOrWhiteSpace(r.Id) || !ids.Add(r.Id)))
+                return UiReadResult<SensorSnapshot>.Unavailable(UiFailure.Key("S.Ipc.ParseFailed"));
+        }
         return UiReadResult<SensorSnapshot>.Ok(new SensorSnapshot(dto.Readings ?? [], adapters));
     }
 

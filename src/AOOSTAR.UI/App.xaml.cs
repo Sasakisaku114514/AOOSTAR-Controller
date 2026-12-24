@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 #if DEBUG
 using XamlMcp.Wpf;
 #endif
@@ -72,63 +72,20 @@ public partial class App : System.Windows.Application
 
     public const string WindowedArgument = "--windowed";
 
-#if !AOOSTAR_SHIPPING
-    /// <summary>
-    /// 验收/排障开关：<c>selftest=&lt;json 路径&gt;</c>（见 <see cref="SelfTest"/>）。
-    /// </summary>
-    /// <remarks>
-    /// <b>刻意不用 <c>--selftest</c></b>：<c>UiHarness</c> 的选项解析把"值以 <c>--</c> 开头"
-    /// 一律当作下一个选项（<c>Program.cs:288</c>），传 <c>--selftest xxx</code> 会得到空参数、
-    /// UI 变成普通全屏启动且永不退出——这在 370 上实际发生过。无 <c>--</c> 前缀的值绕开该解析器。
-    /// </remarks>
-    public const string SelfTestPrefix = "selftest=";
-
-    /// <summary>
-    /// 联调开关：<c>ipcprobe=&lt;json 路径&gt;</c>（见 <see cref="IpcProbe"/>）。
-    /// </summary>
-    /// <remarks>
-    /// 与 <see cref="SelfTestPrefix"/> 同理不用 <c>--</c> 前缀（<c>UiHarness</c> 的选项解析规则）。
-    /// </remarks>
-    public const string IpcProbePrefix = "ipcprobe=";
-#endif
 
     /// <summary>
     /// 安装器自检开关：<c>handshake=&lt;json 路径&gt;</c>（见 <see cref="HandshakeProbe"/>）。
     /// </summary>
     /// <remarks>
-    /// 与 <see cref="SelfTestPrefix"/> 同理不用 <c>--</c> 前缀（<c>UiHarness</c> 的选项解析规则）。
     /// 它是安装期唯一的协议级判据：只连一次、读一次，绝不写硬件。
     /// </remarks>
     public const string HandshakePrefix = "handshake=";
 
-#if !AOOSTAR_SHIPPING
-    /// <summary>
-    /// 排版自查开关：<c>uicap=&lt;目录&gt;</c> —— 逐页离屏渲染成 PNG 后退出。
-    /// </summary>
-    /// <remarks>
-    /// 与 selftest / ipcprobe 同一套"值不带 -- 前缀"的约定。它只读渲染结果、不改任何状态，
-    /// 也不连服务（服务未就绪时正好能拍到"无数据"态，这本身就是需要核查的一页）。
-    /// </remarks>
-    public const string UiCapturePrefix = "uicap=";
-
-    /// <summary>
-    /// 排版自查的渲染尺寸：<c>uicapsize=1920x1080</c>（<b>物理像素</b>）。不指定则用整屏。
-    /// </summary>
-    /// <remarks>
-    /// <b>单位是物理像素，不是 DIP</b>（SDS §2.8 行 4）：出图的价值在于"同一元素在
-    /// 100/125/150/200% 四档的像素宽度一致"，所以口径必须钉在物理像素上。
-    /// 写进 <c>Window.Width</c> 时由 <see cref="MainWindow.CaptureAllPagesAsync"/>
-    /// 除以 dpi（<c>Width = W / dpiScale</c>）。
-    /// </remarks>
-    public const string UiCaptureSizePrefix = "uicapsize=";
-
-    /// <summary>排版自查的语言覆盖：<c>uicaplang=ja</c> 等（只与 uicap 同用，见 3.2 验收链）。</summary>
-    public const string UiCaptureLanguagePrefix = "uicaplang=";
-#endif
 
     private Mutex? _singleInstance;
     private MainWindow? _window;
     private AgentIpcClient? _ipc;
+    private AgentIpcClient? _telemetry;
     private bool _errorHooksInstalled;
 
     internal static AgentIpcClient? DiagnosticChannel => (global::System.Windows.Application.Current as App)?._ipc;
@@ -182,13 +139,7 @@ public partial class App : System.Windows.Application
         // {ui:LocalizedText}，晚一步用户会先看到一帧中文再跳成英文。
         // 优先级链：ui-prefs.language → 安装器 InstallLanguage → 系统 UI 语言（仅当认识）→ zh-Hans，
         // 判定与支持清单都在 LocalizationLanguage 里（纯逻辑，有用例逐分支钉住）。
-        string? captureLanguage = null;
-#if !AOOSTAR_SHIPPING
-        var uiCaptureDirectory = ReadPrefixedValue(e.Args, UiCapturePrefix);
-        if (uiCaptureDirectory is not null)
-            captureLanguage = LocalizationLanguage.FromRaw(ReadPrefixedValue(e.Args, UiCaptureLanguagePrefix));
-#endif
-        LocalizerHost.Initialize(captureLanguage ?? LocalizationLanguage.Resolve(
+        LocalizerHost.Initialize(LocalizationLanguage.Resolve(
             new JsonFileUiPreferencesStore().ReadLanguage(),
             ReadInstallerLanguage(),
             CultureInfo.CurrentUICulture));
@@ -196,11 +147,6 @@ public partial class App : System.Windows.Application
         DesktopPreferences.Initialize();
         var windowed = HasArgument(e.Args, WindowedArgument);
 
-#if !AOOSTAR_SHIPPING
-        var selfTestPath = ReadPrefixedValue(e.Args, SelfTestPrefix);
-        var ipcProbePath = ReadPrefixedValue(e.Args, IpcProbePrefix);
-        var uiCaptureSize = ReadPrefixedValue(e.Args, UiCaptureSizePrefix);
-#endif
         var handshakePath = ReadPrefixedValue(e.Args, HandshakePrefix);
         // 【安装器自检】handshake=<json 路径>：只读握手探针，跑完写 JSON 后退出（M12-A）。
         // 为什么插在**单实例检查之前**：探针只读 IPC，不建窗口、不碰显示配置，可以和用户正在跑的
@@ -236,6 +182,13 @@ public partial class App : System.Windows.Application
 
         // 单实例"按会话"：Local\ 本身已按会话隔离，名字里再带会话号是为了让
         // 多会话机器上的诊断（process explorer 里看内核对象）一眼能分清是谁的。
+        // No UI, tray, elevation or display operation before the user's decision.
+        if (!UsageNotice.EnsureAccepted())
+        {
+            Shutdown(0);
+            return;
+        }
+
         var mutexName = @"Local\AOOSTARController.UI.Single." + CurrentSessionId();
 
         // 只作探针、不持锁：Mutex 的所有权是线程亲和的，跨线程释放会抛；
@@ -247,9 +200,6 @@ public partial class App : System.Windows.Application
                 HasArgument(e.Args, "--panel-owner-only"));
             return;
         }
-#if !AOOSTAR_SHIPPING
-        if (selfTestPath is null && ipcProbePath is null && uiCaptureDirectory is null)
-#endif
         {
             if (InstancePresent(mutexName))
             {
@@ -286,35 +236,6 @@ public partial class App : System.Windows.Application
             return;
         }
 
-#if !AOOSTAR_SHIPPING
-        // 【联调诊断】ipcprobe=<json 路径>：只跑 IPC 全链路探测后退出。与 selftest 一样放在
-        // 单实例检查之后——显示配置只允许一个 UI 存在时才能动；但放在看门狗/显示平台装配
-        // 之前——探测只需要 IPC，那些装配对它全是副作用（改拓扑、拉看门狗都可能干扰探测结果）。
-        // 探测全程不建任何窗口（用户 2026-10-31 指示产品界面不暴露实现细节，这里连诊断窗口也不弹）。
-        if (ipcProbePath is not null)
-        {
-            _ipc = new AgentIpcClient();
-            _ = Task.Run(async () =>
-            {
-                bool ok;
-                try
-                {
-                    ok = await IpcProbe.RunAsync(_ipc, ipcProbePath).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    // RunAsync 内部已按步骤兜底，这里是防"骨架异常导致永不退出"的最后防线：
-                    // 卡死一个无窗口进程比拿到一份缺项的 JSON 更难排查。
-                    Debug.WriteLine("ipcprobe 失败：" + ex.GetType().Name + ": " + ex.Message);
-                    ok = false;
-                }
-
-                // 退出必须回到 UI 线程（Application 的成员不是线程安全的）。
-                Dispatcher.Invoke(() => Shutdown(ok ? 0 : 1));
-            });
-            return;
-        }
-#endif
 
         ShutdownMode = ShutdownMode.OnMainWindowClose;
 
@@ -332,30 +253,17 @@ public partial class App : System.Windows.Application
             TimeProvider.System,
             SessionEnvironment.IsRemoteSession);
 
-        // 调试类元素（缩放诊断串/证据块/启动检查文案）只在 selftest 验收模式可见；
-        // 普通启动的产品界面不暴露实现细节（用户 2026-10-31 指示），selftest 开关本身保留。
-        //
-        // 服务端 IPC（本批交付）：监控四页与风扇控制接真实数据。
-        // 连接与重连由 AgentIpcClient 自己在后台跑（200/400/800/1600/3200 ms 退避，之后每 5 s），
-        // 因此这里不等握手——服务晚于 UI 启动时，界面先显示"读不到"，连上后下一拍自动恢复。
         _ipc = new AgentIpcClient();
         _ipc.Disconnected += (_, e) => UiLog.Write("ipc", "连接断开：" + e.Reason);
         _ipc.Start();
 
-        // 总览改单页分段后不再有"视图偏好"要记：界面不再写 ui-settings.json
-        // （旧文件留着不影响任何行为，也不再去读它）。
-        //
-        // uicap 传 uiCapture:true → 窗口<b>不挂全屏壳</b>（SDS §2.8 行 4）。原因写在
-        // MainWindow.OnLoadedAsync：壳的 2 s 自检会 Place() 把窗口摆回整屏物理矩形，
-        // 200% 档就是 2560 px，拍到一半尺寸就变，跨页对比失效。
-#if AOOSTAR_SHIPPING
-        _window = new MainWindow(service, windowed, ui: UiDataSources.FromChannel(_ipc));
+        // The provider may spend 60 seconds confirming a power transaction.
+        // Never queue the sensor stream behind that write. Both pipes authenticate independently.
+        _telemetry = new AgentIpcClient();
+        _telemetry.Disconnected += (_, e) => UiLog.Write("telemetry.disconnect", e.Reason);
+        _telemetry.Start();
+        _window = new MainWindow(service, windowed, ui: UiDataSources.FromChannel(_ipc, _telemetry));
         _window.EnableDesktop = true;
-#else
-        _window = new MainWindow(service, windowed, isSelfTest: selfTestPath is not null,
-            ui: UiDataSources.FromChannel(_ipc), uiCapture: uiCaptureDirectory is not null);
-        _window.EnableDesktop = selfTestPath is null && uiCaptureDirectory is null;
-#endif
         if (_window.EnableDesktop)
         {
             // Initialize the message pump without displaying a second desktop.
@@ -367,47 +275,6 @@ public partial class App : System.Windows.Application
         MainWindow = _window;
         _window.Show();
 
-#if !AOOSTAR_SHIPPING
-        if (uiCaptureDirectory is not null)
-        {
-            // 抓完就退：这是一个"自检开关"，不是常驻模式。失败也要退出（否则无人值守会挂住进程）。
-            _ = Dispatcher.InvokeAsync(async () =>
-            {
-                try
-                {
-                    var (captureWidth, captureHeight) = ParseSize(uiCaptureSize);
-                    var count = await _window
-                        .CaptureAllPagesAsync(uiCaptureDirectory, captureWidth, captureHeight)
-                        .ConfigureAwait(true);
-                    // 把实际尺寸一起报出来：尺寸与预期不符时，"排版没问题"的结论就是假的。
-                    // 口径：DIP（ActualWidth）× dpi = 物理像素，也就是 PNG 的像素尺寸；
-                    // 两个数都打，才能一眼看出"uicapsize 的物理口径有没有落地"。
-                    var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(_window);
-                    Console.WriteLine(
-                        "uicap: " + count + " pages -> " + uiCaptureDirectory
-                        + " window=" + (_window.ActualWidth * dpi.DpiScaleX).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)
-                        + "x" + (_window.ActualHeight * dpi.DpiScaleY).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)
-                        + "px dips=" + _window.ActualWidth.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)
-                        + "x" + _window.ActualHeight.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)
-                        + " dpi=" + dpi.DpiScaleX.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    Console.WriteLine("uicap 失败：" + ex.GetType().Name + ": " + ex.Message);
-                }
-                finally
-                {
-                    Shutdown(0);
-                }
-            });
-        }
-
-        if (selfTestPath is not null)
-        {
-            // 不 await：让消息泵先跑起来（自检里要先等布局/DPI 落定，再量窗口）。
-            _ = SelfTest.RunAsync(_window, selfTestPath);
-        }
-#endif
     }
 
     /// <inheritdoc />
@@ -415,6 +282,12 @@ public partial class App : System.Windows.Application
     {
         // 关闭客户端会断开管道（服务端随即释放该连接上的租约），并停掉重连循环。
         // 关窗流程里有 2 s 的显式交还（MainWindow），这里只做兜底。
+        if (_telemetry is { } samples)
+        {
+            try { samples.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+            catch (Exception ex) { UiLog.Write("telemetry.exit", ex.GetType().Name); }
+            _telemetry = null;
+        }
         if (_ipc is not null)
         {
             try
@@ -587,28 +460,6 @@ public partial class App : System.Windows.Application
         return null;
     }
 
-#if !AOOSTAR_SHIPPING
-    /// <summary>解析 <c>1920x1080</c> 形式的渲染尺寸；缺项或非法时返回 (null, null) —— 走整屏。</summary>
-    private static (int? Width, int? Height) ParseSize(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return (null, null);
-        }
-
-        var parts = text.Split('x', 'X');
-        if (parts.Length != 2
-            || !int.TryParse(parts[0], out var width)
-            || !int.TryParse(parts[1], out var height)
-            || width <= 0
-            || height <= 0)
-        {
-            return (null, null);
-        }
-
-        return (width, height);
-    }
-#endif
 
     private static bool HasArgument(string[] args, string expected)
     {

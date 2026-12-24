@@ -216,10 +216,8 @@ CPU 占用	CPU 使用率	CPU usage	CPU 使用率	CPU-Auslastung	Загрузка
 所有物理盘与分区	所有實體磁碟與分割區	Drives & partitions	ディスクとパーティション	Laufwerke & Partitionen	Диски и разделы
 散热与风扇	散熱與風扇	Cooling and fans	冷却とファン	Kühlung und Lüfter	Охлаждение и вентиляторы
 设备控制由本机服务执行，保留温控保护和固件回退。	本機服務執行控制，保留溫度保護與韌體接管。	Local control with thermal protection and firmware fallback.	本体サービスによる温度保護と自動復帰。	Lokale Steuerung mit Temperaturschutz und Firmware-Rückfall.	Локальная служба защищает от перегрева и возвращает управление прошивке.
-打开风扇控制	開啟風扇控制	Fan settings	ファン設定	Lüfter einstellen	Настроить кулер
 功率与能效	功率與能效	Power and efficiency	電力と効率	Leistung und Effizienz	Мощность и эффективность
 查看功率限制、温度和档位。应用设置前会检查设备能力。	檢視功率限制、溫度和模式。套用前會檢查裝置能力。	Review limits, temperature and modes. Hardware is checked before applying.	電力制限、温度、モードを表示。適用前に対応状況を確認します。	Leistungsgrenzen, Temperatur und Profile. Hardwareprüfung vor der Übernahme.	Лимиты, температура и режимы. Перед применением проверяется оборудование.
-管理功率档位	管理功率模式	Power profiles	電力プロファイル	Energieprofile	Режимы питания
 内存占用	記憶體使用率	RAM usage	メモリ使用率	RAM-Auslastung	Загрузка ОЗУ
 显卡详情	顯示卡詳細資料	GPU details	GPU 詳細	GPU-Details	Подробнее о GPU
 GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
@@ -234,15 +232,6 @@ GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
 处理器温度	處理器溫度	CPU temperature	CPU 温度	CPU-Temperatur	Температура CPU
 功率上限由机型和温控状态决定。当前读数过期时停止显示。	功率上限依機型與溫度而定，過期讀數會隱藏。	Limits depend on temperature and model. Stale values are hidden.	温度と機種により上限が決まります。古い値は非表示。	Grenzen sind modell- und temperaturabhängig. Alte Werte werden ausgeblendet.	Лимиты зависят от модели и температуры. Устаревшие данные скрыты.
 查看 SMART 与分区	檢視 SMART 與分割區	SMART & partitions	SMART とパーティション	SMART & Partitionen	SMART и разделы
-风扇策略	風扇策略	Fan profile	ファン設定	Lüfterprofil	Режим кулера
-功率档位	功率模式	Power profile	電力設定	Energieprofil	Режим питания
-设备服务未连接，当前无法写入。	裝置服務未連接，無法寫入。	Device service offline. Changes are unavailable.	デバイスサービスに未接続のため変更できません。	Gerätedienst offline. Änderungen nicht möglich.	Нет связи со службой устройства. Изменения недоступны.
-等待有效读数或设备授权。	等待有效讀數或裝置授權。	Waiting for data or device access.	読み取りまたは許可を待っています。	Warte auf Daten oder Gerätezugriff.	Ожидание данных или доступа.
-应用档位后由软件接管风扇。	套用後由軟體接管風扇。	Applying a profile enables software fan control.	適用後はソフトウェアが制御します。	Nach Übernahme steuert die Software die Lüfter.	После применения вентиляторами управляет программа.
-应用前将重新检查设备温度和功率范围。	套用前會重新檢查溫度與功率範圍。	Temperature and power limits are checked before applying.	適用前に温度と電力範囲を再確認します。	Vor der Übernahme werden Temperatur und Grenzen geprüft.	Перед применением проверяются температура и лимиты.
-交还固件控制	交還韌體控制	Use firmware control	制御をファームウェアに戻す	Firmware-Steuerung	Вернуть управление
-确认应用「{}」档位？	確認套用「{}」模式？	Apply the {} profile?	「{}」を適用しますか？	Profil „{}“ anwenden?	Применить режим «{}»?
-连接恢复后自动更新可用操作。	連接恢復後自動更新可用操作。	Controls update when reconnected.	再接続時に更新します。	Nach Verbindung automatisch aktualisiert.	Обновится после подключения.
 显卡来源	顯示卡來源	GPU source	GPU の選択	GPU-Auswahl	Выбор GPU
 显卡未连接	顯示卡未連接	GPU disconnected	GPU 未接続	GPU getrennt	GPU отключён
 自动	自動	Auto	自動	Auto	Авто
@@ -252,3 +241,18 @@ GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
 固定显示所选显卡	固定顯示所選顯示卡	Show only the selected GPU	選択した GPU のみ表示	Nur gewählte GPU anzeigen	Только выбранный GPU
 轮换有占用读数的显卡	輪播有使用率讀數的顯示卡	Cycle GPUs with usage data	使用率を取得できる GPU を順に表示	GPUs mit Messwerten im Wechsel	Смена GPU с данными о загрузке
 自动优先核显，选秒数轮换	自動優先內顯，選秒數輪播	Auto prefers the iGPU · Choose an interval to cycle	内蔵 GPU を優先・秒数を選んで切り替え	Auto bevorzugt iGPU · Intervall zum Wechseln	Авто выбирает встроенный GPU · Выберите интервал
+版本说明与使用须知	版本說明與使用須知	Release notes and terms of use	リリースノートと利用上の注意	Versionshinweise und Nutzungsbedingungen	Изменения и условия использования
+测试版	測試版	Beta release	テスト版	Testversion	Тестовая версия
+本版更新	本版更新	What’s new	今回の更新	Neu in dieser Version	Что нового
+新版控制中心加入可拖动的风扇曲线和功率后台核验，支持 NEX 395 功率调节。G-FLIP 小屏新增动态图表和多显卡轮换。	新版控制中心加入可拖曳的風扇曲線與功率背景驗證，支援 NEX 395 功率調整。G-FLIP 小螢幕新增動態圖表與多顯示卡輪播。	Edit fan curves by dragging points, verify power limits in the background and tune NEX 395 power. The G-FLIP display adds live gauges and GPU rotation.	ファンカーブのドラッグ編集、電力設定のバックグラウンド確認、NEX 395 の電力調整に対応。G-FLIP の小型画面に動くメーターと複数 GPU の切替表示を追加しました。	Lüfterkurven per Ziehen bearbeiten, Leistungsgrenzen im Hintergrund prüfen und die Leistung des NEX 395 anpassen. Das G-FLIP-Display zeigt Live-Instrumente und wechselnde GPU-Daten.	Точки кривой вентиляторов можно перетаскивать. Добавлены фоновая проверка лимитов и настройка мощности NEX 395. На экране G-FLIP появились приборы и смена показаний видеокарт.
+测试范围	測試範圍	Beta limitations	テスト範囲	Testumfang	Ограничения бета-версии
+部分机型、固件和高负载场景仍在验证。使用前请保存工作，并记下原有设置。社区版安装包未签名，请核对来源和文件校验值。	部分機型、韌體與高負載情境仍在驗證。使用前請儲存工作，並記下原有設定。社群版安裝程式未簽署，請核對來源及檔案校驗值。	Some models, firmware and heavy workloads are still being tested. Save your work and note your settings. The community installer is unsigned. Verify its source and checksum.	一部の機種、ファームウェア、高負荷時の動作は検証中です。作業を保存し、元の設定を控えてください。コミュニティ版は未署名のため、配布元とチェックサムをご確認ください。	Einige Modelle, Firmwareversionen und hohe Lasten werden noch getestet. Arbeit speichern und Einstellungen notieren. Beim unsignierten Community-Installer Quelle und Prüfsumme prüfen.	Проверка ряда моделей, прошивок и режимов высокой нагрузки продолжается. Сохраните работу и запишите настройки. Установщик сообщества без подписи. Проверьте источник и контрольную сумму.
+硬件控制	硬體控制	Hardware controls	ハードウェア制御	Hardwaresteuerung	Управление оборудованием
+调整功率或风扇可能导致过热、死机或数据丢失。请小幅调整并观察温度。出现异常时立即停止负载，恢复原设置并将风扇交还固件。	調整功率或風扇可能造成過熱、當機或資料遺失。請小幅調整並觀察溫度。若有異常，請立即停止負載、還原設定並交回韌體控扇。	Power and fan changes can cause overheating, crashes or data loss. Make small changes and watch temperatures. If problems occur, stop the workload, restore settings and return fan control to firmware.	電力やファンの変更で過熱、フリーズ、データ消失が起こる場合があります。温度を見ながら少しずつ調整し、異常時は負荷を止め、元の設定とファームウェアのファン制御に戻してください。	Änderungen an Leistung und Lüftern können Überhitzung, Abstürze oder Datenverlust verursachen. Temperatur beobachten, in kleinen Schritten ändern. Bei Problemen Last stoppen, Werte zurücksetzen und Lüfter an die Firmware übergeben.	Изменения могут вызвать перегрев, сбой и потерю данных. Меняйте параметры постепенно и следите за температурой. При сбое остановите нагрузку, верните настройки и передайте управление вентиляторами прошивке.
+数据与权限	資料與權限	Data and permissions	データと権限	Daten und Berechtigungen	Данные и разрешения
+软件读取硬件状态，在本机保存设置和日志。硬件控制可能请求管理员权限。登录、反馈和更新检查会在使用时向配置的服务器发送相关请求。	軟體讀取硬體狀態，在本機儲存設定和記錄。硬體控制可能要求系統管理員權限。使用登入、意見回饋及更新檢查時會向已設定的伺服器發送相關請求。	The app reads hardware status and stores settings and logs locally. Controls may require administrator access. Sign-in, feedback and update checks send requests to the configured server when used.	ハードウェアの状態を読み取り、設定とログを端末に保存します。制御に管理者権限が必要な場合があります。ログイン、フィードバック、更新確認時は設定されたサーバーと通信します。	Die App liest Hardwaredaten und speichert Einstellungen und Protokolle lokal. Die Steuerung kann Adminrechte erfordern. Anmeldung, Feedback und Updates senden Anfragen an den konfigurierten Server.	Приложение читает данные оборудования и хранит настройки и журналы локально. Для управления могут потребоваться права администратора. Вход, отзывы и проверка обновлений отправляют запросы настроенному серверу.
+我已阅读并理解测试版使用须知	我已閱讀並理解測試版使用須知	I have read and understood the beta notice	テスト版の注意事項を読み、理解しました	Ich habe die Testhinweise gelesen und verstanden	Я прочитал и понимаю условия тестирования
+不同意并退出	不同意並結束	Decline and exit	同意せず終了	Ablehnen und beenden	Не принимать и выйти
+同意并进入	同意並進入	Agree and continue	同意して開始	Zustimmen und weiter	Принять и продолжить
+返回控制中心	返回控制中心	Back to Control Center	コントロールセンターに戻る	Zurück zum Kontrollzentrum	Вернуться в центр управления
+拖动屏幕调整位置	拖曳螢幕調整位置	Drag to arrange displays	ドラッグで画面を配置	Bildschirme durch Ziehen anordnen	Перетащите экран для настройки

@@ -131,7 +131,7 @@ internal sealed class DesktopHost : IDisposable
     internal static string Snapshot(SensorSnapshot? source, DateTimeOffset now, int interval, bool light,
         string model, string fan, string power, Actions? actions = null, string selected = "auto", string detected = "auto",
         DeviceInfo? device = null, Navigation? navigation = null,
-        string language = "zh-Hans", bool languageUnsaved = false, GpuRouting.Selection? graphics = null)
+        string language = "zh-Hans", bool languageUnsaved = false, GpuRouting.Selection? graphics = null, bool? connected = null, object? console = null)
     {
         graphics ??= new GpuRouting().Update(GpuRouting.Collect(source, now, interval), 0);
         var values = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -161,7 +161,7 @@ internal sealed class DesktopHost : IDisposable
                     values["gpu.igpu." + r.Id[prefix.Length..]] = n;
             }
         }
-        return JsonSerializer.Serialize(new { v = 1, interval, graphics, online = values.Count > 0 || graphics.cards.Any(c => c.load.HasValue), values, light, model, fan, power, actions,
+        return JsonSerializer.Serialize(new { v = 1, interval, graphics, connected, console, online = values.Count > 0 || graphics.cards.Any(c => c.load.HasValue), values, light, model, fan, power, actions,
             profiles = Profiles, selected, detected, device, navigation, cloud = CloudClient.Current.Enabled, theme = DesktopPreferences.Mode,
             language, lunar = Lunar(now.LocalDateTime, language), language_unsaved = languageUnsaved, theme_unsaved = !DesktopPreferences.ThemeSaved });
     }
@@ -255,7 +255,7 @@ internal sealed class DesktopHost : IDisposable
         }
     }
 
-    private static bool Trusted(string host, string exe, FileStream file)
+    internal static bool Trusted(string host, string exe, FileStream file)
     {
         // The release signing step changes the file hash after publish. Verify both signed images in that case.
         var expected = typeof(DesktopHost).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -300,7 +300,7 @@ internal sealed class DesktopHost : IDisposable
             while (await _process.StandardOutput.ReadLineAsync(ct).ConfigureAwait(false) is { } action)
             {
                 if (action == "exit") { result = "exit"; break; }
-                if (CanNavigate(action) || CanRequest(action) || GpuRouting.Accepts(action) || RequestedLanguage(action) is not null || IsProfileSelection(action) || PanelCommand(action) || TierSubscription(action) is not null)
+                if (RuntimeProtocol.Accepts(action) || CanNavigate(action) || CanRequest(action) || GpuRouting.Accepts(action) || RequestedLanguage(action) is not null || IsProfileSelection(action) || PanelCommand(action) || TierSubscription(action) is not null)
                     await _dispatcher.InvokeAsync(() => { if (!_disposed) _route(action); });
             }
         }

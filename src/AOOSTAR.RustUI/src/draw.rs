@@ -246,7 +246,7 @@ impl<'a> Board<'a> {
     pub fn dot(&self, x: f32, y: f32, r: f32, c: C) {
         self.p.circle_filled(self.pos(x, y), r * self.s, c);
     }
-    fn font(&self, size: f32, bold: bool) -> FontId {
+    pub(crate) fn font(&self, size: f32, bold: bool) -> FontId {
         FontId::new(
             size * self.s,
             if bold {

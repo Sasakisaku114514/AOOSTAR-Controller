@@ -31,23 +31,30 @@ internal sealed class FixedStorageSampler
         }
     }
 
-    private LhmSensorSnapshot[] Sample()
+    internal readonly record struct Counters(ulong Read, ulong Write, ulong Timestamp, ulong Frequency)
     {
-        var samples = new List<LhmSensorSnapshot>();
+        public (double Read, double Write)? RateSince(Counters previous)
+        {
+            if (Frequency == 0 || Frequency != previous.Frequency || Timestamp <= previous.Timestamp ||
+                Read < previous.Read || Write < previous.Write) return null;
+            double seconds = (Timestamp - previous.Timestamp) / (double)Frequency;
+            if (seconds is < 0.05 or > 10) return null;
+            return ((Read - previous.Read) / seconds, (Write - previous.Write) / seconds);
+        }
+    }
+
+    private Dictionary<FixedDrive, Counters> _previous = [];
+
+    private static Dictionary<int, (string[] Letters, Counters Counters)> CountersByDisk()
+    {
+        var stats = new Dictionary<int, (string[], Counters)>();
         try
         {
-            var drives = FixedDrives.List();
-            if (drives.Count == 0) { _health.Clear(); _nextHealth = 0; return []; }
-            if (Environment.TickCount64 >= _nextHealth)
-            {
-                _health = drives.Select(d => StorageSmartProbe.TryRead(d.Number).Info)
-                    .OfType<StorageSmartInfo>().ToDictionary(x => x.Index);
-                _nextHealth = Environment.TickCount64 + 10000;
-            }
-            var stats = new Dictionary<int, (string[] Letters, double Read, double Write)>();
+            // The formatted WMI provider can block for an entire sample period.
             using var query = new ManagementObjectSearcher(
-                "SELECT Name, DiskReadBytesPersec, DiskWriteBytesPersec FROM Win32_PerfFormattedData_PerfDisk_PhysicalDisk");
-            query.Options.Timeout = TimeSpan.FromSeconds(3);
+                "SELECT Name, DiskReadBytesPersec, DiskWriteBytesPersec, Timestamp_PerfTime, Frequency_PerfTime " +
+                "FROM Win32_PerfRawData_PerfDisk_PhysicalDisk");
+            query.Options.Timeout = TimeSpan.FromSeconds(2);
             using var rows = query.Get();
             foreach (ManagementObject row in rows)
             using (row)
@@ -55,9 +62,34 @@ internal sealed class FixedStorageSampler
                 if (row["Name"] is not string label) continue;
                 var parts = label.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length == 0 || !int.TryParse(parts[0], out int disk)) continue;
-                stats[disk] = (parts.Skip(1).ToArray(), Convert.ToDouble(row["DiskReadBytesPersec"]),
-                    Convert.ToDouble(row["DiskWriteBytesPersec"]));
+                if (row["DiskReadBytesPersec"] is ulong read && row["DiskWriteBytesPersec"] is ulong write &&
+                    row["Timestamp_PerfTime"] is ulong at && row["Frequency_PerfTime"] is ulong hz)
+                    stats[disk] = (parts.Skip(1).ToArray(), new Counters(read, write, at, hz));
             }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            System.Diagnostics.Debug.WriteLine(ex.GetType().Name);
+        }
+        return stats;
+    }
+
+    private LhmSensorSnapshot[] Sample()
+    {
+        var samples = new List<LhmSensorSnapshot>();
+        try
+        {
+            var drives = FixedDrives.List();
+            if (drives.Count == 0) { _previous.Clear(); _health.Clear(); _nextHealth = 0; return []; }
+            if (Environment.TickCount64 >= _nextHealth)
+            {
+                _health = drives.Select(d => StorageSmartProbe.TryRead(d.Number).Info)
+                    .OfType<StorageSmartInfo>().ToDictionary(x => x.Index);
+                _nextHealth = Environment.TickCount64 + 10000;
+            }
+            var stats = CountersByDisk();
+            var previous = _previous;
+            _previous = [];
             foreach (var disk in drives)
             {
                 void Add(string type, string name, double value, int index = 0) =>
@@ -69,17 +101,29 @@ internal sealed class FixedStorageSampler
                     string.Equals(health.Model?.Trim(), disk.Name, StringComparison.OrdinalIgnoreCase))
                     Add("Temperature", "Composite", temp);
                 if (!stats.TryGetValue(disk.Number, out var perf)) continue;
-                Add("Throughput", "Read Rate", perf.Read);
-                Add("Throughput", "Write Rate", perf.Write, 1);
+                _previous[disk] = perf.Counters;
+                if (previous.TryGetValue(disk, out var last) && perf.Counters.RateSince(last) is { } rate)
+                {
+                    Add("Throughput", "Read Rate", rate.Read);
+                    Add("Throughput", "Write Rate", rate.Write, 1);
+                }
                 long free = 0;
                 bool known = false;
                 foreach (string letter in perf.Letters)
                 {
                     if (letter.Length != 2 || !char.IsAsciiLetter(letter[0]) || letter[1] != ':') continue;
-                    var volume = new DriveInfo(letter);
-                    if (volume.DriveType != DriveType.Fixed || !volume.IsReady) continue;
-                    free += volume.TotalFreeSpace;
-                    known = true;
+                    try
+                    {
+                        var volume = new DriveInfo(letter);
+                        if (volume.DriveType != DriveType.Fixed || !volume.IsReady) continue;
+                        free += volume.TotalFreeSpace;
+                        known = true;
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        known = false;
+                        break;
+                    }
                 }
                 if (known) Add("Data", "Free Space", free / gb, 1);
             }

@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
 
+using AOOSTAR.Domain.Ports;
+
 namespace AOOSTAR.Domain.Power;
 
 /// <summary>
@@ -99,6 +101,18 @@ public sealed record PowerDefaults
     /// <summary>硬夹上界（W）。</summary>
     public double HardMaxW { get; }
 
+    public double? SustainedMaxW { get; init; }
+    public bool IsNex395 => CpuFamily == 0x1A && CpuModel == 0x70 && SkuPattern == "NEX";
+
+    // NEX exposes separate sustained and burst ceilings. A single slider controls the burst ceiling.
+    public PowerLimitTarget ResolveCustomTarget(PowerLimitTarget target)
+    {
+        if (SustainedMaxW is { } cap && target.PptFastW is { } watts && watts > cap
+            && target.StapmW == watts && target.PptSlowW == watts)
+            return new PowerLimitTarget(cap, watts, cap);
+        return target;
+    }
+
     /// <summary>该 SKU 的三档预设（只读）。</summary>
     public IReadOnlyList<PowerPreset> Presets { get; }
 
@@ -166,6 +180,16 @@ public sealed record PowerDefaults
 
     public static IReadOnlyList<PowerDefaults> Catalog { get; } = new PowerDefaults[]
     {
+        new("NEX", 40, 140, new[]
+        {
+            new PowerPreset(PowerModeKind.Quiet, "安静", 55, 65, 80) { BandOverride = (40, 80) },
+            new PowerPreset(PowerModeKind.Balanced, "平衡", 85, 95, 110) { BandOverride = (80, 110) },
+            new PowerPreset(PowerModeKind.Performance, "性能", 120, 120, 140) { BandOverride = (110, 140) },
+        })
+        {
+            CpuFamily = 0x1A, CpuModel = 0x70, CpuNamePattern = "Ryzen AI Max+ 395",
+            BiosPattern = "1.02", SustainedMaxW = 120,
+        },
         // 370 实测：Win32_BaseBoard.Product = "G-FLIP"，BIOS 1.28（见 docs/impl/m7-hw-baseline.md）。
         new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
         {
@@ -355,6 +379,11 @@ public sealed record PowerDefaults
                 }
             }
 
+            if (row.IsNex395 && (!string.Equals(normalizedSku, row.SkuPattern, StringComparison.OrdinalIgnoreCase)
+                || normalizedBios != row.BiosPattern
+                || !string.Equals(CollapseWhitespace(cpuName ?? ""), "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S", StringComparison.OrdinalIgnoreCase)))
+                continue;
+
             if (!normalizedSku.Contains(row.SkuPattern, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
@@ -376,7 +405,7 @@ public sealed record PowerDefaults
         {
             foreach (var row in Catalog)
             {
-                if (row.CpuNamePattern.Length == 0
+                if (row.IsNex395 || row.CpuNamePattern.Length == 0
                     || cpuFamily != row.CpuFamily
                     || cpuModel != row.CpuModel)
                 {

@@ -658,7 +658,7 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
         // OrderBy 是稳定排序：同档内保持业务次序，不需要再 ThenBy（但显式写出来，
         // 让"同档怎么排"成为一条可读的规则而不是"恰好稳定"）。
         _statusItems = items
-            .OrderBy(item => StatusRow.SortKey(item.Severity))
+            .OrderBy(item => item.Severity switch { StatusSeverity.Danger => 0, StatusSeverity.Warn => 1, StatusSeverity.Normal => 2, _ => 3 })
             .ThenBy(item => item.Order)
             .ToArray();
 

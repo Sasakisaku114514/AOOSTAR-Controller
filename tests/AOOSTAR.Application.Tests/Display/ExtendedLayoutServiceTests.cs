@@ -15,6 +15,44 @@ namespace AOOSTAR.Application.Tests.Display;
 /// </remarks>
 public sealed class ExtendedLayoutServiceTests
 {
+    [Theory]
+    [InlineData(-1920, 10, true)]
+    [InlineData(0, -1080, true)]
+    [InlineData(-250, 1080, true)]
+    [InlineData(1920, 1080, false)]
+    [InlineData(0, 0, false)]
+    [InlineData(2200, 0, false)]
+    [InlineData(int.MaxValue, 0, false)]
+    public void DesktopRequiresSharedEdge(int x, int y, bool expected)
+    {
+        var state = ArrangedState();
+        Assert.Equal(expected, GFlipLayout.Read(state)!.Accepts(state, new(x, y)));
+        Assert.Null(GFlipLayout.Read(state with { Topology = TopologyKind.Cloned }));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DragDoesNotPersistBeforeKeep(bool keep)
+    {
+        using var harness = new DisplayHarness();
+        var platform = harness.Platform;
+        platform.State = ArrangedState();
+        var id = GFlipLayout.Read(platform.State)!.Revision;
+        platform.StateAfterPositions = DisplayTestData.State([
+            DisplayTestData.Internal(bounds: new DisplayRect(-1920, 0, 0, 1080)),
+            DisplayTestData.External(bounds: DisplayTestData.FullHd, isPrimary: true)], true);
+        Assert.False((await harness.Service.PreviewLayoutAsync(new(-1920, 0), id + 1)).Ok);
+        Assert.Empty(platform.PositionModes);
+        var result = await harness.Service.PreviewLayoutAsync(new(-1920, 0), id);
+        Assert.True(result.Ok, result.Message);
+        Assert.Equal([PositionApplyMode.Exact], platform.PositionModes);
+        if (keep) Assert.True((await harness.Service.KeepLayoutAsync()).Ok);
+        else await harness.Service.RestoreLastConfigAsync();
+        Assert.Equal(keep, platform.PositionModes.Contains(PositionApplyMode.Persist));
+        Assert.False((await harness.Service.KeepLayoutAsync()).Ok);
+    }
+
     // ---------- ApplyExtendedLayoutAsync ----------
 
     [Fact]

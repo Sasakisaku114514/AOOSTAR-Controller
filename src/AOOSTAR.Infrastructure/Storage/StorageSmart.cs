@@ -1,4 +1,5 @@
 using System.IO;
+using AOOSTAR.Application.Protocol;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -120,7 +121,10 @@ public sealed class StorageReliabilityWmiSource : IStorageReliabilitySource
 /// 2026-11-20 取证发现"描述符成功但健康日志未取到"与"整盘读不到"在界面上无法区分，
 /// 下一次取证要靠它分锅（evidence 文档 §新发现 建议 2）。
 /// </summary>
-public sealed record StorageSmartReport(int Index, StorageSmartInfo? Info, SmartProbeOutcome Outcome, string? Detail = null);
+public sealed record StorageSmartReport(int Index, StorageSmartInfo? Info, SmartProbeOutcome Outcome, string? Detail = null)
+{
+    public SmartAttributeDto[] Attributes { get; init; } = [];
+}
 
 /// <summary>接口类型（取 Windows <c>STORAGE_BUS_TYPE</c> 的一个子集）。</summary>
 public enum StorageBusKind
@@ -178,7 +182,12 @@ public static class StorageSmartProbe
 
     private const int PropertyStandardQuery = 0;
     private const int StorageDeviceProperty = 0;
+    private const int StorageAdapterProtocolSpecificProperty = 49;
     private const int StorageDeviceProtocolSpecificProperty = 50;
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+    private static extern SafeFileHandle CreateFileW(string name, uint access, FileShare share,
+        IntPtr security, uint creation, uint flags, IntPtr template);
 
     private const int ProtocolTypeNvme = 3;
     private const int NvmeDataTypeLogPage = 2;
@@ -208,12 +217,13 @@ public static class StorageSmartProbe
         SafeFileHandle? handle = null;
         try
         {
-            handle = File.OpenHandle(@"\\.\PhysicalDrive" + index.ToString(),
-                FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            // Query metadata only. GENERIC_READ on a raw disk requires elevation unnecessarily.
+            if (index < 0) return new(index, null, SmartProbeOutcome.NoDrive);
+            handle = CreateFileW(@"\\.\PhysicalDrive" + index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                0, FileShare.ReadWrite | FileShare.Delete, IntPtr.Zero, 3, 0, IntPtr.Zero);
             if (handle.IsInvalid)
-            {
-                return new StorageSmartReport(index, null, SmartProbeOutcome.NoDrive, "handle-invalid");
-            }
+                return new(index, null, Marshal.GetLastWin32Error() == 5 ? SmartProbeOutcome.AccessDenied :
+                    SmartProbeOutcome.NoDrive, "handle-invalid");
 
             byte[]? descriptor = QueryDeviceDescriptor(handle);
             if (descriptor is null)
@@ -230,6 +240,7 @@ public static class StorageSmartProbe
             NvmeHealthData nvme = new(SmartHealthKind.Unknown, null, null, null, null);
             var health = SmartHealthKind.Unknown;
             string? detail = null;
+            SmartAttributeDto[] attributes = [];
 
             if (bus == StorageBusKind.Nvme)
             {
@@ -270,6 +281,7 @@ public static class StorageSmartProbe
                 }
                 else
                 {
+                    attributes = SmartAttributes.Nvme(healthLog);
                     nvme = DecodeNvmeHealth(healthLog);
                     health = nvme.Health;
                     if (health == SmartHealthKind.Unknown)
@@ -278,9 +290,19 @@ public static class StorageSmartProbe
                     }
                 }
             }
-            else if (QueryPredictFailure(handle) is { } predicted)
+            else if (QueryPredictFailure(handle, out var page) is { } predicted)
             {
                 health = predicted ? SmartHealthKind.Bad : SmartHealthKind.Ok;
+                if (busType is 3 or 11)
+                {
+                    attributes = SmartAttributes.Ata(page);
+                    var raw = attributes.FirstOrDefault(a => a.Id == "C2")?.Value;
+                    int? temp = raw.HasValue ? (int)(raw.Value & 255) : null;
+                    nvme = nvme with {
+                        TemperatureCelsius = temp is > 0 and < 125 ? temp : null,
+                        PowerCycles = attributes.FirstOrDefault(a => a.Id == "0C")?.Value
+                    };
+                }
             }
             else
             {
@@ -291,7 +313,7 @@ public static class StorageSmartProbe
                 new StorageSmartInfo(index, productId, productRevision, bus, health,
                     nvme.PercentageUsed, nvme.TemperatureCelsius, nvme.PowerOnHours, nvme.HostWrittenBytes,
                     serial, nvme.HostReadBytes, nvme.PowerCycles, nvme.UnsafeShutdowns, nvme.MediaErrors),
-                SmartProbeOutcome.Available, detail);
+                SmartProbeOutcome.Available, detail) { Attributes = attributes };
         }
         catch (UnauthorizedAccessException)
         {
@@ -326,7 +348,7 @@ public static class StorageSmartProbe
             BitConverter.GetBytes(PropertyStandardQuery).CopyTo(query, 4);
 
             if (!DeviceIoControl(handle, IoctlStorageQueryProperty, query, query.Length,
-                    buffer, capacity, out int returned, IntPtr.Zero) || returned <= 0)
+                    buffer, capacity, out int returned, IntPtr.Zero) || returned is < 36 or > capacity)
             {
                 return null;
             }
@@ -389,12 +411,15 @@ public static class StorageSmartProbe
     };
 
     /// <summary>取 NVMe 健康日志页（0x02）的原始负载；不支持/失败返回 <c>null</c>。</summary>
-    public static byte[]? QueryNvmeHealthLog(SafeFileHandle handle)
+    public static byte[]? QueryNvmeHealthLog(SafeFileHandle handle) =>
+        QueryNvmeLog(handle, StorageAdapterProtocolSpecificProperty) ?? QueryNvmeLog(handle, StorageDeviceProtocolSpecificProperty);
+
+    private static byte[]? QueryNvmeLog(SafeFileHandle handle, int property)
     {
         // STORAGE_PROPERTY_QUERY + STORAGE_PROTOCOL_SPECIFIC_DATA（后者从 AdditionalParameters 偏移 8 开始）
         const int protocolDataLength = 512;
         var query = new byte[48 + protocolDataLength];
-        BitConverter.GetBytes(StorageDeviceProtocolSpecificProperty).CopyTo(query, 0);
+        BitConverter.GetBytes(property).CopyTo(query, 0);
         BitConverter.GetBytes(PropertyStandardQuery).CopyTo(query, 4);
         BitConverter.GetBytes(ProtocolTypeNvme).CopyTo(query, 8);
         BitConverter.GetBytes(NvmeDataTypeLogPage).CopyTo(query, 12);
@@ -425,7 +450,9 @@ public static class StorageSmartProbe
 
             var payload = new byte[length];
             Array.Copy(data, start, payload, 0, length);
-            return payload;
+            // Several bridges acknowledge unsupported pages with an empty buffer.
+            return payload.AsSpan().IndexOfAnyExcept((byte)0) < 0 ||
+                payload.AsSpan().IndexOfAnyExcept((byte)255) < 0 ? null : payload;
         }
         finally
         {
@@ -491,8 +518,9 @@ public static class StorageSmartProbe
         }
     }
 
-    private static bool? QueryPredictFailure(SafeFileHandle handle)
+    private static bool? QueryPredictFailure(SafeFileHandle handle, out byte[] vendor)
     {
+        vendor = [];
         const int capacity = 516;
         IntPtr buffer = Marshal.AllocHGlobal(capacity);
         try
@@ -504,6 +532,8 @@ public static class StorageSmartProbe
             }
 
             // STORAGE_PREDICT_FAILURE { DWORD PredictFailure; BYTE VendorSpecific[512]; }
+            vendor = new byte[512];
+            Marshal.Copy(buffer + 4, vendor, 0, vendor.Length);
             return Marshal.ReadInt32(buffer, 0) != 0;
         }
         finally

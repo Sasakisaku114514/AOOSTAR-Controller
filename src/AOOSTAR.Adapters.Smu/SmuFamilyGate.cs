@@ -90,6 +90,7 @@ public sealed class SmuFamilyGate
     /// </remarks>
     public static IReadOnlyList<SmuFamilyProfile> Profiles { get; } =
     [
+        new(0x1A, 0x70, "NEX", "1.02", "Strix Halo"),
         new(StrixPointFamily, StrixPointModel, StrixPointProduct, MeasuredBiosVersion, "Strix Point"),
         // Phoenix（7040 系，model 0x74）与 Hawk Point / Hawk Point refresh（8040/260 系，model 0x75）。
         // 2026-11-25 在 204（Ryzen 9 PRO 8945HS）实测 CPUID = 0x19/0x75——按资料推的 0x74 不命中，
@@ -107,6 +108,7 @@ public sealed class SmuFamilyGate
     private readonly Func<string?> _readProduct;
     private readonly Func<string?>? _readBios;
     private readonly string? _expectedBios;
+    private readonly Func<string?> _readName = ReadProcessorName;
 
     /// <summary>生产实现：CPUID + 注册表，并要求已实测 BIOS。</summary>
     public SmuFamilyGate()
@@ -126,7 +128,8 @@ public sealed class SmuFamilyGate
         Func<SmuCpuIdentity> readCpu,
         Func<string?> readProduct,
         Func<string?> readBios,
-        string expectedBios)
+        string expectedBios,
+        Func<string?>? readName = null)
     {
         ArgumentNullException.ThrowIfNull(readCpu);
         ArgumentNullException.ThrowIfNull(readProduct);
@@ -136,6 +139,7 @@ public sealed class SmuFamilyGate
         _readProduct = readProduct;
         _readBios = readBios;
         _expectedBios = expectedBios.Trim();
+        _readName = readName ?? ReadProcessorName;
     }
 
     /// <summary>执行型号判定。<b>任何读取失败都收敛为拒绝</b>。</summary>
@@ -195,6 +199,21 @@ public sealed class SmuFamilyGate
         }
 
         // BIOS 同理：只有要求了 BIOS 的档位才校验，且构造期传入的 _expectedBios 优先。
+        if (matched.Model == 0x70)
+        {
+            try
+            {
+                if (!AOOSTAR.Domain.Power.PowerDefaults.TryResolve(product, _readBios?.Invoke(),
+                    cpu.Family, cpu.Model, _readName(), out var defaults) || !defaults.IsNex395)
+                    return new SmuFamilyVerdict(false, "nex:identity-unmatched");
+                return new SmuFamilyVerdict(true, "ok:0x1A/0x70/NEX");
+            }
+            catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                return new SmuFamilyVerdict(false, "nex:identity-unavailable");
+            }
+        }
+
         var wantedBios = _expectedBios ?? matched.ExpectedBios;
         if (matched.ExpectedBios is not null && _readBios is not null)
         {

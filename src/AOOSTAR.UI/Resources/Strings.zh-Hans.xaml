@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--
@@ -43,6 +43,8 @@
     <sys:String x:Key="S.Language.English">English</sys:String>
 
     <sys:String x:Key="S.Tray.Tip">AOOSTAR Controller · 显示与触控</sys:String>
+    <sys:String x:Key="S.Tray.PowerMode">性能模式</sys:String>
+    <sys:String x:Key="S.Tray.FanMode">风扇模式</sys:String>
     <sys:String x:Key="S.Tray.ShowMain">显示主界面</sys:String>
     <sys:String x:Key="S.Tray.RestoreLast">恢复上次显示配置</sys:String>
     <sys:String x:Key="S.Tray.Exit">退出</sys:String>
@@ -404,6 +406,27 @@
 
     <sys:String x:Key="S.Storage.SmartAttrValue">数值</sys:String>
 
+    <sys:String x:Key="S.Storage.Attr.WarningBits">严重警告位</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Spare">可用备用空间</sys:String>
+    <sys:String x:Key="S.Storage.Attr.SpareLimit">备用空间阈值</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Used">寿命已用</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsRead">读取数据单元</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsWritten">写入数据单元</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ReadCommands">主机读取命令</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WriteCommands">主机写入命令</sys:String>
+    <sys:String x:Key="S.Storage.Attr.BusyMinutes">控制器忙碌时间</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ErrorEntries">错误日志条目</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WarmMinutes">高温警告时长</sys:String>
+    <sys:String x:Key="S.Storage.Attr.HotMinutes">临界温度时长</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Sensor">温度传感器</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Reallocated">重映射扇区</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PowerRaw">通电时间原始值</sys:String>
+    <sys:String x:Key="S.Storage.Attr.TempRaw">温度原始值</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PendingSectors">待重映射扇区</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Uncorrectable">无法校正的扇区</sys:String>
+    <sys:String x:Key="S.Storage.Attr.CrcErrors">接口 CRC 错误</sys:String>
+    <sys:String x:Key="S.Storage.Attr.AtaRaw">厂商属性原始值</sys:String>
+    <sys:String x:Key="S.Storage.SmartRefresh">刷新 SMART</sys:String>
     <sys:String x:Key="S.Storage.SmartRetry">重试</sys:String>
     <sys:String x:Key="S.Storage.SmartIdentityWarning">提示：SMART 数据可能不是这块盘的。</sys:String>
     <sys:String x:Key="S.Storage.SmartUnavailable">SMART 扩展读取不可用</sys:String>
@@ -637,6 +660,21 @@
     <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}。{notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">当前值未知（尚未读到偏好）</sys:String>
     <sys:String x:Key="S.Power.Auto.NotSaved">开关未保存：{reason}</sys:String>
+    <sys:String x:Key="S.Curve.Axis">风扇占空比</sys:String>
+    <sys:String x:Key="S.Curve.Target">曲线目标</sys:String>
+    <sys:String x:Key="S.Curve.Undo">撤销</sys:String>
+    <sys:String x:Key="S.Curve.Redo">重做</sys:String>
+    <sys:String x:Key="S.Curve.Reset">还原</sys:String>
+    <sys:String x:Key="S.Curve.Locked">接管风扇后即可调整曲线</sys:String>
+    <sys:String x:Key="S.Curve.Draft">草稿未应用 · 虚线为修改前的曲线</sys:String>
+    <sys:String x:Key="S.Curve.Drag">拖动控制点，或用方向键微调</sys:String>
+    <sys:String x:Key="S.Power.Confirming">正在写入功率…</sys:String>
+    <sys:String x:Key="S.Power.Range.Burst">快速 {min}–{max} W · 持续上限 {cap} W</sys:String>
+    <sys:String x:Key="S.Power.Written">功率已写入</sys:String>
+    <sys:String x:Key="S.Power.Drift">{field} 读数与设置不符。设置 {expected} W，读回 {actual} W。</sys:String>
+    <sys:String x:Key="S.Power.InvalidLimits">功率限制值异常，已暂停写入。请检查设备。</sys:String>
+    <sys:String x:Key="S.Power.Unverified">功率已写入，暂时无法核对读数。请稍后查看功率页。</sys:String>
+    <sys:String x:Key="S.Power.Notice.Unconfirmed">功率设置结果未确认，请核对读回值。{reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">服务未连接，设置未生效</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">设置未生效，请稍后重试</sys:String>
     <sys:String x:Key="S.Power.Hint.NotConnected">服务未连接，功率设置暂不可用</sys:String>
@@ -731,4 +769,6 @@
     <sys:String x:Key="S.Platform.Limited">请求过多，请稍后再试</sys:String>
     <sys:String x:Key="S.Platform.Timeout">请求超时，请稍后重试</sys:String>
     <sys:String x:Key="S.Platform.Service">服务暂不可用，请检查网络</sys:String>
+    <sys:String x:Key="S.Platform.NoticeTitle">版本说明与使用须知</sys:String>
+    <sys:String x:Key="S.Platform.NoticeError">无法打开或保存使用须知，请检查安装文件及当前账户权限。</sys:String>
 </ResourceDictionary>

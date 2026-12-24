@@ -607,7 +607,7 @@ impl Desktop {
             } else {
                 &self.frame.power
             };
-            let hint = if !self.online() {
+            let hint = if !self.service_connected() {
                 "设备服务未连接"
             } else if !enabled {
                 "等待有效读数或授权"

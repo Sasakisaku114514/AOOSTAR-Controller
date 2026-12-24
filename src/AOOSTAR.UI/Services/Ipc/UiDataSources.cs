@@ -93,7 +93,7 @@ public sealed class UiDataSources
     /// 控制权属于这条连接，不属于某个页面——两个页面必须看到同一份租约状态，
     /// 各自 new 一份租约等于把"另一页正在控制"变成不可见事实。
     /// </remarks>
-    public static UiDataSources FromChannel(IAgentChannel channel)
+    public static UiDataSources FromChannel(IAgentChannel channel, IAgentChannel? telemetry = null)
     {
         ArgumentNullException.ThrowIfNull(channel);
 
@@ -102,13 +102,14 @@ public sealed class UiDataSources
         var lease = new ControlLease(channel);
 
         return new UiDataSources(
-            new AgentSensorSnapshotSource(channel),
+            new AgentSensorSnapshotSource(channel, telemetry),
             new AgentCapabilitySource(channel),
             new AgentControlStateSource(channel),
             new AgentFanControlSource(channel, lease: lease, localizer: LocalizerHost.Current),
             new AgentSteadyPowerSource(channel),
             new AgentPowerReadSource(channel),
             new AgentPowerControlSource(channel, lease),
-            new AgentSmartDetailClient(channel));
+            // Slow storage firmware must not monopolize the write/lease connection.
+            new AgentSmartDetailClient(telemetry ?? channel));
     }
 }

@@ -2612,10 +2612,10 @@ internal static class Program
         {
             int width = P(SetupLayout.Width) - 2 * P(MarginX);
             int checkboxWidth = width - P(2) - P(18) - P(10);
-            int check = Math.Max(
+            // Hidden uninstall text must not reserve an extra line in the two setup rows.
+            int check = _uninstall ? MeasureText(KeepDataText, checkboxWidth, _fontBody) : Math.Max(
                 MeasureText(InstallerText.T("setup.page.install.option.shortcut"), checkboxWidth, _fontBody),
                 MeasureText(InstallerText.T("setup.page.install.option.autostart"), checkboxWidth, _fontBody));
-            check = Math.Max(check, MeasureText(KeepDataText, checkboxWidth, _fontBody));
             return new Metrics(_scale, _lineTitle, _lineBody, _lineSmall,
                 MeasureText(_hintForLayout, width, _fontSmall), check, _uninstall,
                 _done ? _exitCode == ExitOk : null,
@@ -2647,7 +2647,7 @@ internal static class Program
             // 不加的话 STATIC 直接在字形中间截断（en 的阶段句今天就已经超过这条线，de/ru 只会更长）；
             // 完整的阶段名仍在下方输出区（InstallTrace 只保留当前一步），信息不会丢。
             _status = Ctrl(IdStatus, "STATIC",
-                _uninstall ? UninstallTitle : UpgradePlan.WindowTitle(_decision),
+                StateStatusText(),
                 SsLeft | SsEndEllipsis | WsVisible,
                 m.TitleX, m.TitleY, m.TitleW, m.TitleH, _fontTitle);
             string version = _uninstall ? _uninstallInfo?.Version ?? "" : _titleVersion;
@@ -3885,6 +3885,7 @@ internal static class Program
             InstallerText.Load(code);
             if (InstallerText.LastLoadError is not null)
             {
+                _langIndex = DefaultLanguageIndex();
                 SafeLog("language switch failed lang=" + code + " err=" + InstallerText.LastLoadError);
                 return;
             }
@@ -4372,12 +4373,13 @@ internal static class Program
 
             // 下拉项标签（首项「自动」/「自动/未指定」是建控件时取好的词）：重建但保留用户选择。
             string machine = SelectedMachineModel();
+            string cpu = _uninstall ? "" : SelectedCpuModel();
             _machineModels = BuildMachineModels();
             _modelIndex = Math.Max(0, IndexOfCode(_machineModels, machine));
             if (!_uninstall)
             {
                 _cpuItems = BuildCpuItems(MachineModelTokens.FromToken(SelectedMachineModel()));
-                _cpuIndex = Math.Clamp(_cpuIndex, 0, _cpuItems.Length - 1);
+                _cpuIndex = Math.Max(0, IndexOfCode(_cpuItems, cpu));
                 // 升级/修复/阻断的提示整句含译文，重算一次；高度随后由 ComputeLayout 实测。
                 _hintForLayout = UpgradePlan.Hint(_decision, HintText);
                 _hintDanger = !_decision.CanInstall;
@@ -4385,7 +4387,10 @@ internal static class Program
 
             RefreshLayout();
             ApplyTexts();
-            _ = Native.InvalidateRect(_hwnd, IntPtr.Zero, false);
+            // Repaint the entire previous card footprint and every owner-drawn child.
+            // A language change may shrink the card, move the footer or change only the text.
+            const uint invalidate = 0x0001, erase = 0x0004, children = 0x0080, now = 0x0100, frame = 0x0400;
+            _ = Native.RedrawWindow(_hwnd, IntPtr.Zero, IntPtr.Zero, invalidate | erase | children | now | frame);
         }
 
         /// <summary>按新文案重设所有可见文字（不含脚本原始输出区）。</summary>
@@ -4477,7 +4482,7 @@ internal static class Program
                         ("title", InstallerText.T("setup.fail.title")), ("code", _exitCode));
             }
 
-            return _uninstall ? UninstallTitle : IdleStatusText();
+            return _uninstall ? UninstallTitle : UpgradePlan.WindowTitle(_decision);
         }
 
         /// <summary>完成页正文（结论/位置/说明/迁移）：切语言后可重算，不含副作用。</summary>
@@ -5726,6 +5731,9 @@ internal static class Program
 
         [DllImport("user32.dll")]
         public static extern bool InvalidateRect(IntPtr h, IntPtr rect, bool erase);
+
+        [DllImport("user32.dll")]
+        public static extern bool RedrawWindow(IntPtr h, IntPtr rect, IntPtr region, uint flags);
 
         [DllImport("user32.dll")]
         public static extern bool IsWindowVisible(IntPtr h);

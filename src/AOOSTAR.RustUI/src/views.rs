@@ -90,6 +90,7 @@ impl Desktop {
             let response = b.hit(name, r);
             if response.clicked() {
                 self.picking = false;
+                self.tools.close();
                 self.page = page;
             }
             let active = self.page == page;
@@ -140,7 +141,7 @@ impl Desktop {
             true,
             t.fg,
         );
-        let service = self.online();
+        let service = self.service_connected();
         b.dot(923., 45., 4., if service { t.accent } else { t.blue });
         b.text(
             937.,
@@ -371,7 +372,7 @@ impl Desktop {
                     b.text(
                         x + 24.,
                         702.,
-                        if self.online() {
+                        if self.service_connected() {
                             "当前功耗模式"
                         } else {
                             "设备服务未连接"
@@ -398,7 +399,6 @@ impl Desktop {
 
     pub fn detail(&mut self, b: &Board) {
         let t = b.t;
-        let online = self.online();
         if self.page == Page::Monitor && self.graphics_open {
             return self.graphics_page(b);
         }
@@ -418,13 +418,13 @@ impl Desktop {
             Page::Cooling => (
                 "散热与风扇",
                 "设备控制由本机服务执行，保留温控保护和固件回退。",
-                "打开风扇控制",
+                "",
                 "fan",
             ),
             Page::Power => (
                 "功率与能效",
                 "查看功率限制、温度和档位。应用设置前会检查设备能力。",
-                "管理功率档位",
+                "",
                 "power",
             ),
             Page::Display => return self.display_page(b),
@@ -435,7 +435,7 @@ impl Desktop {
         b.panel(header);
         b.text(282., 139., name, 25., true, t.fg);
         b.text(282., 191., desc, 16., false, t.muted);
-        if b.act("open", b.r(1017., 143., 198., 50.), button, true) {
+        if self.page == Page::Monitor && b.act("open", b.r(1017., 143., 198., 50.), button, true) {
             self.route(action)
         }
         if self.page == Page::Monitor {
@@ -535,13 +535,9 @@ impl Desktop {
                 if i == 0 { t.accent } else { t.violet },
             );
         }
-        if matches!(self.page, Page::Cooling | Page::Power) {
-            self.presets(b);
-            return;
-        }
         b.panel(b.r(251., 520., 996., 247.));
         b.text(282., 573., footer, 20., true, t.fg);
-        let state = if !online {
+        let state = if !self.service_connected() {
             "设备服务未连接"
         } else {
             match self.page {
@@ -552,111 +548,6 @@ impl Desktop {
         };
         b.fit(b.r(282., 596., 840., 55.), state, 24., true, t.accent);
         b.text(282., 697., hint, 16., false, t.muted);
-    }
-
-    fn presets(&mut self, b: &Board) {
-        let t = b.t;
-        let fan = self.page == Page::Cooling;
-        let a = self.frame.actions.clone().unwrap_or_default();
-        let watching = self.ready && self.hosted && self.watch == self.page;
-        let enabled = watching && self.online() && if fan { a.fan } else { a.power };
-        let selected = if fan { a.preset } else { a.tier };
-        let title = if fan { "风扇策略" } else { "功率档位" };
-        let hint = if !self.online() {
-            "设备服务未连接，当前无法写入。"
-        } else if !enabled {
-            "等待有效读数或设备授权。"
-        } else if fan {
-            "应用档位后由软件接管风扇。"
-        } else {
-            "应用前将重新检查设备温度和功率范围。"
-        };
-        b.panel(b.r(251., 520., 996., 247.));
-        b.text(282., 561., title, 20., true, t.fg);
-        if fan
-            && a.release
-            && watching
-            && self.received.is_some_and(|at| at.elapsed().as_secs() < 5)
-            && b.act(
-                "release",
-                b.r(1028., 539., 184., 44.),
-                "交还固件控制",
-                false,
-            )
-        {
-            self.pending = None;
-            send("return-fan");
-        }
-        let tiers = ["silent", "balanced", "performance"];
-        let labels = ["安静", "平衡", "性能"];
-        if !enabled {
-            self.pending = None
-        }
-        for (i, key) in tiers.iter().enumerate() {
-            let box_ = b.r(282. + i as f32 * 317., 599., 297., 57.);
-            let active = selected == *key && self.online();
-            if enabled {
-                if b.act(key, box_, labels[i], active) {
-                    self.pending = Some(i);
-                }
-            } else {
-                b.rect(box_, 9., t.bg);
-                b.centered(
-                    box_.center(),
-                    labels[i],
-                    FontId::proportional(16. * b.s),
-                    t.muted,
-                );
-            }
-            if self.pending == Some(i) {
-                b.stroke(box_, 9., t.accent)
-            }
-        }
-        if let Some(i) = self.pending {
-            b.fit(
-                b.r(282., 677., 590., 34.),
-                &i18n::phrase("确认应用「{}」档位？", &[i18n::tr(labels[i])]),
-                17.,
-                true,
-                t.fg,
-            );
-            b.fit(b.r(282., 713., 590., 30.), hint, 14., false, t.muted);
-            if b.act("cancel", b.r(886., 687., 138., 48.), "取消", false) {
-                self.pending = None;
-            }
-            if b.act("apply", b.r(1040., 687., 173., 48.), "确认应用", true) && enabled {
-                send(&format!(
-                    "{}-{}",
-                    if fan { "fan" } else { "power" },
-                    tiers[i]
-                ));
-                self.pending = None;
-            }
-        } else {
-            let current = if fan {
-                &self.frame.fan
-            } else {
-                &self.frame.power
-            };
-            let summary = if self.online() && !current.is_empty() {
-                current.as_str()
-            } else if enabled {
-                "选择档位，确认后应用"
-            } else {
-                hint
-            };
-            b.fit(b.r(282., 677., 910., 34.), summary, 16., true, t.muted);
-            let detail = if !self.online() {
-                "连接恢复后自动更新可用操作。"
-            } else if !a.message.is_empty() && i18n::tr(&a.message) != i18n::tr(summary) {
-                &a.message
-            } else {
-                hint
-            };
-            if i18n::tr(detail) != i18n::tr(summary) {
-                b.fit(b.r(282., 713., 910., 30.), detail, 15., false, t.muted);
-            }
-        }
     }
 }
 fn percent(n: Option<f64>) -> String {

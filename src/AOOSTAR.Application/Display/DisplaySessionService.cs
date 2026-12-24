@@ -1730,7 +1730,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         List<string> evidence,
         long started,
         string successMessage,
-        string commitFailureMessage, bool deferPanelTouch = false, LayoutOffset? resume = null)
+        string commitFailureMessage, bool deferPanelTouch = false, LayoutOffset? resume = null, LayoutOffset? preview = null)
     {
         // 触控自动重绑（§3.2）：quiet 内层自判内置活动态，no-op 不留痕。
         var rebind = deferPanelTouch
@@ -1777,6 +1777,20 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         evidence.Add($"checks={checkDetail}");
 
         // 落库：整个动作里唯一带 SAVE_TO_DATABASE 的一次调用（§5.2 / §7.2）。
+        if (preview is { } target)
+        {
+            if (GFlipLayout.Read(afterB) is not { } layout || layout.X != target.X || layout.Y != target.Y ||
+                !GFlipTouch.SameTarget(GFlipTouch.Target(afterB), builtIn) || !layout.Accepts(afterB, target) ||
+                positions.Any(p => !afterB.ActiveTargets.Any(t => t.GdiDeviceName == p.GdiDeviceName &&
+                    t.Bounds.Left == p.X && t.Bounds.Top == p.Y)))
+            {
+                var failed = RestoreAfterFailure(DisplayCode.ReadbackMismatch, "临时布局与请求不符", evidence);
+                return Finish(failed.Result, action, builtIn, mode, null, failed.RollbackOk, started);
+            }
+            _preview = (layout, positions);
+            return Finish(DisplayOperationResult.Success("等待确认屏幕位置", evidence.ToArray()),
+                action, builtIn, mode, null, false, started);
+        }
         var persisted = _platform.ApplyPositions(positions, PositionApplyMode.Persist);
         evidence.Add($"persist={persisted.Code}");
         evidence.AddRange(persisted.Evidence);
@@ -1875,11 +1889,32 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
     public Task<DisplayOperationResult> ApplyExtendedLayoutAsync(LayoutOffset offset) =>
         GuardAsync("ApplyExtendedLayoutAsync", () => ApplyExtendedLayoutCore(offset));
 
-    private Task<DisplayOperationResult> ApplyExtendedLayoutCore(LayoutOffset offset)
+    // Interactive edits remain temporary until the user accepts them in the desktop window.
+    private (GFlipLayout Layout, IReadOnlyList<DisplayPositionTarget> Positions)? _preview;
+
+    public Task<DisplayOperationResult> PreviewLayoutAsync(LayoutOffset offset, int revision) =>
+        GuardAsync(nameof(PreviewLayoutAsync), () => ApplyExtendedLayoutCore(offset, revision));
+
+    public Task<DisplayOperationResult> KeepLayoutAsync() => GuardAsync(nameof(KeepLayoutAsync), () =>
+    {
+        var preview = _preview;
+        _preview = null;
+        if (!CanMapTouch || preview is not { } p || GFlipLayout.Read(_platform.ReadState()) != p.Layout ||
+            _platform.ReadPending() != null)
+            return Task.FromResult(DisplayOperationResult.Failure(DisplayCode.InvalidConfig, "显示配置已变化"));
+        var result = _platform.ApplyPositions(p.Positions, PositionApplyMode.Persist);
+        if (!result.Ok) return Task.FromResult(result);
+        if (GFlipLayout.Read(_platform.ReadState()) != p.Layout)
+            return Task.FromResult(DisplayOperationResult.Failure(DisplayCode.ReadbackMismatch, "保存后位置已变化"));
+        _lastExtendedOffset = new LayoutOffset(p.Layout.X, p.Layout.Y);
+        return Task.FromResult(result);
+    });
+
+    private Task<DisplayOperationResult> ApplyExtendedLayoutCore(LayoutOffset offset, int? revision = null)
     {
         var started = _time.GetTimestamp();
 
-        _lastExtendedOffset = offset;
+        if (revision == null) _lastExtendedOffset = offset;
 
         // 远程会话前置（#81.3，与 EnsureExtended 同一条）：RDP 的虚拟屏上"摆位"没有意义，
         // 且写的是机器级显示库。
@@ -1910,6 +1945,9 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         }
 
         var beforeState = _platform.ReadState();
+        if (revision is int expected && (!CanMapTouch || GFlipLayout.Read(beforeState) is not { } layout ||
+            layout.Revision != expected || !layout.Accepts(beforeState, offset)))
+            return Task.FromResult(DisplayOperationResult.Failure(DisplayCode.InvalidConfig, "显示布局无效或已变化"));
         if (beforeState.PhysicalExternalTargets.Count == 0)
         {
             return Finish(
@@ -2024,7 +2062,8 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
             evidence,
             started,
             successMessage: "相对位置已应用（相对主屏），并已落库",
-            commitFailureMessage: "相对位置已生效并落库，但 pending 提交失败（超时由看门狗按快照回滚）");
+            commitFailureMessage: "相对位置已生效并落库，但 pending 提交失败（超时由看门狗按快照回滚）",
+            preview: revision.HasValue ? offset : null);
     }
 
     /// <summary>
@@ -2442,6 +2481,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
 
 private Task<DisplayOperationResult> RestoreLastConfigAsyncCore()
     {
+        _preview = null;
         var started = _time.GetTimestamp();
         var backup = _platform.ReadBackup();
 

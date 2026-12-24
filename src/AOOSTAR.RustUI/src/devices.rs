@@ -12,14 +12,148 @@ struct Screen {
     height: i32,
     primary: bool,
 }
+#[derive(Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub(super) struct Layout {
+    pub revision: i32,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+}
+impl Layout {
+    fn matches(&self, s: &Screen) -> bool {
+        !s.primary && (s.x, s.y, s.width, s.height) == (self.x, self.y, self.width, self.height)
+    }
+}
+
+struct Grab {
+    start: Pos2,
+    initial: Screen,
+    scale: f32,
+    direction: f32,
+}
+
 #[derive(Default)]
 pub(super) struct Displays {
+    revision: Option<i32>,
+    draft: Option<Screen>,
+    grab: Option<Grab>,
     screens: Vec<Screen>,
     index: usize,
     last: Option<Instant>,
 }
 
 impl Displays {
+    pub(super) fn clear_edit(&mut self) {
+        self.grab = None;
+        self.draft = None;
+    }
+    // Work in physical pixels throughout. The preview may rescale after crossing
+    // an edge, so keep the press-time scale until the pointer is released.
+    fn snap(&self, panel: usize, x: i32, y: i32, threshold: i32) -> Option<Screen> {
+        let p = self.screens[panel];
+        let others = || {
+            self.screens
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| *i != panel)
+                .map(|(_, s)| *s)
+        };
+        let aligned = |v: i32, start: i32, size: i32, len: i32| {
+            let end = start + size - len;
+            let nearest = [start, end, (start + end) / 2]
+                .into_iter()
+                .min_by_key(|a| a.abs_diff(v))
+                .unwrap();
+            if nearest.abs_diff(v) <= threshold as u32 {
+                nearest
+            } else {
+                v.clamp(start - len + 1, start + size - 1)
+            }
+        };
+        others()
+            .flat_map(|s| {
+                let sx = aligned(x, s.x, s.width, p.width);
+                let sy = aligned(y, s.y, s.height, p.height);
+                [
+                    (s.x - p.width, sy),
+                    (s.x + s.width, sy),
+                    (sx, s.y - p.height),
+                    (sx, s.y + s.height),
+                ]
+            })
+            .filter(|&(a, b)| {
+                (-32768..=32767).contains(&a)
+                    && (-32768..=32767).contains(&b)
+                    && !others().any(|s| {
+                        a < s.x + s.width
+                            && a + p.width > s.x
+                            && b < s.y + s.height
+                            && b + p.height > s.y
+                    })
+            })
+            .min_by_key(|&(a, b)| {
+                (i64::from(x) - i64::from(a)).pow(2) + (i64::from(y) - i64::from(b)).pow(2)
+            })
+            .map(|(x, y)| Screen { x, y, ..p })
+    }
+
+    fn interact(&mut self, b: &Board, area: Rect, panel: usize) {
+        let rects = self.preview_rects(area, Some(panel));
+        let initial = self.draft.unwrap_or(self.screens[panel]);
+        for (i, r) in rects.into_iter().enumerate() {
+            let movable = i == panel || self.screens.len() == 2;
+            let response = b.ui.interact(
+                r.shrink(2. * b.s),
+                Id::new(("layout", i)),
+                if movable {
+                    Sense::click_and_drag()
+                } else {
+                    Sense::click()
+                },
+            );
+            if response.clicked() {
+                self.index = i;
+            }
+            if !movable {
+                continue;
+            }
+            let hit = response.on_hover_cursor(CursorIcon::Grab);
+            if hit.drag_started()
+                && let Some(start) = b.ui.input(|i| i.pointer.press_origin())
+            {
+                self.index = panel;
+                self.grab = Some(Grab {
+                    start,
+                    initial,
+                    scale: r.width() / self.screens[i].width as f32,
+                    direction: if i == panel { 1. } else { -1. },
+                });
+            }
+            if (hit.dragged() || hit.drag_stopped())
+                && let (Some(g), Some(pos)) = (&self.grab, hit.interact_pointer_pos())
+            {
+                let d = (pos - g.start) * g.direction / g.scale;
+                let v = |x: i32, d: f32| (x as f32 + d).round().clamp(-32768., 32767.) as i32;
+                self.draft = self
+                    .snap(
+                        panel,
+                        v(g.initial.x, d.x),
+                        v(g.initial.y, d.y),
+                        (8. * b.s / g.scale) as i32,
+                    )
+                    .filter(|s| *s != self.screens[panel]);
+                b.ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
+            }
+        }
+        if !b.ui.input(|i| i.pointer.any_down()) {
+            self.grab = None;
+        }
+        if b.ui.input(|i| i.key_pressed(Key::Escape)) {
+            self.clear_edit();
+        }
+    }
     fn refresh(&mut self) {
         if self
             .last
@@ -73,11 +207,21 @@ impl Displays {
         if screens != self.screens {
             self.index = 0;
             self.screens = screens;
+            self.clear_edit();
         }
     }
 
+    #[cfg(test)]
     fn rects(&self, area: Rect) -> Vec<Rect> {
-        let bounds = self.screens.iter().map(|s| {
+        self.preview_rects(area, None)
+    }
+    fn preview_rects(&self, area: Rect, panel: Option<usize>) -> Vec<Rect> {
+        let bounds = self.screens.iter().enumerate().map(|(i, s)| {
+            let s = if panel == Some(i) {
+                self.draft.as_ref().unwrap_or(s)
+            } else {
+                s
+            };
             Rect::from_min_size(
                 pos2(s.x as f32, s.y as f32),
                 vec2(s.width as f32, s.height as f32),
@@ -116,6 +260,23 @@ impl Desktop {
         let title_w = b.text_width("桌面布局", 23., true).ceil().clamp(110., 398.);
         b.fit(b.r(280., 115., title_w, 44.), "桌面布局", 23., true, t.fg);
         let n = self.displays.screens.len();
+        let layout = self
+            .frame
+            .console
+            .as_ref()
+            .and_then(|c| c.layout)
+            .filter(|_| self.live_pipe() && self.frame.touch_mapping());
+        let panel = layout
+            .and_then(|l| self.displays.screens.iter().position(|s| l.matches(s)))
+            .filter(|_| n > 1);
+        let revision = layout.map(|l| l.revision);
+        if self.displays.revision != revision || panel.is_none() {
+            self.displays.clear_edit();
+            self.displays.revision = revision;
+            if let Some(i) = panel {
+                self.displays.index = i;
+            }
+        }
         if n > 0 {
             let count_x = 280. + title_w + 24.;
             b.fit_raw(
@@ -158,21 +319,30 @@ impl Desktop {
                 t.muted,
             );
         } else {
+            let bounds = area.shrink(27. * b.s);
+            if let Some(i) = panel {
+                self.displays.interact(b, bounds, i);
+            }
             for (i, r) in self
                 .displays
-                .rects(area.shrink(27. * b.s))
+                .preview_rects(bounds, panel)
                 .into_iter()
                 .enumerate()
             {
                 let r = r.shrink((3. * b.s).min(r.width().min(r.height()) * 0.06));
-                let hit = b.hit(&format!("monitor-{i}"), r);
-                if hit.clicked() {
-                    self.displays.index = i;
-                }
+                let hovered = if panel.is_none() {
+                    let hit = b.hit(&format!("monitor-{i}"), r);
+                    if hit.clicked() {
+                        self.displays.index = i;
+                    }
+                    hit.hovered()
+                } else {
+                    b.ui.rect_contains_pointer(r)
+                };
                 let active = self.displays.index == i;
                 let line = if active {
                     t.accent
-                } else if hit.hovered() {
+                } else if hovered {
                     t.blue
                 } else {
                     t.muted
@@ -188,6 +358,14 @@ impl Desktop {
                         line,
                     );
                 }
+                if panel == Some(i) && r.height() > 60. * b.s && r.width() > 75. * b.s {
+                    b.centered(
+                        r.center_bottom() - vec2(0., 14. * b.s),
+                        "GEM12",
+                        FontId::proportional(13. * b.s),
+                        line,
+                    );
+                }
                 if self.displays.screens[i].primary
                     && r.width() > 107. * b.s
                     && r.height() > 105. * b.s
@@ -200,7 +378,13 @@ impl Desktop {
                     );
                 }
             }
-            let s = &self.displays.screens[self.displays.index];
+            let s = if panel == Some(self.displays.index) {
+                self.displays
+                    .draft
+                    .unwrap_or(self.displays.screens[self.displays.index])
+            } else {
+                self.displays.screens[self.displays.index]
+            };
             b.text(
                 902.,
                 209.,
@@ -212,7 +396,9 @@ impl Desktop {
             b.text(
                 902.,
                 248.,
-                if s.primary {
+                if panel == Some(self.displays.index) {
+                    "GEM12"
+                } else if s.primary {
                     "主显示器"
                 } else {
                     "扩展区域"
@@ -242,17 +428,29 @@ impl Desktop {
                 b.fit(b.r(902., y - 17., 108., 34.), label, 16., false, t.muted);
                 b.fit(b.r(1019., y - 17., 194., 34.), &value, 17., true, t.fg);
             }
-            b.fit(
-                b.r(902., 447., 314., 34.),
-                if n > 1 {
-                    "选择左侧屏幕查看详情"
-                } else {
-                    "布局随 Windows 自动更新"
-                },
-                14.,
-                false,
-                t.muted,
-            );
+            if let (Some(d), Some(c)) = (self.displays.draft, self.frame.console.as_ref()) {
+                if b.act("layout-reset", b.r(902., 442., 146., 42.), "重置", false) {
+                    self.displays.clear_edit();
+                }
+                if b.act("layout-apply", b.r(1062., 442., 154., 42.), "应用", true) {
+                    self.tools.apply_layout(c, d.x, d.y);
+                    self.displays.clear_edit();
+                }
+            } else {
+                b.fit(
+                    b.r(902., 447., 314., 34.),
+                    if panel.is_some() {
+                        "拖动屏幕调整位置"
+                    } else if n > 1 {
+                        "选择左侧屏幕查看详情"
+                    } else {
+                        "布局随 Windows 自动更新"
+                    },
+                    14.,
+                    false,
+                    t.muted,
+                );
+            }
         }
         let panel = self.frame.panel();
         let links = [
@@ -692,6 +890,90 @@ mod tests {
     }
 
     #[test]
+    fn drag_previews_locally_and_only_applies_on_click() {
+        let ctx = Context::default();
+        let mut app = Desktop::new(&ctx);
+        app.hosted = true;
+        app.page = Page::Display;
+        app.received = Some(Instant::now());
+        app.frame.detected = "aoostaramd".into();
+        app.frame.device = Some(crate::metrics::DeviceInfo {
+            panel: true,
+            touch: true,
+            ..Default::default()
+        });
+        app.frame.console = Some(
+            serde_json::from_value(serde_json::json!({"layout":{
+            "X":1920,"Y":0,"Width":1920,"Height":1080,"Revision":51}}))
+            .unwrap(),
+        );
+        app.displays.last = Some(Instant::now());
+        let main = Screen {
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+            primary: true,
+        };
+        app.displays.screens = vec![
+            main,
+            Screen {
+                x: 1920,
+                primary: false,
+                ..main
+            },
+        ];
+        let draw = |a: &mut Desktop, events| {
+            let _ = ctx.run(
+                RawInput {
+                    events,
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                    ..Default::default()
+                },
+                |ctx| {
+                    CentralPanel::default()
+                        .frame(egui::Frame::NONE)
+                        .show(ctx, |ui| {
+                            a.display_page(&Board::new(ui, palette(false), 1280., 800.));
+                        });
+                },
+            );
+        };
+        let button = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            pressed,
+            button: PointerButton::Primary,
+            modifiers: Modifiers::NONE,
+        };
+        let start = pos2(710., 331.);
+        let target = pos2(160., 331.);
+        SENT.with_borrow_mut(Vec::clear);
+        draw(&mut app, vec![]);
+        draw(
+            &mut app,
+            vec![egui::Event::PointerMoved(start), button(start, true)],
+        );
+        draw(&mut app, vec![egui::Event::PointerMoved(target)]);
+        draw(&mut app, vec![button(target, false)]);
+        assert_eq!(app.displays.draft.unwrap().x, -1920);
+        SENT.with_borrow(|sent| assert!(sent.is_empty()));
+        let ok = pos2(1110., 466.);
+        draw(
+            &mut app,
+            vec![egui::Event::PointerMoved(ok), button(ok, true)],
+        );
+        draw(&mut app, vec![button(ok, false)]);
+        SENT.with_borrow(|sent| {
+            assert_eq!(sent.len(), 1);
+            let cmd: serde_json::Value =
+                serde_json::from_str(sent[0].strip_prefix("ui:").unwrap()).unwrap();
+            assert_eq!(cmd["op"], "offset");
+            assert_eq!(cmd["x"], -1920);
+            assert_eq!(cmd["index"], 51);
+        });
+        assert!(app.displays.draft.is_none());
+    }
+    #[test]
     fn host_language_frames_update_open_panels_without_discarding_drafts() {
         let ctx = Context::default();
         let mut app = Desktop::new(&ctx);
@@ -709,6 +991,45 @@ mod tests {
             assert!(app.language_open && app.clock.options.editing());
         }
         i18n::select("zh-Hans");
+    }
+    #[test]
+    fn panel_snap_uses_physical_edges_and_avoids_neighbors() {
+        let main = Screen {
+            x: 0,
+            y: 0,
+            width: 2560,
+            height: 1440,
+            primary: true,
+        };
+        let panel = Screen {
+            x: 2560,
+            y: 0,
+            width: 1920,
+            height: 1080,
+            primary: false,
+        };
+        let mut d = Displays {
+            screens: vec![main, panel],
+            ..Default::default()
+        };
+        for (x, y, a, b) in [
+            (-1900, 37, -1920, 0),
+            (2450, 333, 2560, 360),
+            (360, -1200, 320, -1080),
+            (30, 1440, 0, 1440),
+            (-1920, -1080, -1920, -1079),
+        ] {
+            let snap = d.snap(1, x, y, 60).unwrap();
+            assert_eq!((snap.x, snap.y), (a, b));
+        }
+        d.screens.push(Screen {
+            x: -1080,
+            y: 0,
+            width: 1080,
+            height: 1920,
+            primary: false,
+        });
+        assert_eq!(d.snap(1, -2300, 0, 60).unwrap().x, -3000);
     }
     #[test]
     fn monitor_map_keeps_orientation_and_negative_coordinates() {

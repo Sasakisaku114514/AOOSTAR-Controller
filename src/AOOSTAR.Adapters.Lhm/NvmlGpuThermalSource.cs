@@ -33,7 +33,8 @@ public sealed class NvmlGpuThermalSource : IGpuThermalSource
     private readonly object _gate = new();
 
     private Dictionary<string, (double? CoreMhz, double? MemMhz)> _clocks = new(StringComparer.Ordinal);
-    private bool _nvmlUnavailable;
+    private string? _adapterSet;
+    internal Func<Dictionary<string, (double? CoreMhz, double? MemMhz)>> Fetch { get; init; } = Build;
     private long _cachedAt = long.MinValue / 2;
     private readonly long _cacheMs;
 
@@ -50,12 +51,15 @@ public sealed class NvmlGpuThermalSource : IGpuThermalSource
     public IReadOnlyList<GpuThermalSample> Read()
     {
         var samples = _wddm.Read();
-        if (samples.Count == 0)
+        var nvidia = samples.Where(s => s.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
+            .Select(s => Normalize(s.Name)).Order(StringComparer.Ordinal).ToArray();
+        if (nvidia.Length == 0)
         {
+            lock (_gate) _adapterSet = null;
             return samples;
         }
 
-        var clocks = ReadClocks();
+        var clocks = ReadClocks(string.Join('|', nvidia));
         if (clocks.Count == 0)
         {
             return samples;
@@ -65,7 +69,7 @@ public sealed class NvmlGpuThermalSource : IGpuThermalSource
         foreach (var sample in samples)
         {
             var key = Normalize(sample.Name);
-            if (key.Length > 0 && clocks.TryGetValue(key, out var clock))
+            if (key.Length > 0 && nvidia.Count(k => k == key) == 1 && clocks.TryGetValue(key, out var clock))
             {
                 merged.Add(sample with
                 {
@@ -84,28 +88,17 @@ public sealed class NvmlGpuThermalSource : IGpuThermalSource
         return merged;
     }
 
-    private Dictionary<string, (double? CoreMhz, double? MemMhz)> ReadClocks()
+    private Dictionary<string, (double? CoreMhz, double? MemMhz)> ReadClocks(string adapterSet)
     {
         lock (_gate)
         {
             long now = Environment.TickCount64;
-            if (now - _cachedAt < _cacheMs || _nvmlUnavailable)
-            {
-                return _clocks;
-            }
+            long retry = _clocks.Count == 0 ? Math.Max(_cacheMs, 5000) : _cacheMs;
+            if (_adapterSet == adapterSet && now - _cachedAt < retry) return _clocks;
 
             _cachedAt = now;
-            var built = Build();
-            if (built.Count == 0)
-            {
-                // nvml.dll 缺失/非 N 卡：之后不再重试（避免每秒加载失败）。
-                _nvmlUnavailable = true;
-            }
-            else
-            {
-                _clocks = built;
-            }
-
+            _adapterSet = adapterSet;
+            _clocks = Fetch();
             return _clocks;
         }
     }
@@ -132,7 +125,8 @@ public sealed class NvmlGpuThermalSource : IGpuThermalSource
                 return result;
             }
 
-            for (uint i = 0; i < count; i++)
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (uint i = 0; i < Math.Min(count, 64u); i++)
             {
                 if (NvmlDeviceGetHandleByIndex(i, out IntPtr handle) != NvmlSuccess)
                 {
@@ -160,7 +154,8 @@ public sealed class NvmlGpuThermalSource : IGpuThermalSource
                 var key = Normalize(name.ToString());
                 if (key.Length > 0)
                 {
-                    result[key] = (core, mem);
+                    if (seen.Add(key)) result[key] = (core, mem);
+                else result.Remove(key);
                 }
             }
         }

@@ -454,6 +454,9 @@ public sealed record PowerApplyDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] double? SteadyPackagePowerW,
     bool Effective)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? VerificationId { get; init; }
+
     /// <summary>投影 <see cref="PowerApplyResult"/>。</summary>
     public static PowerApplyDto ToDto(PowerApplyResult result)
     {
@@ -464,7 +467,7 @@ public sealed record PowerApplyDto(
             result.Readback10s,
             result.Readback60s,
             result.SteadyPackagePowerW,
-            Effective: result.Code == ErrorCode.Ok);
+            Effective: result.Code == ErrorCode.Ok) { VerificationId = result.VerificationId };
     }
 }
 
@@ -508,6 +511,9 @@ public sealed record PowerReadDto(
     DateTimeOffset At,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] bool? AutoApplyOnBoot = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PowerVerification? Verification { get; init; }
+
     /// <summary>把领域快照投影成线上形态。</summary>
     /// <param name="snapshot">适配器读到的快照（三个分量允许为 <c>null</c>）。</param>
     /// <param name="channelKind">读通道标识（由装配点给出，非空）。</param>
@@ -525,7 +531,7 @@ public sealed record PowerReadDto(
             channelKind,
             isSealed,
             snapshot.At,
-            autoApplyOnBoot);
+            autoApplyOnBoot) { Verification = snapshot.Verification };
     }
 }
 
@@ -555,6 +561,9 @@ public sealed record PowerProbeDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] double? MaxW,
     string ChannelKind)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? SustainedMaxW { get; init; }
+
     /// <summary>投影一次探测结果，并把"不可写 ⇒ 无区间"钉成结构事实。</summary>
     /// <param name="info">适配器的探测结论。</param>
     /// <exception cref="ArgumentNullException"><paramref name="info"/> 为 null。</exception>
@@ -565,7 +574,7 @@ public sealed record PowerProbeDto(
         // 强制置 null 而不是信任实现方：某个探针适配器在只读分支里填了默认 30/70，
         // 在 UI 上表现为"滑块能拖但写不动"，比"没有滑块"难查得多。
         return info.IsWritable
-            ? new PowerProbeDto(true, info.MinW, info.MaxW, info.ChannelKind)
+            ? new PowerProbeDto(true, info.MinW, info.MaxW, info.ChannelKind) { SustainedMaxW = info.SustainedMaxW }
             : new PowerProbeDto(false, null, null, info.ChannelKind);
     }
 }

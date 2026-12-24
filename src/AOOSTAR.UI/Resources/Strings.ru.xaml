@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--
@@ -43,6 +43,8 @@
     <sys:String x:Key="S.Language.English">English</sys:String>
 
     <sys:String x:Key="S.Tray.Tip">AOOSTAR Controller · Дисплей и сенсорное управление</sys:String>
+    <sys:String x:Key="S.Tray.PowerMode">Режим производительности</sys:String>
+    <sys:String x:Key="S.Tray.FanMode">Режим вентилятора</sys:String>
     <sys:String x:Key="S.Tray.ShowMain">Показать главное окно</sys:String>
     <sys:String x:Key="S.Tray.RestoreLast">Восстановить предыдущую конфигурацию дисплея</sys:String>
     <sys:String x:Key="S.Tray.Exit">Выход</sys:String>
@@ -400,6 +402,27 @@
     <sys:String x:Key="S.Storage.SmartInfoHeader">Сведения S.M.A.R.T.</sys:String>
     <sys:String x:Key="S.Storage.SmartAttrName">Имя</sys:String>
     <sys:String x:Key="S.Storage.SmartAttrValue">Значение</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WarningBits">Биты критического предупреждения</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Spare">Доступный резерв</sys:String>
+    <sys:String x:Key="S.Storage.Attr.SpareLimit">Порог резерва</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Used">Износ</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsRead">Прочитано единиц данных</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsWritten">Записано единиц данных</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ReadCommands">Команды чтения хоста</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WriteCommands">Команды записи хоста</sys:String>
+    <sys:String x:Key="S.Storage.Attr.BusyMinutes">Время занятости контроллера</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ErrorEntries">Записи в журнале ошибок</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WarmMinutes">Время при повышенной температуре</sys:String>
+    <sys:String x:Key="S.Storage.Attr.HotMinutes">Время при критической температуре</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Sensor">Датчик температуры</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Reallocated">Переназначенные секторы</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PowerRaw">Время работы (сырое значение)</sys:String>
+    <sys:String x:Key="S.Storage.Attr.TempRaw">Температура (сырое значение)</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PendingSectors">Нестабильные секторы</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Uncorrectable">Неисправимые секторы</sys:String>
+    <sys:String x:Key="S.Storage.Attr.CrcErrors">Ошибки CRC интерфейса</sys:String>
+    <sys:String x:Key="S.Storage.Attr.AtaRaw">Атрибут производителя (сырое значение)</sys:String>
+    <sys:String x:Key="S.Storage.SmartRefresh">Обновить SMART</sys:String>
     <sys:String x:Key="S.Storage.SmartRetry">Повторить</sys:String>
     <sys:String x:Key="S.Storage.SmartIdentityWarning">Внимание: эти данные SMART могут относиться не к этому накопителю.</sys:String>
     <sys:String x:Key="S.Storage.SmartUnavailable">Расширенное чтение SMART недоступно</sys:String>
@@ -632,6 +655,21 @@
     <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}. {notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">Текущее значение неизвестно (предпочтения ещё не прочитаны)</sys:String>
     <sys:String x:Key="S.Power.Auto.NotSaved">Переключатель не сохранён: {reason}</sys:String>
+    <sys:String x:Key="S.Curve.Axis">ШИМ вентилятора</sys:String>
+    <sys:String x:Key="S.Curve.Target">Целевое значение</sys:String>
+    <sys:String x:Key="S.Curve.Undo">Отменить</sys:String>
+    <sys:String x:Key="S.Curve.Redo">Повторить</sys:String>
+    <sys:String x:Key="S.Curve.Reset">Сбросить</sys:String>
+    <sys:String x:Key="S.Curve.Locked">Включите управление вентилятором, чтобы изменить кривую.</sys:String>
+    <sys:String x:Key="S.Curve.Draft">Черновик не применён · Пунктиром показана исходная кривая</sys:String>
+    <sys:String x:Key="S.Curve.Drag">Перетаскивайте точки или используйте клавиши со стрелками.</sys:String>
+    <sys:String x:Key="S.Power.Confirming">Запись лимитов мощности…</sys:String>
+    <sys:String x:Key="S.Power.Range.Burst">Пик {min}–{max} Вт · длительно до {cap} Вт</sys:String>
+    <sys:String x:Key="S.Power.Written">Лимиты мощности записаны</sys:String>
+    <sys:String x:Key="S.Power.Drift">Значение {field} отличается. Задано {expected} Вт, получено {actual} Вт.</sys:String>
+    <sys:String x:Key="S.Power.InvalidLimits">Недопустимые лимиты мощности. Запись приостановлена. Проверьте устройство.</sys:String>
+    <sys:String x:Key="S.Power.Unverified">Лимиты записаны, но проверить их не удалось. Проверьте их позже на странице мощности.</sys:String>
+    <sys:String x:Key="S.Power.Notice.Unconfirmed">Изменение мощности не подтверждено. Проверьте фактическое значение. {reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">Служба не подключена, настройки не применены</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">Настройки не применены, повторите позже</sys:String>
     <sys:String x:Key="S.Power.Hint.NotConnected">Служба не подключена, настройки мощности временно недоступны</sys:String>
@@ -726,4 +764,6 @@
     <sys:String x:Key="S.Platform.Limited">Повторите позже.</sys:String>
     <sys:String x:Key="S.Platform.Timeout">Время ожидания истекло.</sys:String>
     <sys:String x:Key="S.Platform.Service">Проверьте подключение.</sys:String>
+    <sys:String x:Key="S.Platform.NoticeTitle">Изменения и условия использования</sys:String>
+    <sys:String x:Key="S.Platform.NoticeError">Не удалось открыть или сохранить условия. Проверьте установку и права учётной записи.</sys:String>
 </ResourceDictionary>

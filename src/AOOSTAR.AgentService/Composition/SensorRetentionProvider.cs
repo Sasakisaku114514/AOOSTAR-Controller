@@ -185,7 +185,7 @@ public sealed class SensorRetentionProvider : ISensorProvider
             var slots = frame.Where(r => r.Id.ToString().StartsWith("storage.capacity.total.", StringComparison.Ordinal))
                 .GroupBy(r => r.Id.Canonical.Split('.')[^1])
                 .ToDictionary(group => group.Key, group => group.First().Hardware);
-            if (slots.Count > 0)
+            if (slots.Count > 0 || _lastValid.Keys.Any(k => k.Canonical.StartsWith("storage.capacity.total.", StringComparison.Ordinal)))
             {
                 foreach (var pair in _lastValid.ToArray())
                 {
@@ -317,5 +317,6 @@ public sealed class SensorRetentionProvider : ISensorProvider
 
     /// <summary>「有值」的唯一判据：非 null 且有限（<c>NaN</c>/<c>±Infinity</c> 与 null 同义）。</summary>
     private static bool IsUsableValue(in SensorReading reading) =>
+        reading.State == CapabilityState.Supported && reading.Error == ErrorCode.Ok &&
         reading.Value is { } value && double.IsFinite(value);
 }

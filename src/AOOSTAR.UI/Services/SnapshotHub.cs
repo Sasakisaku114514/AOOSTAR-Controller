@@ -39,6 +39,36 @@ internal sealed class SnapshotHub
     /// <summary>新快照到达（同一线程内同步回调；订阅方自行切到 UI 线程）。</summary>
     public event EventHandler<SensorSnapshot>? Updated;
 
+    public void Invalidate() => Last = null;
+
+    // All consumers run on the UI dispatcher. Keep the device timestamp, including
+    // when a new service frame contains values retained from an older sample.
+    internal static SensorSnapshot Current(SensorSnapshot frame, DateTimeOffset now, int interval)
+    {
+        AOOSTAR.Application.Protocol.ReadingDto[]? filtered = null;
+        for (int i = 0; i < frame.Readings.Count; i++)
+        {
+            var r = frame.Readings[i];
+            if (r.Value == null || DesktopHost.Valid(r, now, interval)) continue;
+            filtered ??= frame.Readings.ToArray();
+            filtered[i] = r with { Value = null };
+        }
+        return filtered == null ? frame : frame with { Readings = filtered };
+    }
+
+    internal sealed class FanSource(SnapshotHub hub, Func<int> interval) : ISensorSnapshotSource
+    {
+        public Task<UiReadResult<SensorSnapshot>> ReadAsync(CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            int ms = interval();
+            return Task.FromResult(hub.Last is { } frame &&
+                Environment.TickCount64 - hub.PublishAt <= Math.Clamp(ms, 1000, 5000) * 3
+                ? UiReadResult<SensorSnapshot>.Ok(Current(frame, DateTimeOffset.UtcNow, ms))
+                : UiReadResult<SensorSnapshot>.NotConnected);
+        }
+    }
+
     /// <summary>
     /// 发布一帧。
     /// </summary>

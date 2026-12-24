@@ -32,16 +32,18 @@
     <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
   </ItemGroup>
 
-  <!-- 仅正式发布或显式联合构建携带 Rust 桌面。保留独立 WPF 构建供诊断和回退。 -->
-  <!-- The packaged host keeps the installer's read-only handshake. Development builds
-       retain the legacy UI capture and IPC test harnesses for regression tests. -->
-  <PropertyGroup Condition="'$(RustDesktopPath)' != ''">
-    <DefineConstants>$(DefineConstants);AOOSTAR_SHIPPING</DefineConstants>
-  </PropertyGroup>
   <ItemGroup Condition="'$(RustDesktopPath)' != ''">
-    <Compile Remove="Services\SelfTest.cs;Services\Ipc\IpcProbe.cs" />
     <Content Include="$(RustDesktopPath)" Link="AOOSTARController.Desktop.exe"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" ExcludeFromSingleFile="true" />
     <AssemblyMetadata Include="RustDesktopSHA256" Value="$(RustDesktopSHA256)" Condition="'$(RustDesktopSHA256)' != ''" />
+  </ItemGroup>
+  <!-- The product host has no XAML desktop, detail windows or visual fallback. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);AOOSTAR_SHIPPING</DefineConstants>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Remove="Runtime.xaml" />
+    <ApplicationDefinition Include="Runtime.xaml" />
   </ItemGroup>
 </Project>

@@ -461,6 +461,7 @@ public sealed class PowerLimitService : IPowerApplyGate
     {
         ArgumentNullException.ThrowIfNull(target);
 
+        target = _defaults.ResolveCustomTarget(target);
         var outcome = await ApplyCoreAsync(target, userConfirmed, () => IsWritableTarget(target), verify, ct)
             .ConfigureAwait(false);
 

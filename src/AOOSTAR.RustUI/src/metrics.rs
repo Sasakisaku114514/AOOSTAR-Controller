@@ -180,6 +180,8 @@ pub struct Frame {
     pub language_unsaved: bool,
     pub model: String,
     pub online: bool,
+    pub connected: Option<bool>,
+    pub console: Option<crate::tools::Console>,
     pub cloud: bool,
     pub fan: String,
     pub power: String,

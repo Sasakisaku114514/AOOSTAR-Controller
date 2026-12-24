@@ -38,6 +38,13 @@ public sealed class TrayAndHotkey : IDisposable
     private const int MenuShow = 1;
     private const int MenuRestore = 2;
     private const int MenuExit = 3;
+    private const int FirstMode = 10;
+    private const uint MfPopup = 0x10, MfChecked = 8, MfGray = 1;
+    internal sealed record Mode(string Action, string Label, bool Enabled, bool Active);
+    internal sealed record Modes(Mode[] Power, Mode[] Fan);
+    internal Func<Task<Modes>>? ReadModes { get; init; }
+    internal Func<string, Task>? ApplyMode { get; init; }
+    private bool _menuOpen;
 
     private const uint NifMessage = 0x01;
     private const uint NifIcon = 0x02;
@@ -201,6 +208,19 @@ public sealed class TrayAndHotkey : IDisposable
         _icon.Dispose();
     }
 
+    public void Warn(string text) => Notify(text, true);
+
+    internal void Notify(string text, bool warning = false)
+    {
+        if (!TrayAvailable || string.IsNullOrWhiteSpace(text)) return;
+        var data = CreateIconData();
+        data.UFlags = 0x10; // NIF_INFO
+        data.SzInfoTitle = "AOOSTAR Controller";
+        data.SzInfo = text.Length > 255 ? text[..255] : text;
+        data.DwInfoFlags = warning ? 2 : 1;
+        NativeUi.Shell_NotifyIcon(NimModify, ref data);
+    }
+
     private bool AddTrayIcon()
     {
         var data = CreateIconData();
@@ -319,19 +339,66 @@ public sealed class TrayAndHotkey : IDisposable
         ShowTrayMenu();
     }
 
-    private void ShowTrayMenu()
+    private static void AddModes(IntPtr menu, string label, Mode[] choices, List<Mode> actions)
     {
+        var child = NativeUi.CreatePopupMenu();
+        if (child == IntPtr.Zero) return;
+        try
+        {
+            foreach (var mode in choices)
+            {
+                uint flags = (mode.Enabled ? MfString : MfGray) | (mode.Active ? MfChecked : 0);
+                if (!NativeUi.AppendMenu(child, flags, new IntPtr(FirstMode + actions.Count), mode.Label)) return;
+                actions.Add(mode);
+                if (mode.Active) label += "    " + mode.Label;
+            }
+            if (NativeUi.AppendMenu(menu, MfPopup, child, label))
+                child = IntPtr.Zero; // Parent now owns this submenu.
+        }
+        finally
+        {
+            if (child != IntPtr.Zero) NativeUi.DestroyMenu(child);
+        }
+    }
+
+    private async void ShowTrayMenu()
+    {
+        if (_disposed || _menuOpen) return;
+        _menuOpen = true;
+        try
+        {
+            var modes = ReadModes is null ? null : await ReadModes();
+            if (!_disposed && TrackMenu(modes) is { Enabled: true } selected && ApplyMode is not null)
+                await ApplyMode(selected.Action);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (!_disposed) Warn(LocalizerHost.Current.Get("S.Error.ControlUnavailable"));
+        }
+        finally { _menuOpen = false; }
+    }
+
+    private Mode? TrackMenu(Modes? modes)
+    {
+        List<Mode> actions = [];
         var menu = NativeUi.CreatePopupMenu();
         if (menu == IntPtr.Zero)
         {
             _report(DisplayCode.PlatformUnavailable, LocalizedText.Format("S.Tray.MenuOpenRetry"));
-            return;
+            return null;
         }
 
         try
         {
             // 菜单文字每次现取（B0-3）：原生菜单不吃 WPF 绑定，切语言后下次右键就是新语言。
             NativeUi.AppendMenu(menu, MfString, new IntPtr(MenuShow), LocalizerHost.Current.Get("S.Tray.ShowMain"));
+            if (modes != null)
+            {
+                NativeUi.AppendMenu(menu, MfSeparator, IntPtr.Zero, item: null);
+                AddModes(menu, LocalizerHost.Current.Get("S.Tray.PowerMode"), modes.Power, actions);
+                AddModes(menu, LocalizerHost.Current.Get("S.Tray.FanMode"), modes.Fan, actions);
+                NativeUi.AppendMenu(menu, MfSeparator, IntPtr.Zero, item: null);
+            }
             NativeUi.AppendMenu(menu, MfString, new IntPtr(MenuRestore), LocalizerHost.Current.Get("S.Tray.RestoreLast"));
             NativeUi.AppendMenu(menu, MfSeparator, IntPtr.Zero, item: null);
             NativeUi.AppendMenu(menu, MfString, new IntPtr(MenuExit), LocalizerHost.Current.Get("S.Tray.Exit"));
@@ -339,7 +406,7 @@ public sealed class TrayAndHotkey : IDisposable
             if (!NativeUi.GetCursorPos(out var cursor))
             {
                 _report(DisplayCode.PlatformUnavailable, LocalizedText.Format("S.Tray.MenuOpenRetryShort"));
-                return;
+                return null;
             }
 
             // 必须先置前台：否则菜单在别处点击时不会关闭（MSDN 对 TrackPopupMenu 的硬性要求）。
@@ -355,6 +422,8 @@ public sealed class TrayAndHotkey : IDisposable
             // 菜单关闭后给消息队列拍一下，避免菜单残影（托盘菜单的既有惯例）。
             NativeUi.PostMessage(_hwnd, NativeUi.WmNull, IntPtr.Zero, IntPtr.Zero);
 
+            int index = command.ToInt32() - FirstMode;
+            if ((uint)index < actions.Count) return actions[index];
             switch (command.ToInt64())
             {
                 case MenuShow:
@@ -370,6 +439,7 @@ public sealed class TrayAndHotkey : IDisposable
                     // 用户点了菜单外面（TrackPopupMenuEx 返回 0）：什么都不做。
                     break;
             }
+            return null;
         }
         finally
         {

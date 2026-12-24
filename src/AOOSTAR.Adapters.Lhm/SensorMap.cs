@@ -587,8 +587,8 @@ public sealed partial class SensorMap
     {
         var gpus = snapshot
             .Where(s => s.HardwareKind.StartsWith("Gpu", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(s => s.HardwareName, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .GroupBy(s => (Name: s.HardwareName, Instance: s.HardwareInstanceId ?? ""))
+            .OrderBy(g => g.Key.Name, StringComparer.Ordinal).ThenBy(g => g.Key.Instance, StringComparer.Ordinal)
             .ToList();
 
         if (gpus.Count == 0)
@@ -601,8 +601,11 @@ public sealed partial class SensorMap
         var issuedKeys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var gpu in gpus)
         {
-            var key = GpuKey(gpu.Key, issuedKeys);
+            var key = GpuKey(gpu.Key.Name, issuedKeys);
             var sensors = gpu.ToList();
+            // Name-only WDDM samples cannot disambiguate two identical GPUs.
+            var thermal = gpus.Count(g => CanonicalGpuName(g.Key.Name) == CanonicalGpuName(gpu.Key.Name)) == 1
+                ? FindThermal(gpuThermals, gpu.Key.Name) : null;
             var smallData = sensors.Where(s => TypeIs(s.SensorType, TypeSmallData)).ToList();
 
             Emit(
@@ -635,13 +638,13 @@ public sealed partial class SensorMap
                     result, used, $"gpu.{key}.temperature", SensorKind.Temperature, UnitCelsius,
                     lhmTemperature, at);
             }
-            else if (FindThermal(gpuThermals, gpu.Key)?.TemperatureC is { } wddmTemperature)
+            else if (thermal?.TemperatureC is { } wddmTemperature)
             {
                 // 只有系统层确实给出读数才补这条 id：没有来源时不产出（不猜、不画空卡），
                 // 与"本机型没有这个传感器"的既有语义保持一致。
                 EmitValue(
                     result, used, $"gpu.{key}.temperature", SensorKind.Temperature, UnitCelsius,
-                    wddmTemperature, gpu.Key, at);
+                    wddmTemperature, gpu.Key.Name, at);
             }
 
             Emit(
@@ -650,20 +653,20 @@ public sealed partial class SensorMap
 
             // 2026-12-03：显存频率。LHM 的 AmdGpu 节点不产 Clock（204 的 780M 实测），
             // 用 WDDM ADAPTERPERFDATA 的 MemoryFrequency（N 卡优先 NVML）回填；读不到（0/缺席）不产出。
-            if (FindThermal(gpuThermals, gpu.Key)?.MemoryFrequencyMhz is { } wddmMemMhz)
+            if (thermal?.MemoryFrequencyMhz is { } wddmMemMhz)
             {
                 EmitValue(
                     result, used, $"gpu.{key}.clock.memory", SensorKind.Clock, UnitMegahertz,
-                    wddmMemMhz, gpu.Key, at);
+                    wddmMemMhz, gpu.Key.Name, at);
             }
 
             // 2026-12-03：核心频率。仅 NVIDIA NVML 提供（204 的 3060 实测 210 MHz）；
             // A 卡无来源（ADLX 无 C 导出、D3DKMT node 0xC000000D），缺席不产出。
-            if (FindThermal(gpuThermals, gpu.Key)?.CoreClockMhz is { } coreMhz)
+            if (thermal?.CoreClockMhz is { } coreMhz)
             {
                 EmitValue(
                     result, used, $"gpu.{key}.clock.core", SensorKind.Clock, UnitMegahertz,
-                    coreMhz, gpu.Key, at);
+                    coreMhz, gpu.Key.Name, at);
             }
         }
     }
@@ -679,18 +682,16 @@ public sealed partial class SensorMap
         }
 
         var want = CanonicalGpuName(hardwareName);
+        GpuThermalSample? match = null;
         foreach (var thermal in thermals)
         {
-            if (CanonicalGpuName(thermal.Name) == want)
-            {
-                return thermal;
-            }
+            if (CanonicalGpuName(thermal.Name) != want) continue;
+            if (match.HasValue) return null;
+            match = thermal;
         }
-
-        return null;
+        return match;
     }
 
-    /// <summary>写出一条"非 LHM 来源"的读数（值为 <c>null</c> 时仍产出，便于 UI 区分"存在但没读到"）。</summary>
     private static void EmitValue(
         List<SensorReading> result,
         HashSet<string> used,
@@ -725,7 +726,7 @@ public sealed partial class SensorMap
         HashSet<string> used)
     {
         var gpu = PreferredGpu(snapshot);
-        if (gpu.Count == 0)
+        if (gpu.Count == 0 || gpu.Select(s => s.HardwareInstanceId).Distinct().Skip(1).Any())
         {
             return;
         }

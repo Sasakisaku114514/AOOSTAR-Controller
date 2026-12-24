@@ -11,6 +11,7 @@ using AOOSTAR.Application.Protocol;
 using AOOSTAR.Application.State;
 using AOOSTAR.Domain;
 using AOOSTAR.Domain.Ports;
+using AOOSTAR.Domain.Power;
 using AOOSTAR.Infrastructure.Audit;
 using AOOSTAR.Infrastructure.Capability;
 using AOOSTAR.Infrastructure.Logging;
@@ -2048,8 +2049,8 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
             // 后续所有 fan.set 一起堵住。不可并发由 service/provider 内部单飞保证（SDS §4.3）。
             outcome = await _power.ApplyAsync(
                 new PowerLimitTarget(stapm, pptFast, pptSlow),
-                userConfirmed ?? false,
-                ct).ConfigureAwait(false);
+                userConfirmed ?? false, persistPreference: true,
+                PowerVerifyProfile.Interactive, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -2204,7 +2205,8 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         try
         {
             // 档位名 → 三元组的映射在服务端（单一真相）；settings-only 路径在门内只写偏好文件。
-            outcome = await _power.ApplyAsync(normalizedPreset, userConfirmed ?? false, autoApplyOnBoot, ct).ConfigureAwait(false);
+            outcome = await _power.ApplyAsync(normalizedPreset, userConfirmed ?? false, autoApplyOnBoot,
+                persistPreference: true, PowerVerifyProfile.Interactive, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -16,14 +16,29 @@ public sealed record PowerLimitTarget(double? StapmW, double? PptFastW, double? 
 /// <param name="MinW">可写窗口下界（W）。</param>
 /// <param name="MaxW">可写窗口上界（W）。</param>
 /// <param name="ChannelKind">写入通道标识（例如 <c>smu-unverified</c>），用于审计与诊断。</param>
-public sealed record PowerLimitInfo(bool IsWritable, double? MinW, double? MaxW, string ChannelKind);
+public sealed record PowerLimitInfo(bool IsWritable, double? MinW, double? MaxW, string ChannelKind)
+{
+    public double? SustainedMaxW { get; init; }
+}
 
 /// <summary>一次功耗快照（SDS §4.3）。</summary>
 /// <param name="StapmW">STAPM 值；读不到为 <c>null</c>（不得用 0 兜底）。</param>
 /// <param name="PptFastW">PPT fast 值。</param>
 /// <param name="PptSlowW">PPT slow 值。</param>
 /// <param name="At">采样时刻（UTC）。</param>
-public sealed record PowerLimitSnapshot(double? StapmW, double? PptFastW, double? PptSlowW, DateTimeOffset At);
+public sealed record PowerLimitSnapshot(double? StapmW, double? PptFastW, double? PptSlowW, DateTimeOffset At)
+{
+    public PowerVerification? Verification { get; init; }
+}
+
+public sealed record PowerVerification(Guid Id, string Status, string? Component = null,
+    double? ExpectedW = null, double? ActualW = null)
+{
+    public const string Pending = "pending";
+    public const string Matched = "matched";
+    public const string Mismatch = "mismatch";
+    public const string Unavailable = "unavailable";
+}
 
 /// <summary>
 /// 一次功耗写入的结果（SDS §4.3）。
@@ -40,7 +55,10 @@ public sealed record PowerApplyResult(
     double? Readback10s,
     double? Readback60s,
     double? SteadyPackagePowerW,
-    DateTimeOffset AppliedAt);
+    DateTimeOffset AppliedAt)
+{
+    public Guid? VerificationId { get; init; }
+}
 
 /// <summary>
 /// 功耗限制端口（SDS §4.3）。

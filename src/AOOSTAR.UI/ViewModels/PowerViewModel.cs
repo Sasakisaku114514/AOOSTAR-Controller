@@ -3,6 +3,7 @@ using System.Windows.Input;
 using AOOSTAR.Application.Power;
 using AOOSTAR.Application.Protocol;
 using AOOSTAR.Domain.Power;
+using AOOSTAR.Domain.Ports;
 using AOOSTAR.Infrastructure.Capability;
 using AOOSTAR.Infrastructure.Ipc;
 using AOOSTAR.UI.Services;
@@ -164,6 +165,10 @@ public sealed class PowerViewModel : ObservableObject
     // 是否成功读到过一拍。它区分"还没有任何数据"与"有数据但这一拍没读到"：
     // 前者才该显示破折号，后者必须保留上一拍的结论（见 Apply）。
     private bool _hasCurrentPower;
+    private double? _sustainedMaxW;
+    private Guid? _watchId;
+    private long _appliedGeneration;
+    internal event Action<string>? VerificationWarning;
     private string _customWatts = string.Empty;
     private bool _lastSealed;
     private bool _autoApplyOnBoot;
@@ -302,7 +307,7 @@ public sealed class PowerViewModel : ObservableObject
     /// </remarks>
     public bool CanApply => !App.ReadOnly && _isConnected && !IsApplying && !_toggleInFlight
         && _capabilitySupported && !_lastSealed;
-    internal bool CanApplyFromDesktop => CanApply && _lastRead is not null &&
+    internal bool CanApplyFromDesktop => CanApply && _lastRead is not null && Environment.TickCount64 - _tierReadAt <= 5000 &&
         (_capabilities is null || _capabilityChecked);
 
     /// <summary>
@@ -436,7 +441,9 @@ public sealed class PowerViewModel : ObservableObject
     /// </para>
     /// </remarks>
     public string RangeText => HasRange
-        ? Render(L10n.Of("S.Power.Range.Value", ("min", _rangeMinW!.Value), ("max", _rangeMaxW!.Value)))
+        ? _sustainedMaxW is { } cap
+            ? Render(L10n.Of("S.Power.Range.Burst", ("min", _rangeMinW!.Value), ("max", _rangeMaxW!.Value), ("cap", cap)))
+            : Render(L10n.Of("S.Power.Range.Value", ("min", _rangeMinW!.Value), ("max", _rangeMaxW!.Value)))
         : string.Empty;
 
     /// <summary>
@@ -755,9 +762,12 @@ public sealed class PowerViewModel : ObservableObject
     /// 每秒探一次既违背契约，也把写门评估拖进采样节拍。
     /// </para>
     /// </remarks>
-    public async Task RefreshAsync(CancellationToken ct = default)
+    public Task RefreshAsync(CancellationToken ct = default) => RefreshCoreAsync(ct, probeRange: true);
+    internal Task ReadForTrayAsync(CancellationToken ct) => RefreshCoreAsync(ct, probeRange: false);
+
+    private async Task RefreshCoreAsync(CancellationToken ct, bool probeRange)
     {
-        if (_inFlight || _toggleInFlight)
+        if (_inFlight || _toggleInFlight || IsApplying)
         {
             return;
         }
@@ -765,12 +775,15 @@ public sealed class PowerViewModel : ObservableObject
         _inFlight = true;
         try
         {
+            var generation = _appliedGeneration;
             await EnsureCapabilityAsync(ct).ConfigureAwait(true);
 
             var result = await _source.ReadAsync(ct).ConfigureAwait(true);
+            if (IsApplying || generation != _appliedGeneration) return;
             Apply(result);
+            if (_watchId is { } watch) Observe(watch, result.Dto?.Verification);
 
-            if (_probePending)
+            if (probeRange && _probePending && result.State == PowerReadState.Ok)
             {
                 // 读挂了也要探：区间是写入口的前提，不依赖这一拍读到什么。
                 await ProbeRangeAsync(ct).ConfigureAwait(true);
@@ -903,6 +916,7 @@ public sealed class PowerViewModel : ObservableObject
             return;
         }
 
+        _sustainedMaxW = probe.SustainedMaxW;
         SetProbeOutcome(ProbeOutcome.Writable, roundedMin, roundedMax);
     }
 
@@ -1298,7 +1312,17 @@ public sealed class PowerViewModel : ObservableObject
             UiLog.Write("power.apply", "传输失败：" + result.Failure.LogText); // i18n:ignore 仅诊断日志
 
             // 明确的 NotConnected 也要把连接态标灰：同一条管道上的读与写不会一个新一个旧。
-            ShowTransportFailure(disconnected: result.Status == UiReadStatus.NotConnected);
+            if (result.Status == UiReadStatus.NotConnected) ShowTransportFailure(disconnected: true);
+            else
+            {
+                // A lease denial is a server reply, not evidence of a disconnected pipe.
+                var error = result.Failure;
+                var message = error.Kind == UiFailureKind.Key && error.Value == "S.Error.LeaseRequestFailed"
+                    ? L10n.Of(error.Value, error.Arguments)
+                    : L10n.Of("S.Power.Notice.Unconfirmed", ("reason", error.AsArgument()));
+                ShowActionResult(message, NoticeKind.Failure);
+                HideUndo();
+            }
             return;
         }
 
@@ -1306,7 +1330,15 @@ public sealed class PowerViewModel : ObservableObject
 
         if (outcome.Succeeded)
         {
-            if (customWatts is { } watts)
+            ++_appliedGeneration;
+            _watchId = outcome.VerificationId;
+            if (_watchId is { } id)
+            {
+                ShowActionResult(L10n.Of("S.Power.Written"), NoticeKind.Success);
+                if (kind is not null) ShowUndoAfterSuccess(kind, previousTier);
+                _ = WatchVerificationAsync(id);
+            }
+            else if (customWatts is { } watts)
             {
                 // 峰值判定跟着<b>探针给出的上界</b>走（B3a）：70 W 是 370 的窗口上限，不是常量。
                 // 峰值也必然高于出厂设定，恢复说明换成"需手动确认"，不再追加开/关的状态句（审核 P2-2）。
@@ -1366,7 +1398,9 @@ public sealed class PowerViewModel : ObservableObject
             IsConnected = false;
         }
 
-        ShowActionResult(L10n.Of("S.Power.Notice.NotConnected"), NoticeKind.Failure, fromTransport: true);
+        ShowActionResult(disconnected ? L10n.Of("S.Power.Notice.NotConnected")
+            : L10n.Of("S.Power.Notice.Unconfirmed", ("reason", L10n.Of("S.Error.ControlUnavailable"))),
+            NoticeKind.Failure, fromTransport: disconnected);
         HideUndo();
     }
 
@@ -1637,6 +1671,56 @@ public sealed class PowerViewModel : ObservableObject
     {
         await Task.Delay(50, CancellationToken.None).ConfigureAwait(true);
         await RefreshAsync(CancellationToken.None).ConfigureAwait(true);
+    }
+
+    // The power page may be closed or the desktop parked. Poll after each service
+    // checkpoint and allow a short grace period for slow systems and a reconnect.
+    private async Task WatchVerificationAsync(Guid id)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(80));
+        try
+        {
+            foreach (int seconds in new[] { 2, 10, 50, 3, 4 })
+            {
+                await Task.Delay(TimeSpan.FromSeconds(seconds), timeout.Token).ConfigureAwait(true);
+                if (_watchId != id) return;
+                if (IsApplying) continue;
+                var result = await _source.ReadAsync(timeout.Token).ConfigureAwait(true);
+                Observe(id, result.Dto?.Verification);
+                if (_watchId != id) return;
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            UiLog.Write("power.verify", ex.GetType().Name);
+        }
+        Observe(id, new PowerVerification(id, PowerVerification.Unavailable));
+    }
+
+    internal void StopVerification() => _watchId = null;
+
+    private void Observe(Guid id, PowerVerification? state)
+    {
+        if (IsApplying || id != _watchId || state is null) return;
+        if (state.Id != id || state.Status == PowerVerification.Matched)
+        {
+            _watchId = null;
+            return;
+        }
+        if (state.Status == PowerVerification.Pending) return;
+        _watchId = null;
+        var message = state.Status switch
+        {
+            PowerVerification.Mismatch when state.ExpectedW is { } expected && state.ActualW is { } actual =>
+                L10n.Of("S.Power.Drift", ("field", state.Component switch
+                    { "Stapm" => "STAPM", "Slow" => "PPT Slow", _ => "PPT Fast" }),
+                    ("expected", Math.Round(expected, 1)), ("actual", Math.Round(actual, 1))),
+            PowerVerification.Mismatch => L10n.Of("S.Power.InvalidLimits"),
+            _ => L10n.Of("S.Power.Unverified"),
+        };
+        ShowActionResult(message, NoticeKind.Failure);
+        VerificationWarning?.Invoke(Render(message));
     }
 
     /// <summary>状态行文案：`当前：42 W · 平衡档`（D1）。</summary>

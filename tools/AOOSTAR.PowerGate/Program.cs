@@ -154,6 +154,13 @@ internal static class Program
         // ② 值域与通道匹配防的是"手滑发出的荒谬写"（0 mW / 负数转 uint / 把 MP1 命令发到 RSMU），
         //    这些在 395 上完全测不出后果、在 370 上是真实硬件写入；
         // ③ 部分发送会让"这次实验到底有没有写"变得无法回答，而实验结论就是本工具的全部价值。
+        // Standalone channel experiments use a legacy range and cannot enforce
+        // the separate sustained and burst limits on Strix Halo.
+        if (SmuFamilyGate.ReadCpuIdentity() is { Family: 0x1A, Model: 0x70 })
+        {
+            Emit(new { command = "raw-send", ok = false, detail = "requires-power-limit-service" });
+            return 1;
+        }
         var gate = new SmuWriteGate(new SmuFamilyGate()).Evaluate();
         foreach (var (label, mp1, rsmu, milliwatts) in specs)
         {
@@ -498,10 +505,11 @@ internal static class Program
         // 批 2 教训（370 实测）：read 前必须先 resolve（g_table_base 是模块全局，
         // 新句柄不 resolve 则 read 恒 NOT_READY）；update 只刷遥测，不是配置写。
         executor.Execute("ioctl_get_code_name", Array.Empty<ulong>(), 1);
-        executor.Execute("ioctl_resolve_pm_table", Array.Empty<ulong>(), 2);
+        var resolved = executor.Execute("ioctl_resolve_pm_table", Array.Empty<ulong>(), 2);
+        if (resolved.Status != SmuChannelStatus.Ok || resolved.Output.Length < 2) return (null, null);
         var upd = executor.Execute("ioctl_update_pm_table", Array.Empty<ulong>(), 0);
         var read = executor.Execute("ioctl_read_pm_table", Array.Empty<ulong>(), SmuMailbox.PmTableCellCount);
-        if (read.Status != SmuChannelStatus.Ok)
+        if (upd.Status != SmuChannelStatus.Ok || read.Status != SmuChannelStatus.Ok)
         {
             return (null, null);
         }
@@ -526,6 +534,8 @@ internal static class Program
 
         // 0x44 = Zen5 集群温度（RyzenAdj 摘录标注 tested：taskset+stress-ng 实测；
         // 0x40 在 0x5D0009 上实测恒 89.0 无变化，不可用）。
+        // Strix Halo PM v0x64020C uses Tctl at 0x5C. Do not report an unverified package-power field.
+        if (resolved.Output[0] == 0x64020C) return (ReadFloat(0x5C), null);
         var temp = ReadFloat(0x44);
         var pkg = ReadFloat(0xD0);
         return (temp, pkg);
@@ -669,7 +679,7 @@ internal static class Program
     }
 
     /// <summary>
-    /// 温度闸取数源（M10-2 验收用）：每次调用实时读 PM table 0x44。
+    /// 温度闸取数源（M10-2 验收用）：每次调用按机型实时读 PM table。
     /// </summary>
     /// <remarks>
     /// 实时读天然满足"新鲜"——不存在 retention 旧帧问题；读失败（通道未就绪等）返回

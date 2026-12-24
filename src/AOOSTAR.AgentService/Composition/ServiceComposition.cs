@@ -2,7 +2,7 @@ using System.Text.Json;
 using AOOSTAR.AgentService.Host;
 using AOOSTAR.AgentService.Safety;
 using AOOSTAR.AgentService.ServiceControl;
-using AOOSTAR.AgentService.Smart;
+using AOOSTAR.Infrastructure.Storage;
 using AOOSTAR.Adapters.Lhm;
 using AOOSTAR.Adapters.Smu;
 using AOOSTAR.Adapters.Smu.Detectors;
@@ -420,20 +420,7 @@ public sealed class ServiceComposition : IAsyncDisposable
         // 放在这里而不是在分派器里另建：分派器每连接一份，而这个服务无状态、必须跨连接共享同一个会话。
         var gpuRescan = new GpuRescanService(session, devices, facts);
 
-        // ── 内置 CrystalDiskInfo 明细（smart.detail，SDS §3.1/§3.2）：运行目录复制 + SHA256 校验 +
-        // single-flight + 8 s 强杀 + 读回解析。跨连接共享同一个实例——single-flight 的语义是
-        // "全服务同一时刻只跑一个 CDI 进程"，每连接一份等于没有闸门。
-        // 审计走宿主同一个 sink（管道链 actor=service）：attempt/结果两条都落 smart.detail。
-        var smartDetail = new CrystalDiskInfoRunner(
-            paths,
-
-            // 解析器无状态、可共享（Instance 是唯一实现）；经 ICdiParser 注入是为了让 Runner 的用例
-            // 能用假解析器验证编排，而不必构造真实文本。
-            CrystalDiskInfoParser.Instance,
-            new SystemCdiProcessLauncher(),
-            time,
-            audit,
-            diagnostics: diagnostics);
+        var smartDetail = new NativeSmartDetail(new StorageSmartProbeSource());
 
         // ── 应用层：状态快照 / 租约 / 温度窗口 / 写失败滑窗 / 状态机 / 控制编排。
         // policy 与 temperatures 已在上方（power 门之前）构造：温度闸的装配重排（M10-2）。

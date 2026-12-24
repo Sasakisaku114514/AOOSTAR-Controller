@@ -8,10 +8,12 @@ mod i18n;
 mod landscape;
 mod metrics;
 mod mist;
+mod notice;
 mod panel_data;
 mod personal;
 mod photo;
 mod picker;
+mod tools;
 mod touch;
 mod views;
 use draw::*;
@@ -46,6 +48,7 @@ struct Desktop {
     hosted: bool,
     inbox: Inbox,
     frame: Frame,
+    tools: tools::Tools,
     last_navigation: u64,
     received: Option<Instant>,
     pending: Option<usize>,
@@ -170,6 +173,18 @@ impl Desktop {
             displays: devices::Displays::default(),
             inbox,
             frame: Frame::default(),
+            tools: {
+                #[cfg(feature = "preview")]
+                {
+                    let mut tools = tools::Tools::default();
+                    if let Some(tool) = arg("--detail=") {
+                        tools.open(&tool);
+                    }
+                    tools
+                }
+                #[cfg(not(feature = "preview"))]
+                tools::Tools::default()
+            },
             last_navigation: 0,
             received: None,
             hosted,
@@ -195,14 +210,17 @@ impl Desktop {
             clock,
         }
     }
+    fn service_connected(&self) -> bool {
+        self.frame.connected.unwrap_or(self.frame.online) && self.live_pipe()
+    }
     fn online(&self) -> bool {
-        self.frame.online
-            && self.received.is_some_and(|t| {
-                t.elapsed()
-                    < Duration::from_millis(
-                        self.frame.interval.saturating_mul(3).clamp(3500, 15000),
-                    )
-            })
+        self.frame.online && self.live_pipe()
+    }
+    fn live_pipe(&self) -> bool {
+        self.received.is_some_and(|t| {
+            t.elapsed()
+                < Duration::from_millis(self.frame.interval.saturating_mul(3).clamp(3500, 15000))
+        })
     }
     fn reading(&self, key: &str, unit: &str) -> String {
         if self.online()
@@ -218,6 +236,24 @@ impl Desktop {
     }
     fn route(&mut self, op: &str) {
         if self.hosted {
+            if !self.compact
+                && matches!(
+                    op,
+                    "cpu"
+                        | "gpu"
+                        | "storage"
+                        | "fan"
+                        | "power"
+                        | "display"
+                        | "touch"
+                        | "settings"
+                        | "account"
+                        | "hardware"
+                        | "panel"
+                )
+            {
+                self.tools.open(op);
+            }
             send(op);
             return;
         }
@@ -234,6 +270,17 @@ impl Desktop {
             "当前为独立监控模式。请从控制中心启动设备控制。".into(),
             Instant::now(),
         ));
+    }
+    fn direct_page(&mut self, c: &tools::Console) {
+        if !self.hosted || !self.ready || self.compact || self.tools.rendering(c) || self.picking {
+            return;
+        }
+        match self.page {
+            Page::Cooling => self.route("fan"),
+            Page::Power => self.route("power"),
+            Page::Storage => self.route("storage"),
+            _ => (),
+        }
     }
     fn sync_watch(&mut self) {
         if self.ready && self.watch != self.page {
@@ -261,6 +308,7 @@ impl Desktop {
             return;
         }
         self.last_navigation = nav.sequence;
+        self.tools.close();
         let page = match nav.destination.as_str() {
             "monitor" => Page::Monitor,
             "storage" => Page::Storage,
@@ -278,7 +326,14 @@ impl Desktop {
         if let Ok(mut lock) = self.inbox.lock()
             && let Some((at, f)) = lock.take()
         {
+            let before = i18n::active();
             i18n::select(&f.language);
+            if before != i18n::active() {
+                self.tools.language_changed();
+            }
+            if f.console.as_ref().is_some_and(|c| c.has_prompt()) {
+                self.displays.clear_edit();
+            }
             self.light = f.light;
             self.received = Some(at);
             self.frame = f;
@@ -333,6 +388,14 @@ impl Desktop {
 impl eframe::App for Desktop {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         self.refresh(ctx);
+        if !cfg!(feature = "preview")
+            && self.hosted
+            && !self.compact
+            && ctx.input(|i| i.viewport().close_requested())
+        {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            send("request-close");
+        }
         let signal = self.circuit_signal(ctx);
         let t = if self.compact {
             signal.map_or_else(|| touch::colors(self.light), |m| m.palette(ctx))
@@ -355,7 +418,28 @@ impl eframe::App for Desktop {
                     self.sync_tier_watch();
                 } else {
                     self.nav(&b);
-                    if self.picking {
+                    let c = self.frame.console.as_ref().cloned().unwrap_or_default();
+                    self.direct_page(&c);
+                    if self.tools.rendering(&c) {
+                        let live = self.live_pipe();
+                        let signals = if self.page == Page::Cooling {
+                            [
+                                self.reading("fan.rpm.2", "RPM"),
+                                self.reading("fan.rpm.3", "RPM"),
+                            ]
+                        } else {
+                            [
+                                self.reading("cpu.power.package", "W"),
+                                self.reading("cpu.temperature.package", "°C"),
+                            ]
+                        };
+                        self.tools.editor.temp = if self.online() {
+                            self.frame.read("cpu.temperature.package")
+                        } else {
+                            None
+                        };
+                        self.tools.show(&b, &mut fields, &c, live, &signals);
+                    } else if self.picking {
                         let enabled = self.hosted
                             && self
                                 .received
@@ -376,7 +460,13 @@ impl eframe::App for Desktop {
                     } else {
                         self.detail(&b)
                     }
-                    if let Some((msg, time)) = &self.notice
+                    self.tools.promotion(&b, &c);
+                    if !c.warning.is_empty() {
+                        let card = b.r(294., 85., 912., 56.);
+                        b.rect(card, 12., t.subtle);
+                        b.stroke(card, 12., t.accent);
+                        b.center_fit_raw(card, &c.warning, 17., true, t.fg);
+                    } else if let Some((msg, time)) = &self.notice
                         && time.elapsed() < Duration::from_secs(4)
                     {
                         b.rect(b.r(464., 704., 600., 56.), 12., t.subtle);
@@ -401,6 +491,19 @@ fn main() -> eframe::Result {
     let render = arg("--render=").is_some();
     #[cfg(not(feature = "preview"))]
     let render = false;
+    if has("--usage-notice") || has("--release-notes") {
+        return notice::run(has("--release-notes"));
+    }
+    if !render && !notice::accepted() {
+        // Only the trusted .NET host can persist a completed decision.
+        if !has("--hosted")
+            && let Ok(mut host) = std::env::current_exe()
+        {
+            host.set_file_name("AOOSTARController.UI.exe");
+            let _ = std::process::Command::new(host).spawn();
+        }
+        return Ok(());
+    }
     let size = if small && render {
         [1920., 1080.]
     } else if small {

@@ -48,7 +48,7 @@ internal sealed class SetupLayout
         CloseSize = P(40);
         CloseY = (DividerY - CloseSize) / 2;
         CloseX = ClientW - CloseY - CloseSize;
-        VersionW = P(94);
+        VersionW = P(162);
         VersionH = small;
         VersionX = CloseX - P(12) - VersionW;
         VersionY = (DividerY - small) / 2;

@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
     <!--
@@ -43,6 +43,8 @@
     <sys:String x:Key="S.Language.English">English</sys:String>
 
     <sys:String x:Key="S.Tray.Tip">AOOSTAR Controller · ディスプレイとタッチ</sys:String>
+    <sys:String x:Key="S.Tray.PowerMode">パフォーマンスモード</sys:String>
+    <sys:String x:Key="S.Tray.FanMode">ファンモード</sys:String>
     <sys:String x:Key="S.Tray.ShowMain">メイン画面を表示</sys:String>
     <sys:String x:Key="S.Tray.RestoreLast">前回の表示構成を復元</sys:String>
     <sys:String x:Key="S.Tray.Exit">終了</sys:String>
@@ -400,6 +402,27 @@
     <sys:String x:Key="S.Storage.SmartInfoHeader">S.M.A.R.T. 情報</sys:String>
     <sys:String x:Key="S.Storage.SmartAttrName">名前</sys:String>
     <sys:String x:Key="S.Storage.SmartAttrValue">値</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WarningBits">重大警告ビット</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Spare">利用可能な予備領域</sys:String>
+    <sys:String x:Key="S.Storage.Attr.SpareLimit">予備領域のしきい値</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Used">使用率</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsRead">読み取りデータ単位</sys:String>
+    <sys:String x:Key="S.Storage.Attr.UnitsWritten">書き込みデータ単位</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ReadCommands">ホスト読み取りコマンド</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WriteCommands">ホスト書き込みコマンド</sys:String>
+    <sys:String x:Key="S.Storage.Attr.BusyMinutes">コントローラーのビジー時間</sys:String>
+    <sys:String x:Key="S.Storage.Attr.ErrorEntries">エラーログ件数</sys:String>
+    <sys:String x:Key="S.Storage.Attr.WarmMinutes">警告温度での時間</sys:String>
+    <sys:String x:Key="S.Storage.Attr.HotMinutes">危険温度での時間</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Sensor">温度センサー</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Reallocated">代替処理済みセクター</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PowerRaw">通電時間（生の値）</sys:String>
+    <sys:String x:Key="S.Storage.Attr.TempRaw">温度（生の値）</sys:String>
+    <sys:String x:Key="S.Storage.Attr.PendingSectors">代替処理保留中のセクター</sys:String>
+    <sys:String x:Key="S.Storage.Attr.Uncorrectable">訂正不能セクター</sys:String>
+    <sys:String x:Key="S.Storage.Attr.CrcErrors">インターフェイス CRC エラー</sys:String>
+    <sys:String x:Key="S.Storage.Attr.AtaRaw">ベンダー固有値</sys:String>
+    <sys:String x:Key="S.Storage.SmartRefresh">SMART を更新</sys:String>
     <sys:String x:Key="S.Storage.SmartRetry">再試行</sys:String>
     <sys:String x:Key="S.Storage.SmartIdentityWarning">注意：この SMART データはこのドライブのものではない可能性があります。</sys:String>
     <sys:String x:Key="S.Storage.SmartUnavailable">SMART 拡張読み取りは利用できません</sys:String>
@@ -632,6 +655,21 @@
     <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}。{notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">現在の値は不明です（設定をまだ読み込んでいません）</sys:String>
     <sys:String x:Key="S.Power.Auto.NotSaved">スイッチを保存できませんでした：{reason}</sys:String>
+    <sys:String x:Key="S.Curve.Axis">ファン出力</sys:String>
+    <sys:String x:Key="S.Curve.Target">目標出力</sys:String>
+    <sys:String x:Key="S.Curve.Undo">元に戻す</sys:String>
+    <sys:String x:Key="S.Curve.Redo">やり直す</sys:String>
+    <sys:String x:Key="S.Curve.Reset">リセット</sys:String>
+    <sys:String x:Key="S.Curve.Locked">ファン制御を開始すると編集できます。</sys:String>
+    <sys:String x:Key="S.Curve.Draft">未適用の編集 · 破線は変更前のカーブ</sys:String>
+    <sys:String x:Key="S.Curve.Drag">点をドラッグするか、矢印キーで微調整できます。</sys:String>
+    <sys:String x:Key="S.Power.Confirming">電力制限を書き込んでいます…</sys:String>
+    <sys:String x:Key="S.Power.Range.Burst">瞬間 {min}–{max} W · 持続上限 {cap} W</sys:String>
+    <sys:String x:Key="S.Power.Written">電力制限を書き込みました</sys:String>
+    <sys:String x:Key="S.Power.Drift">{field} が設定と異なります。設定 {expected} W、現在 {actual} W。</sys:String>
+    <sys:String x:Key="S.Power.InvalidLimits">電力制限の値が異常なため書き込みを停止しました。デバイスを確認してください。</sys:String>
+    <sys:String x:Key="S.Power.Unverified">書き込み後の値を確認できません。後で電力画面をご確認ください。</sys:String>
+    <sys:String x:Key="S.Power.Notice.Unconfirmed">電力設定を確認できません。読み戻し値を確認してください。{reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">サービス未接続のため、設定は反映されていません</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">設定は反映されませんでした。しばらくしてから再試行してください</sys:String>
     <sys:String x:Key="S.Power.Hint.NotConnected">サービス未接続のため、電力設定は現在利用できません</sys:String>
@@ -726,4 +764,6 @@
     <sys:String x:Key="S.Platform.Limited">しばらくして再試行してください。</sys:String>
     <sys:String x:Key="S.Platform.Timeout">タイムアウト。再試行してください。</sys:String>
     <sys:String x:Key="S.Platform.Service">接続を確認してください。</sys:String>
+    <sys:String x:Key="S.Platform.NoticeTitle">リリースノートと利用上の注意</sys:String>
+    <sys:String x:Key="S.Platform.NoticeError">利用上の注意を開くか保存できません。インストールと権限をご確認ください。</sys:String>
 </ResourceDictionary>
