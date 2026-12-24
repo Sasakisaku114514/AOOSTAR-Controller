@@ -1,8 +1,8 @@
-﻿{
+{
     "meta": {
         "lang": "zh-Hant",
         "version": 1,
-        "count": 248
+        "count": 236
     },
     "strings": {
         "setup.nav.options": "選項設定",
@@ -106,9 +106,6 @@
         "setup.stage.capability": "部署能力清單",
         "setup.stage.capability-sig": "驗證能力簽章",
         "setup.stage.capability-anchor": "核對信任錨",
-        "setup.stage.trust-cert": "部署憑證信任",
-        "setup.stage.trust-cert-ui": "驗證介面簽章",
-        "setup.stage.trust-cert-verify": "自證信任鏈",
         "setup.stage.pawnio": "部署硬體存取驅動程式",
         "setup.stage.binpath-agent": "註冊代理服務",
         "setup.stage.binpath-guardian": "註冊守護服務",
@@ -153,7 +150,6 @@
         "setup.stage.uninstall.remove-machine-model": "清除機型標記",
         "setup.stage.uninstall.remove-parent-key": "刪除登錄檔鍵",
         "setup.stage.uninstall.remove-uninstall-key": "登出解除安裝條目",
-        "setup.stage.uninstall.remove-cert": "移除發佈憑證",
         "setup.stage.uninstall.remove-": "刪除程式檔案與資料",
         "setup.stage.uninstall.whatif": "演練結束，未做任何修改",
         "setup.stage.uninstall.residual-": "零殘留驗證",
@@ -173,7 +169,6 @@
         "setup.stage.uninstall.phrase.remove-machine-model": "正在清除機型標記…",
         "setup.stage.uninstall.phrase.remove-parent-key": "正在清理登錄檔…",
         "setup.stage.uninstall.phrase.remove-uninstall-key": "正在登出解除安裝資訊…",
-        "setup.stage.uninstall.phrase.remove-cert": "正在移除發佈憑證…",
         "setup.stage.uninstall.phrase.remove-": "正在刪除檔案…",
         "setup.stage.uninstall.phrase.residual-": "正在做殘留驗證…",
         "setup.stage.uninstall.fallback": "正在解除安裝…",
@@ -232,14 +227,6 @@
         "setup.fail.key.capability-unsigned": "能力清單缺少分離簽章，拒絕安裝。",
         "setup.fail.key.trust-anchor-missing": "能力清單未提供信任錨，拒絕安裝。",
         "setup.fail.key.trust-anchor-mismatch": "信任錨回讀不一致，拒絕安裝。",
-        "setup.fail.key.trust-cert-missing": "安裝套件缺少發佈憑證，安裝後介面將無法連線至服務。",
-        "setup.fail.key.trust-cert-ca": "發佈憑證是 CA 憑證，拒絕匯入受信任根。",
-        "setup.fail.key.trust-cert-eku": "發佈憑證不含程式碼簽章用途，拒絕匯入受信任根。",
-        "setup.fail.key.trust-cert-not-self-signed": "發佈憑證不是自簽發憑證，拒絕匯入受信任根。",
-        "setup.fail.key.trust-cert-not-anchored": "憑證指紋不在能力清單的信任錨內，拒絕匯入。",
-        "setup.fail.key.trust-cert-signer-mismatch": "安裝套件內程式的簽章者與發佈憑證不一致，拒絕匯入。",
-        "setup.fail.key.trust-cert-thumbprint-mismatch": "憑證指紋與發佈的指紋不符，拒絕匯入。",
-        "setup.fail.key.trust-chain-failed": "信任部署後介面簽章仍不可信，安裝已中止。",
         "setup.fail.key.acl-failed": "設定安裝目錄權限失敗。",
         "setup.fail.key.data-lost": "偵測到使用者資料在安裝過程中丟失，安裝已中止。",
         "setup.fail.key.system-tool-unavailable": "Windows 系統工具 {tool} 無法使用。操作已中止，現有服務未變更。",
@@ -252,6 +239,7 @@
         "setup.fail.key.uninstall-guard": "解除安裝已被安全守衛中止：偵測到資料目錄或安裝目錄不安全。",
         "setup.fail.key.uninstall-no-admin": "解除安裝 AOOSTAR Controller 需要系統管理員權限，且當前會話無法彈出權限請求。",
         "setup.fail.key.uninstall-elevate-failed": "提權失敗（可能取消了權限請求），解除安裝未開始。",
-        "setup.fail.key.uninstall-residual": "解除安裝已完成，但仍偵測到殘留項（共 {count} 項），請檢視記錄檔。"
+        "setup.fail.key.uninstall-residual": "解除安裝已完成，但仍偵測到殘留項（共 {count} 項），請檢視記錄檔。",
+        "setup.community.consent": "此社群測試版安裝程式未簽署，Windows 無法驗證發行者。安裝需要系統管理員權限，會註冊背景服務並允許軟體讀取及調整硬體。若 PawnIO 驅動程式尚未就緒，將安裝該驅動程式。移除本軟體後仍會保留驅動程式。\n\n不會新增系統信任憑證。來源不明時請選「否」。繼續安裝嗎？"
     }
 }

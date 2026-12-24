@@ -1,4 +1,4 @@
-﻿// Fallback chrome strings (M11-G G1a): the window title and the three buttons must still have text
+// Fallback chrome strings (M11-G G1a): the window title and the three buttons must still have text
 // when the embedded string table cannot be read. Without this, a broken/missing resource would print
 // raw key markers in the title bar, which is worse than showing stale copy.
 //

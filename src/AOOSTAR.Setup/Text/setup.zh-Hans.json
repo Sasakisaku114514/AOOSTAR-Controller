@@ -1,8 +1,8 @@
-﻿{
+{
     "meta": {
         "lang": "zh-Hans",
         "version": 1,
-        "count": 248
+        "count": 236
     },
     "strings": {
         "setup.nav.options": "选项设置",
@@ -106,9 +106,6 @@
         "setup.stage.capability": "部署能力清单",
         "setup.stage.capability-sig": "校验能力签名",
         "setup.stage.capability-anchor": "核对信任锚",
-        "setup.stage.trust-cert": "部署证书信任",
-        "setup.stage.trust-cert-ui": "校验界面签名",
-        "setup.stage.trust-cert-verify": "自证信任链",
         "setup.stage.pawnio": "部署硬件访问驱动",
         "setup.stage.binpath-agent": "注册代理服务",
         "setup.stage.binpath-guardian": "注册守护服务",
@@ -153,7 +150,6 @@
         "setup.stage.uninstall.remove-machine-model": "清除机型标记",
         "setup.stage.uninstall.remove-parent-key": "删除注册表键",
         "setup.stage.uninstall.remove-uninstall-key": "注销卸载条目",
-        "setup.stage.uninstall.remove-cert": "移除发布证书",
         "setup.stage.uninstall.remove-": "删除程序文件与数据",
         "setup.stage.uninstall.whatif": "演练结束，未做任何修改",
         "setup.stage.uninstall.residual-": "零残留校验",
@@ -173,7 +169,6 @@
         "setup.stage.uninstall.phrase.remove-machine-model": "正在清除机型标记…",
         "setup.stage.uninstall.phrase.remove-parent-key": "正在清理注册表…",
         "setup.stage.uninstall.phrase.remove-uninstall-key": "正在注销卸载信息…",
-        "setup.stage.uninstall.phrase.remove-cert": "正在移除发布证书…",
         "setup.stage.uninstall.phrase.remove-": "正在删除文件…",
         "setup.stage.uninstall.phrase.residual-": "正在做残留校验…",
         "setup.stage.uninstall.fallback": "正在卸载…",
@@ -232,14 +227,6 @@
         "setup.fail.key.capability-unsigned": "能力清单缺少分离签名，拒绝安装。",
         "setup.fail.key.trust-anchor-missing": "能力清单未提供信任锚，拒绝安装。",
         "setup.fail.key.trust-anchor-mismatch": "信任锚回读不一致，拒绝安装。",
-        "setup.fail.key.trust-cert-missing": "安装包缺少发布证书，安装后界面将无法连接服务。",
-        "setup.fail.key.trust-cert-ca": "发布证书是 CA 证书，拒绝导入受信任根。",
-        "setup.fail.key.trust-cert-eku": "发布证书不含代码签名用途，拒绝导入受信任根。",
-        "setup.fail.key.trust-cert-not-self-signed": "发布证书不是自签发证书，拒绝导入受信任根。",
-        "setup.fail.key.trust-cert-not-anchored": "证书指纹不在能力清单的信任锚内，拒绝导入。",
-        "setup.fail.key.trust-cert-signer-mismatch": "安装包内程序的签名者与发布证书不一致，拒绝导入。",
-        "setup.fail.key.trust-cert-thumbprint-mismatch": "证书指纹与发布的指纹不符，拒绝导入。",
-        "setup.fail.key.trust-chain-failed": "信任部署后界面签名仍不可信，安装已中止。",
         "setup.fail.key.acl-failed": "设置安装目录权限失败。",
         "setup.fail.key.data-lost": "检测到用户数据在安装过程中丢失，安装已中止。",
         "setup.fail.key.system-tool-unavailable": "Windows 系统工具 {tool} 不可用。操作已中止，现有服务未变更。",
@@ -252,6 +239,7 @@
         "setup.fail.key.uninstall-guard": "卸载已被安全守卫中止：检测到数据目录或安装目录不安全。",
         "setup.fail.key.uninstall-no-admin": "卸载 AOOSTAR Controller 需要管理员权限，且当前会话无法弹出权限请求。",
         "setup.fail.key.uninstall-elevate-failed": "提权失败（可能取消了权限请求），卸载未开始。",
-        "setup.fail.key.uninstall-residual": "卸载已完成，但仍检测到残留项（共 {count} 项），请查看日志。"
+        "setup.fail.key.uninstall-residual": "卸载已完成，但仍检测到残留项（共 {count} 项），请查看日志。",
+        "setup.community.consent": "此社区测试版安装包未签名，Windows 无法验证发布者。安装需要管理员权限，会注册后台服务并允许软件读取和调节硬件。若 PawnIO 驱动未就绪，将安装该驱动。卸载本软件后驱动仍会保留。\n\n安装器不会添加系统信任证书。来源不确定时请选择“否”。继续安装吗？"
     }
 }

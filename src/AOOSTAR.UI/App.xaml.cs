@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 #if DEBUG
 using XamlMcp.Wpf;
 #endif

@@ -40,7 +40,9 @@
 | [XamlMcp.Wpf](https://www.nuget.org/packages/XamlMcp.Wpf/1.0.0-preview.3) | Rahul TR，Debug 界面检查 | Apache-2.0 |
 | [xUnit.net](https://github.com/xunit/xunit)、[FsCheck](https://github.com/fscheck/FsCheck)、[Coverlet](https://github.com/coverlet-coverage/coverlet)、[fontTools](https://github.com/fonttools/fonttools) | 测试、性质验证、覆盖率与字体重建 | 分别为 Apache-2.0、BSD-3-Clause、MIT、MIT。附属组件见各项目声明 |
 
-详细版本及传递依赖见[依赖与贡献者索引](docs/DEPENDENCIES.md)。MIT、Apache 等不同许可的要求各自独立。制作含第三方运行时或内嵌字体的安装包时，需要针对实际文件另行整理许可文本。
+详细版本及传递依赖见[依赖与贡献者索引](docs/DEPENDENCIES.md)。社区版安装器在安装目录的 `config` 目录中提供本声明、项目许可和 `licenses` 文件夹，其中包含运行时及字体许可、第三方声明和 `INDEX.txt`。可从上方硬件监控表的项目链接取得本版使用的未修改 MPL 组件的对应源码，许可全文见 [MPL 2.0](licenses/MPL-2.0.txt)。
+
+社区 EXE 另含 Microsoft Visual C++ x64 运行库文件 `vcruntime140.dll`、`vcruntime140_1.dll` 和 namazso 的官方 PawnIO 2.2.0 安装器，均按各自上游条款使用。安装器会检查这些文件的 Windows 签名，驱动安装器还会比对固定的 SHA-256。源码压缩包不附带这些二进制文件。若自行再分发，请核对 [Microsoft 的 Visual C++ 再发行说明](https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files) 和下方 PawnIO 发行条件。
 
 ## 外部程序与技术参考
 

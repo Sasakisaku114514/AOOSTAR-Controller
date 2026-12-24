@@ -4,13 +4,8 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!--
-          highestAvailable（2026-11-23 用户裁决"默认提权运行"）：管理员账户双击直接弹 UAC
-          以完整令牌启动——不用再手动"以管理员身份运行"；标准用户仍按 asInvoker 启动，
-          提权由程序自己发起（Process.Start runas 重启自身），"用户拒绝 UAC"的 1223
-          退出码路径在标准用户侧保留。dry-run/验收脚本在提权会话或标准用户下均可跑。
-        -->
-        <requestedExecutionLevel level="highestAvailable" uiAccess="false" />
+        <!-- Run requests UAC explicitly for installation. Dry runs never elevate. -->
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

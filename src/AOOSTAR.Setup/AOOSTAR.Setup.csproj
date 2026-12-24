@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -52,6 +52,8 @@
       LogicalName 固定为 AOOSTARPayload.zip，运行时 GetManifestResourceStream 按名取；
       开发构建不嵌包（Condition 兜底），此时运行会给出可读错误而不是缺资源异常。
     -->
+    <EmbeddedResource Include="..\..\tools\uninstall_aoostar.ps1" LogicalName="CommunityUninstall.ps1" />
+    <AssemblyMetadata Include="PayloadSha256" Value="$(CommunityPayloadSha256)" Condition="'$(CommunityPayloadSha256)' != ''" />
     <EmbeddedResource Include="$(AOOSTAR_PAYLOAD_ZIP)"
                       Link="AOOSTARPayload.zip"
                       LogicalName="AOOSTARPayload.zip"

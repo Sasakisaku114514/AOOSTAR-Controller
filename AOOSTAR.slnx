@@ -20,4 +20,7 @@
     <Project Path="tests/AOOSTAR.Domain.Tests/AOOSTAR.Domain.Tests.csproj" />
     <Project Path="tests/AOOSTAR.Guardian.Tests/AOOSTAR.Guardian.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/AOOSTAR.PowerGate/AOOSTAR.PowerGate.csproj" />
+  </Folder>
 </Solution>

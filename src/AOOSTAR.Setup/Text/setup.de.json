@@ -1,8 +1,8 @@
-﻿{
+{
     "meta": {
         "lang": "de",
         "version": 1,
-        "count": 248
+        "count": 236
     },
     "strings": {
         "setup.nav.options": "Optionen",
@@ -106,9 +106,6 @@
         "setup.stage.capability": "Berechtigungsmanifest einrichten",
         "setup.stage.capability-sig": "Manifestsignatur prüfen",
         "setup.stage.capability-anchor": "Vertrauensanker prüfen",
-        "setup.stage.trust-cert": "Zertifikat einrichten",
-        "setup.stage.trust-cert-ui": "Signatur der Oberfläche prüfen",
-        "setup.stage.trust-cert-verify": "Vertrauenskette prüfen",
         "setup.stage.pawnio": "Hardwaretreiber installieren",
         "setup.stage.binpath-agent": "Agentendienst registrieren",
         "setup.stage.binpath-guardian": "Überwachungsdienst registrieren",
@@ -153,7 +150,6 @@
         "setup.stage.uninstall.remove-machine-model": "Modellkennung entfernen",
         "setup.stage.uninstall.remove-parent-key": "Registrierungsschlüssel entfernen",
         "setup.stage.uninstall.remove-uninstall-key": "Deinstallationseintrag entfernen",
-        "setup.stage.uninstall.remove-cert": "Zertifikat entfernen",
         "setup.stage.uninstall.remove-": "Programmdateien und Daten entfernen",
         "setup.stage.uninstall.whatif": "Testlauf beendet. Keine Änderungen.",
         "setup.stage.uninstall.residual-": "Auf Rückstände prüfen",
@@ -173,7 +169,6 @@
         "setup.stage.uninstall.phrase.remove-machine-model": "Modellkennung löschen…",
         "setup.stage.uninstall.phrase.remove-parent-key": "Registrierung bereinigen…",
         "setup.stage.uninstall.phrase.remove-uninstall-key": "Deinstallationseintrag entfernen…",
-        "setup.stage.uninstall.phrase.remove-cert": "Zertifikat entfernen…",
         "setup.stage.uninstall.phrase.remove-": "Dateien entfernen…",
         "setup.stage.uninstall.phrase.residual-": "Auf Rückstände prüfen…",
         "setup.stage.uninstall.fallback": "Deinstallation läuft…",
@@ -232,14 +227,6 @@
         "setup.fail.key.capability-unsigned": "Das Berechtigungsmanifest hat keine separate Signatur. Installation abgelehnt.",
         "setup.fail.key.trust-anchor-missing": "Das Berechtigungsmanifest enthält keinen Vertrauensanker. Installation abgelehnt.",
         "setup.fail.key.trust-anchor-mismatch": "Der gespeicherte Vertrauensanker stimmt nicht überein. Installation abgelehnt.",
-        "setup.fail.key.trust-cert-missing": "Das Zertifikat fehlt. Die Oberfläche könnte den Dienst nicht erreichen.",
-        "setup.fail.key.trust-cert-ca": "Das Zertifikat ist ein CA-Zertifikat. Die Aufnahme in den Stammzertifikatspeicher wurde abgelehnt.",
-        "setup.fail.key.trust-cert-eku": "Das Zertifikat erlaubt keine Codesignatur. Die Aufnahme in den Stammzertifikatspeicher wurde abgelehnt.",
-        "setup.fail.key.trust-cert-not-self-signed": "Das Zertifikat ist nicht selbstsigniert. Die Aufnahme in den Stammzertifikatspeicher wurde abgelehnt.",
-        "setup.fail.key.trust-cert-not-anchored": "Der Fingerabdruck fehlt in den Vertrauensankern des Manifests. Import abgelehnt.",
-        "setup.fail.key.trust-cert-signer-mismatch": "Die Signatur der Programmdateien passt nicht zum Zertifikat. Import abgelehnt.",
-        "setup.fail.key.trust-cert-thumbprint-mismatch": "Der Fingerabdruck weicht vom veröffentlichten Wert ab. Import abgelehnt.",
-        "setup.fail.key.trust-chain-failed": "Die Signatur der Oberfläche ist weiterhin nicht vertrauenswürdig. Installation abgebrochen.",
         "setup.fail.key.acl-failed": "Die Rechte des Installationsordners konnten nicht gesetzt werden.",
         "setup.fail.key.data-lost": "Verlust von Benutzerdaten erkannt. Installation abgebrochen.",
         "setup.fail.key.system-tool-unavailable": "Das Windows-Werkzeug {tool} ist nicht verfügbar. Abbruch vor Änderungen an den Diensten.",
@@ -252,6 +239,7 @@
         "setup.fail.key.uninstall-guard": "Die Deinstallation wurde zum Schutz Ihrer Daten gestoppt. Der Daten- oder Installationsordner lässt sich nicht sicher entfernen.",
         "setup.fail.key.uninstall-no-admin": "Administratorrechte sind erforderlich und können in dieser Sitzung nicht angefordert werden.",
         "setup.fail.key.uninstall-elevate-failed": "Keine Administratorrechte erhalten. Die Anfrage wurde möglicherweise abgelehnt. Die Deinstallation wurde nicht gestartet.",
-        "setup.fail.key.uninstall-residual": "Nach der Deinstallation sind {count} Einträge verblieben. Prüfen Sie das Protokoll."
+        "setup.fail.key.uninstall-residual": "Nach der Deinstallation sind {count} Einträge verblieben. Prüfen Sie das Protokoll.",
+        "setup.community.consent": "Dieses Community-Beta-Installationsprogramm ist unsigniert. Windows kann den Herausgeber nicht prüfen. Es benötigt Administratorrechte und richtet Hintergrunddienste zur Überwachung und Steuerung der Hardware ein. Bei Bedarf wird der PawnIO-Treiber installiert. Er bleibt nach der Deinstallation erhalten.\n\nEs werden keine Systemvertrauenszertifikate hinzugefügt. Wählen Sie bei unklarer Herkunft Nein. Fortfahren?"
     }
 }

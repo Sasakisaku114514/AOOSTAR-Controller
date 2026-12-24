@@ -1,8 +1,8 @@
-﻿{
+{
     "meta": {
         "lang": "ja",
         "version": 1,
-        "count": 248
+        "count": 236
     },
     "strings": {
         "setup.nav.options": "オプション",
@@ -106,9 +106,6 @@
         "setup.stage.capability": "機能マニフェストを配置しています",
         "setup.stage.capability-sig": "機能の署名を検証しています",
         "setup.stage.capability-anchor": "信頼アンカーを確認しています",
-        "setup.stage.trust-cert": "証明書の信頼を配置しています",
-        "setup.stage.trust-cert-ui": "UI の署名を検証しています",
-        "setup.stage.trust-cert-verify": "信頼チェーンを検証しています",
         "setup.stage.pawnio": "ハードウェアドライバーの配置",
         "setup.stage.binpath-agent": "エージェントサービスを登録しています",
         "setup.stage.binpath-guardian": "ガーディアンサービスを登録しています",
@@ -153,7 +150,6 @@
         "setup.stage.uninstall.remove-machine-model": "モデルタグをクリアしています",
         "setup.stage.uninstall.remove-parent-key": "レジストリキーを削除しています",
         "setup.stage.uninstall.remove-uninstall-key": "アンインストール項目を登録解除しています",
-        "setup.stage.uninstall.remove-cert": "リリース証明書を削除しています",
         "setup.stage.uninstall.remove-": "プログラムファイルとデータを削除しています",
         "setup.stage.uninstall.whatif": "ドライランが終了しました。変更は加えていません",
         "setup.stage.uninstall.residual-": "残留物を確認しています",
@@ -173,7 +169,6 @@
         "setup.stage.uninstall.phrase.remove-machine-model": "モデルタグをクリアしています…",
         "setup.stage.uninstall.phrase.remove-parent-key": "レジストリを整理しています…",
         "setup.stage.uninstall.phrase.remove-uninstall-key": "アンインストール情報を登録解除しています…",
-        "setup.stage.uninstall.phrase.remove-cert": "リリース証明書を削除しています…",
         "setup.stage.uninstall.phrase.remove-": "ファイルを削除しています…",
         "setup.stage.uninstall.phrase.residual-": "残留物を確認しています…",
         "setup.stage.uninstall.fallback": "アンインストールしています…",
@@ -232,14 +227,6 @@
         "setup.fail.key.capability-unsigned": "機能マニフェストに分離署名がないため、インストールを拒否しました。",
         "setup.fail.key.trust-anchor-missing": "機能マニフェストに信頼アンカーがないため、インストールを拒否しました。",
         "setup.fail.key.trust-anchor-mismatch": "信頼アンカーの読み戻しが一致しないため、インストールを拒否しました。",
-        "setup.fail.key.trust-cert-missing": "インストールパッケージにリリース証明書がないため、インストール後に UI がサービスに接続できません。",
-        "setup.fail.key.trust-cert-ca": "リリース証明書が CA 証明書であるため、信頼されたルートへのインポートを拒否しました。",
-        "setup.fail.key.trust-cert-eku": "リリース証明書にコード署名の用途がないため、信頼されたルートへのインポートを拒否しました。",
-        "setup.fail.key.trust-cert-not-self-signed": "リリース証明書が自己署名証明書ではないため、信頼されたルートへのインポートを拒否しました。",
-        "setup.fail.key.trust-cert-not-anchored": "証明書の拇印が機能マニフェストの信頼アンカーに含まれていないため、インポートを拒否しました。",
-        "setup.fail.key.trust-cert-signer-mismatch": "パッケージ内のプログラムの署名者がリリース証明書と一致しないため、インポートを拒否しました。",
-        "setup.fail.key.trust-cert-thumbprint-mismatch": "証明書の拇印が公開された拇印と一致しないため、インポートを拒否しました。",
-        "setup.fail.key.trust-chain-failed": "信頼を配置しても UI の署名が信頼できないままのため、インストールを中止しました。",
         "setup.fail.key.acl-failed": "インストール先フォルダーのアクセス許可の設定に失敗しました。",
         "setup.fail.key.data-lost": "インストール中にユーザーデータの消失を検出したため、インストールを中止しました。",
         "setup.fail.key.system-tool-unavailable": "Windows ツール {tool} を使用できません。サービスを変更する前に処理を中止しました。",
@@ -252,6 +239,7 @@
         "setup.fail.key.uninstall-guard": "安全ガードによりアンインストールを中止しました。データフォルダーまたはインストール先が安全でないと判定されました。",
         "setup.fail.key.uninstall-no-admin": "AOOSTAR Controller のアンインストールには管理者権限が必要ですが、このセッションでは権限の要求を表示できません。",
         "setup.fail.key.uninstall-elevate-failed": "昇格に失敗しました（権限の要求をキャンセルした可能性があります）。アンインストールは開始されていません。",
-        "setup.fail.key.uninstall-residual": "アンインストールは完了しましたが、残留項目が {count} 件検出されました。ログを確認してください。"
+        "setup.fail.key.uninstall-residual": "アンインストールは完了しましたが、残留項目が {count} 件検出されました。ログを確認してください。",
+        "setup.community.consent": "このコミュニティベータ版のインストーラーは未署名のため、Windows は発行元を確認できません。管理者権限でハードウェアを監視・制御する常駐サービスを登録します。必要に応じて PawnIO ドライバーをインストールします。アンインストール後もドライバーは残ります。\n\nシステムに信頼済み証明書は追加しません。入手元が不明な場合は「いいえ」を選択してください。続行しますか？"
     }
 }

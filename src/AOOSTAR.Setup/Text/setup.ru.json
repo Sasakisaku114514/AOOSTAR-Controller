@@ -1,8 +1,8 @@
-﻿{
+{
     "meta": {
         "lang": "ru",
         "version": 1,
-        "count": 248
+        "count": 236
     },
     "strings": {
         "setup.nav.options": "Параметры",
@@ -106,9 +106,6 @@
         "setup.stage.capability": "развёртывание манифеста возможностей",
         "setup.stage.capability-sig": "проверка подписи манифеста",
         "setup.stage.capability-anchor": "сверка якоря доверия",
-        "setup.stage.trust-cert": "развёртывание доверия к сертификату",
-        "setup.stage.trust-cert-ui": "проверка подписи интерфейса",
-        "setup.stage.trust-cert-verify": "самопроверка цепочки доверия",
         "setup.stage.pawnio": "установка драйвера устройств",
         "setup.stage.binpath-agent": "регистрация службы агента",
         "setup.stage.binpath-guardian": "регистрация службы защиты",
@@ -153,7 +150,6 @@
         "setup.stage.uninstall.remove-machine-model": "Очистка отметки модели",
         "setup.stage.uninstall.remove-parent-key": "Удаление раздела реестра",
         "setup.stage.uninstall.remove-uninstall-key": "Отмена регистрации записи об удалении",
-        "setup.stage.uninstall.remove-cert": "Удаление сертификата выпуска",
         "setup.stage.uninstall.remove-": "Удаление файлов программы и данных",
         "setup.stage.uninstall.whatif": "Пробный запуск завершён, изменения не внесены",
         "setup.stage.uninstall.residual-": "Проверка остатков",
@@ -173,7 +169,6 @@
         "setup.stage.uninstall.phrase.remove-machine-model": "Очистка отметки модели…",
         "setup.stage.uninstall.phrase.remove-parent-key": "Очистка реестра…",
         "setup.stage.uninstall.phrase.remove-uninstall-key": "Отмена регистрации сведений об удалении…",
-        "setup.stage.uninstall.phrase.remove-cert": "Удаление сертификата выпуска…",
         "setup.stage.uninstall.phrase.remove-": "Удаление файлов…",
         "setup.stage.uninstall.phrase.residual-": "Проверка остатков…",
         "setup.stage.uninstall.fallback": "Удаление…",
@@ -232,14 +227,6 @@
         "setup.fail.key.capability-unsigned": "В манифесте возможностей нет отделённой подписи, установка отклонена.",
         "setup.fail.key.trust-anchor-missing": "Манифест возможностей не содержит якоря доверия, установка отклонена.",
         "setup.fail.key.trust-anchor-mismatch": "Сверка якоря доверия не совпала, установка отклонена.",
-        "setup.fail.key.trust-cert-missing": "В пакете нет сертификата выпуска: после установки интерфейс не сможет подключиться к службе.",
-        "setup.fail.key.trust-cert-ca": "Сертификат выпуска является сертификатом CA, импорт в доверенные корневые сертификаты отклонён.",
-        "setup.fail.key.trust-cert-eku": "Сертификат выпуска не предназначен для подписи кода, импорт в доверенные корневые сертификаты отклонён.",
-        "setup.fail.key.trust-cert-not-self-signed": "Сертификат выпуска не является самоподписанным, импорт в доверенные корневые сертификаты отклонён.",
-        "setup.fail.key.trust-cert-not-anchored": "Отпечаток сертификата отсутствует среди якорей доверия манифеста, импорт отклонён.",
-        "setup.fail.key.trust-cert-signer-mismatch": "Подписант программ в пакете не совпадает с сертификатом выпуска, импорт отклонён.",
-        "setup.fail.key.trust-cert-thumbprint-mismatch": "Отпечаток сертификата не совпадает с опубликованным, импорт отклонён.",
-        "setup.fail.key.trust-chain-failed": "После развёртывания доверия подпись интерфейса всё ещё не является доверенной, установка прервана.",
         "setup.fail.key.acl-failed": "Не удалось задать права на папку установки.",
         "setup.fail.key.data-lost": "Обнаружена потеря данных пользователя во время установки, установка прервана.",
         "setup.fail.key.system-tool-unavailable": "Средство Windows {tool} недоступно. Операция остановлена до изменения служб.",
@@ -252,6 +239,7 @@
         "setup.fail.key.uninstall-guard": "Удаление остановлено защитой: папка данных или папка установки небезопасна для удаления.",
         "setup.fail.key.uninstall-no-admin": "Для удаления AOOSTAR Controller нужны права администратора, но текущий сеанс не может их запросить.",
         "setup.fail.key.uninstall-elevate-failed": "Не удалось повысить права (возможно, запрос отменён), удаление не начато.",
-        "setup.fail.key.uninstall-residual": "Удаление завершено, но найдены остатки (всего {count}), см. журнал."
+        "setup.fail.key.uninstall-residual": "Удаление завершено, но найдены остатки (всего {count}), см. журнал.",
+        "setup.community.consent": "Этот установщик бета-версии сообщества не подписан. Windows не может проверить издателя. Требуются права администратора для установки фоновых служб мониторинга и управления оборудованием. При необходимости будет установлен драйвер PawnIO. После удаления программы драйвер останется.\n\nДоверенные сертификаты в систему не добавляются. Если вы не уверены в источнике, выберите «Нет». Продолжить установку?"
     }
 }

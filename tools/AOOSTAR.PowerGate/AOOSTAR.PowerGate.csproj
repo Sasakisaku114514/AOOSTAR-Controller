@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AOOSTAR.PowerGate</RootNamespace>
+    <AssemblyName>AOOSTARController.PowerGate</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AOOSTAR.Adapters.Smu\AOOSTAR.Adapters.Smu.csproj" />
+    <ProjectReference Include="..\..\src\AOOSTAR.Application\AOOSTAR.Application.csproj" />
+    <ProjectReference Include="..\..\src\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

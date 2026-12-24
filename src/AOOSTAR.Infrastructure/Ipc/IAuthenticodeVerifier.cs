@@ -85,7 +85,10 @@ public sealed record AuthenticodeResult(bool Verified, string? SignerThumbprint,
 /// （测试宿主的 <c>testhost.exe</c> 没有签名，也不可能为每次 CI 运行去签一次）。
 /// 生产实现只有 <see cref="WinVerifyTrustVerifier"/>。
 /// </remarks>
-public interface IAuthenticodeVerifier
+public interface IAuthenticodeVerifier : IClientImageVerifier { }
+
+/// <summary>Application-specific or Windows image verification selected at build time.</summary>
+public interface IClientImageVerifier
 {
     /// <summary>校验一个 PE 文件的嵌入签名。</summary>
     /// <param name="imagePath">镜像路径（必须是已存在的文件）。</param>

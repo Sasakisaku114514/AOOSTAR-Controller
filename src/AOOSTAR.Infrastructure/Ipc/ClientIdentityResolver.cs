@@ -122,7 +122,7 @@ public sealed class ClientIdentityResolver : IClientIdentityResolver
 
     private readonly TrustPolicy _policy;
     private readonly IProcessIdentityProbe _probe;
-    private readonly IAuthenticodeVerifier _verifier;
+    private readonly IClientImageVerifier _verifier;
     private readonly IImageHashProvider _hashes;
     private readonly int _cacheCapacity;
     private readonly object _cacheGate = new();
@@ -142,7 +142,7 @@ public sealed class ClientIdentityResolver : IClientIdentityResolver
     public ClientIdentityResolver(
         TrustPolicy policy,
         IProcessIdentityProbe probe,
-        IAuthenticodeVerifier verifier,
+        IClientImageVerifier verifier,
         IImageHashProvider? hashes = null,
         int hashCacheCapacity = DefaultHashCacheCapacity)
     {
@@ -306,7 +306,7 @@ public sealed class ClientIdentityResolver : IClientIdentityResolver
         if (!authenticode.Verified)
         {
             return ClientIdentityResolution.Fail(
-                $"authenticode:{authenticode.Failure}:{authenticode.Describe()}",
+                $"image-signature:{authenticode.Failure}",
                 authenticode.Win32Error);
         }
 

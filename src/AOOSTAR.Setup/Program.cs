@@ -365,7 +365,8 @@ internal static class Program
         }
 
         string extractDir = Path.Combine(
-            Path.GetTempPath(), "AOOSTARSetup-" + Guid.NewGuid().ToString("N")[..8]);
+            dryRun ? Path.GetTempPath() : Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            "AOOSTARSetup-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(extractDir);
         try
         {
@@ -832,16 +833,22 @@ internal static class Program
                     _ = InstallTrace.Clear();
                 }
 
-                string arguments = UninstallArguments(root, deleteData);
+                string arguments = UninstallArguments(root, deleteData, dryRun, out var scriptPath);
                 // dry-run 只换掉子进程（cmd /c echo）：派生的命令行必须原样进日志，
                 // 验收脚本与 SetupDriver 都靠它断言 -KeepData 有没有被正确派生。
-                string file = dryRun ? "cmd.exe" : "powershell.exe";
+                string file = Path.Combine(Environment.SystemDirectory, dryRun ? "cmd.exe" : @"WindowsPowerShell\v1.0\powershell.exe");
                 string callArgs = dryRun ? "/c echo [DRY-RUN] powershell.exe " + arguments : arguments;
                 SafeLog("uninstall-call: " + file + " " + callArgs);
                 // 工作目录不能落在被删的 root 上：cwd 在目录里同样是删除锁（370 卸载取证）。
                 // dry-run 的 --install-root 可能是空目录（验收用例）——两种情况都落 TEMP。
-                string cwd = Path.GetTempPath();
-                (exitCode, output) = RunStreaming(file, callArgs, cwd, root);
+                try
+                {
+                    (exitCode, output) = RunStreaming(file, callArgs, Environment.SystemDirectory, root);
+                }
+                finally
+                {
+                    if (!dryRun) File.Delete(scriptPath);
+                }
                 SafeLog("uninstall-script exit=" + exitCode);
                 if (exitCode != ExitOk)
                 {
@@ -868,16 +875,23 @@ internal static class Program
     /// 界面就收不到任何进度，进度条永远停在 0。此时进程已提权、会话可交互，脚本的 1223 分支不会触发。
     /// <b>-KeepData 的语义</b>：勾"删除用户数据" = 不传（脚本默认删）；不勾 = 传（保留）。
     /// </remarks>
-    private static string UninstallArguments(string root, bool deleteData)
+    private static string UninstallArguments(string root, bool deleteData, bool dryRun, out string tempPs1)
     {
-        string ps1 = ResolveUninstallPs1(root);
-        // 370 实拍（2026-11-20 卸载取证）：-File 全程持有 ps1 的句柄，而 ps1 就在被删的
-        // InstallRoot 里 → Remove-Item 静默失败（SilentlyContinue）→ residual 判"目录仍存在"
-        // → 每次卸载 exit 2。解法：把脚本复制到 TEMP 再 -File 副本——句柄落在 TEMP，root 解锁。
-        // -InstallRoot 显式传入，脚本内 PSScriptRoot 回退不会被 TEMP 副本带偏。
-        string tempPs1 = Path.Combine(Path.GetTempPath(), "AOOSTARController-uninstall.ps1");
-        File.Copy(ps1, tempPs1, overwrite: true);
-        string args = "-NoProfile -ExecutionPolicy Bypass -File " + Quote(tempPs1) +
+        // Run the embedded community script from a protected location outside the tree it removes.
+        tempPs1 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            "AOOSTAR-uninstall-" + Guid.NewGuid().ToString("N") + ".ps1");
+        if (!dryRun)
+        {
+            var manifest = Path.Combine(root, "config", "manifest.json");
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(manifest));
+            if (doc.RootElement.GetProperty("channel").GetString() != "community")
+                throw new InvalidOperationException("Use the uninstaller for the installed channel.");
+            using var resource = typeof(Program).Assembly.GetManifestResourceStream("CommunityUninstall.ps1")
+                ?? throw new InvalidDataException("Missing community uninstall script.");
+            using var script = new FileStream(tempPs1, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            resource.CopyTo(script);
+        }
+        string args = "-NoProfile -ExecutionPolicy RemoteSigned -File " + Quote(tempPs1) +
                       " -InstallRoot " + Quote(root);
         return deleteData ? args : args + " -KeepData";
     }
@@ -895,7 +909,8 @@ internal static class Program
     private static int RelaunchElevated(string[] args)
     {
         string resultFile = Path.Combine(
-            Path.GetTempPath(), "AOOSTARSetup-" + Guid.NewGuid().ToString("N")[..8] + ".result");
+            Path.GetTempPath(),
+            "AOOSTARSetup-" + Guid.NewGuid().ToString("N") + ".result");
         var psi = new ProcessStartInfo
         {
             FileName = Environment.ProcessPath
@@ -1005,6 +1020,12 @@ internal static class Program
     private static void ExtractPayload(string dir)
     {
         using Stream stream = OpenPayloadStream();
+        var checksum = typeof(Program).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .OfType<System.Reflection.AssemblyMetadataAttribute>().SingleOrDefault(a => a.Key == "PayloadSha256")?.Value;
+        if (checksum is not { Length: 64 } || !stream.CanSeek ||
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)) != checksum)
+            throw new InvalidDataException("Community payload checksum mismatch.");
+        stream.Position = 0;
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
         foreach (ZipArchiveEntry entry in zip.Entries)
         {
@@ -1045,7 +1066,10 @@ internal static class Program
         string[] required =
         {
             "install.cmd", "install.ps1", "uninstall.ps1", "manifest.json",
-            "capability.json", "capability.json.p7s",
+            "capability.json", "capability.json.p7s", "manifest.json.p7s", "LICENSE", "THIRD-PARTY-NOTICES.md",
+            "PawnIO_setup.exe", "PawnIO_setup.sha256", "AOOSTARController.exe", "AOOSTARController.Uninstall.exe",
+            "app\\ui\\AOOSTARController.Desktop.exe", "app\\ui\\AOOSTARController.UI.exe.sha256",
+            "app\\ui\\AOOSTARController.UI.exe.sha256.p7s",
             "app\\agent\\AOOSTARController.AgentService.exe", "app\\agent\\AOOSTARController.PowerGate.exe",
             "app\\agent\\vcruntime140.dll", "app\\agent\\vcruntime140_1.dll",
             "app\\guardian\\AOOSTARController.Guardian.exe",
@@ -1186,9 +1210,9 @@ internal static class Program
         // 参数形态必须与真实安装一致（含 -InstallRoot 与机型/CPU 追加段），否则"参数传不过去"
         // 这类问题 dry-run 看不出来。install-args 落日志供 T10 断言（避免读 ps1 日志的间接证据）。
         string profileArgs = MachineProfileArgs(machineModel, cpuModel);
-        SafeLog("install-args=" + Quote(installCmd) + " -InstallRoot " + Quote(installRoot) + profileArgs);
+        SafeLog("install-args=" + Quote(installCmd) + " -CommunityConsent -InstallRoot " + Quote(installRoot) + profileArgs);
         var (code, output) = RunStreaming(
-            "cmd.exe", "/c echo [DRY-RUN] " + Quote(installCmd) + " -InstallRoot " + Quote(installRoot) + profileArgs,
+            "cmd.exe", "/c echo [DRY-RUN] " + Quote(installCmd) + " -CommunityConsent -InstallRoot " + Quote(installRoot) + profileArgs,
             Path.GetDirectoryName(installCmd)!, installRoot);
         SafeLog("dryrun-call exit=" + code + " output=" + output.Trim());
         Say("dryrun-call exit=" + code + " output=" + output.Trim());
@@ -1284,18 +1308,12 @@ internal static class Program
                 // 派生的完整命令行原样进日志：验收脚本据此断言参数有没有被正确拼装。
                 SafeLog("install-args=" + installArgs);
                 (exitCode, output) = RunStreaming(
-                    "cmd.exe", "/c " + installArgs,
+                    Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c " + installArgs,
                     Path.GetDirectoryName(installCmd)!, installRoot);
                 SafeLog("install.cmd exit=" + exitCode);
                 if (exitCode != ExitOk)
                 {
                     SafeLog("install output tail: " + Tail(output, 4000));
-                }
-                else
-                {
-                    // 卸载器就是本 exe：装成功后把自己放进安装目录、并把 UninstallString 指过去。
-                    // 必须在工作线程做（不是 OnDone）：240 MB 复制在 UI 线程上会把完成页冻住。
-                    TryPublishUninstallEntry(RegistryUninstallRoot() ?? installRoot);
                 }
             }
             catch (Exception ex)
@@ -1323,7 +1341,7 @@ internal static class Program
         string profile = MachineProfileArgs(machineModel, cpuModel);
         // 开机自启动：只在用户勾了才传（install.ps1 缺省就是关，不传等价于"不要"）。
         string autoStartArg = autoStart ? " -AutoStart" : string.Empty;
-        return "\"\"" + installCmd + "\" -InstallRoot \"" + installRoot + "\"" + force + profile + autoStartArg + "\"";
+        return "\"\"" + installCmd + "\" -CommunityConsent -InstallRoot \"" + installRoot + "\"" + force + profile + autoStartArg + "\"";
     }
 
     /// <summary>
@@ -1348,51 +1366,6 @@ internal static class Program
         return args;
     }
 
-    /// <summary>把本 exe 复制进安装目录，并把 <c>UninstallString</c> 指向它（任何失败只告警）。</summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么复制成功且目标存在才改注册表</b>（SDS v1.1 修订 4）：否则注册表会指向一个不存在的
-    /// Setup exe，用户点"应用和功能 → 卸载"得到的是"找不到文件"。install.ps1 写的 ps1 版
-    /// UninstallString 本身是能用的，留着它就是天然的 fallback。
-    /// </para>
-    /// <para>
-    /// <b>QuietUninstallString 不动</b>：静默/脚本场景仍直接跑 <c>uninstall.ps1 -Silent</c>，
-    /// 卸载界面不在那条链路上。
-    /// </para>
-    /// </remarks>
-    private static void TryPublishUninstallEntry(string installRoot)
-    {
-        string target = Path.Combine(installRoot, "AOOSTARController.Setup.exe");
-        try
-        {
-            string self = Environment.ProcessPath
-                ?? throw new InvalidOperationException(InstallerText.T("setup.error.self-path-missing"));
-            if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
-            {
-                File.Copy(self, target, overwrite: true);
-            }
-            if (!File.Exists(target))
-            {
-                SafeLog("uninstall-string kept: 复制后目标不存在 " + target);  // i18n:ignore 日志/排障
-                return;
-            }
-
-            using RegistryKey baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using RegistryKey? sub = baseKey.OpenSubKey(UninstallKeyPath, writable: true);
-            if (sub is null)
-            {
-                SafeLog("uninstall-string kept: 卸载键不存在（install.ps1 未写入？）");  // i18n:ignore 日志/排障
-                return;
-            }
-            sub.SetValue("UninstallString", Quote(target) + " --uninstall", RegistryValueKind.String);
-            SafeLog("uninstall-string -> " + target + " --uninstall");
-        }
-        catch (Exception ex)
-        {
-            // 装完了就是装完了：卸载入口多变一个失败面不值得让整次安装失败。
-            SafeLog("uninstall entry publish failed (install kept): " + ex.GetType().Name + " " + ex.Message);
-        }
-    }
 
     /// <summary>
     /// 跑安装脚本并按行读取输出：每个 <c>### key :: detail</c> 立刻投一条进度消息到 UI。
@@ -3730,6 +3703,12 @@ internal static class Program
                 return;
             }
             _ = Native.SetWindowTextW(_error, "");
+            // Yes / No, warning icon, default No. Never start the script on a missing translation.
+            if (!InstallerText.TryGet("setup.community.consent", out var warning) ||
+                string.IsNullOrWhiteSpace(warning) ||
+                Native.MessageBoxW(_hwnd, warning, InstallerText.T("setup.window.caption.install"), 0x134) != 6)
+                return;
+
             _installRoot = root;
             _installStarted = true;
             _installing = true;
@@ -4874,9 +4853,6 @@ internal static class Program
             ("capability-anchor", 50, "setup.stage.capability-anchor"),
             ("capability-anchor-readback", 52, "setup.stage.capability-anchor-readback"),
             ("capability-image-anchor", 52, "setup.stage.capability-image-anchor"),
-            ("trust-cert", 54, "setup.stage.trust-cert"),
-            ("trust-cert-ui", 56, "setup.stage.trust-cert-ui"),
-            ("trust-cert-verify", 58, "setup.stage.trust-cert-verify"),
             ("acl", 60, "setup.stage.acl"),
             ("audit-head-backup", 62, "setup.stage.audit-head-backup"),
             ("binpath-agent", 64, "setup.stage.binpath-agent"),
@@ -4931,7 +4907,6 @@ internal static class Program
             // 脚本先删文件/目录（70）、再删卸载键（78）、最后删证书（84）。
             ("remove-", 70, "setup.stage.uninstall.remove-"),
             ("remove-uninstall-key", 78, "setup.stage.uninstall.remove-uninstall-key"),
-            ("remove-cert", 84, "setup.stage.uninstall.remove-cert"),
             ("whatif", 86, "setup.stage.uninstall.whatif"),
             ("residual-", 92, "setup.stage.uninstall.residual-"),
         ];
@@ -4965,7 +4940,6 @@ internal static class Program
             ("remove-machine-model", "setup.stage.uninstall.phrase.remove-machine-model"),
             ("remove-parent-key", "setup.stage.uninstall.phrase.remove-parent-key"),
             ("remove-uninstall-key", "setup.stage.uninstall.phrase.remove-uninstall-key"),
-            ("remove-cert", "setup.stage.uninstall.phrase.remove-cert"),
             ("remove-", "setup.stage.uninstall.phrase.remove-"),
             ("residual-", "setup.stage.uninstall.phrase.residual-"),
         ];

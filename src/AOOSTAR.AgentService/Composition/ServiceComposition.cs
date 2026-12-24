@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using AOOSTAR.AgentService.Host;
 using AOOSTAR.AgentService.Safety;
 using AOOSTAR.AgentService.ServiceControl;
@@ -761,7 +761,7 @@ public sealed class ServiceComposition : IAsyncDisposable
         var identities = new ClientIdentityResolver(
             policy,
             new Win32ProcessIdentityProbe(),
-            new WinVerifyTrustVerifier());
+            new CommunityImageVerifier(anchors.CertThumbprints));
 
         return new RequestDispatcher(
             new RequestDispatcherOptions

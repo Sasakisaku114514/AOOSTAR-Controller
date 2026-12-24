@@ -19,6 +19,14 @@
 
 [机型目录](src/AOOSTAR.Domain/MachineCatalog.cs)涵盖 G-FLIP、GEM、MACO、NEX 等系列。风扇、功率和触控功能取决于实际硬件、固件和服务状态。选择机型不会授予写入权限。
 
+## 安装前请读
+
+**社区测试版 EXE 没有 Windows 代码签名。** Windows 可能显示“未知发布者”或阻止运行。你可以只阅读源码，也可以自行构建。请先确认来源并核对下载文件的 SHA-256。无法确认来源、校验结果不符或系统阻止运行时，请取消安装，保留系统安全设置。
+
+安装需要管理员权限，会注册 Agent 和 Guardian 后台服务，用于硬件监测、控制和保护。如果 PawnIO 驱动未就绪，安装器会在你同意后尝试安装随包提供的官方驱动。卸载应用时会保留该驱动。社区版不会向 Windows 受信任根或受信任的发布者证书库添加证书。
+
+确认框默认选择“否”。若已安装其他渠道的 AOOSTAR Controller，请先用原版本的卸载程序卸载。详细的[安装说明与构建步骤](docs/COMMUNITY.md)包含校验命令和安装范围。
+
 ## 源码构建
 
 本仓库提供 Beta 版源码和部分单元测试。建议使用 Windows 11 x64、.NET 10 SDK、Rust stable 的 MSVC 工具链，以及带 C++ 构建工具和 Windows SDK 的 Visual Studio Build Tools。
@@ -40,7 +48,7 @@ cargo run --locked -- --compact
 
 单独预览时未连接设备服务，部分读数和控制项不可用。编译不会安装驱动或注册系统服务。完整硬件控制依赖已配置的设备服务、权限验证及匹配的驱动，请保留硬件检测与温度保护。
 
-本源码版使用[通用仪表图标](tools/Build-CommunityAssets.ps1)，不附带厂商品牌图稿、签名材料、整机出厂配置、驱动安装包或 CrystalDiskInfo 程序。安装器项目只构建外壳，未嵌入交付包。部分源文件的注释引用内部设计记录，这些记录不随源码发布。
+本源码版使用[通用仪表图标](tools/Build-CommunityAssets.ps1)，不附带厂商品牌图稿、签名私钥、整机出厂配置、驱动安装包或 CrystalDiskInfo 程序。常规构建只生成安装器外壳。制作完整社区安装包请使用 [Build-Community.ps1](tools/Build-Community.ps1)。部分源文件的注释引用内部设计记录，这些记录不随源码发布。
 
 ## 致谢
 

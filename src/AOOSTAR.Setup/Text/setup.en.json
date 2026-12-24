@@ -1,8 +1,8 @@
-﻿{
+{
     "meta": {
         "lang": "en",
         "version": 1,
-        "count": 248
+        "count": 236
     },
     "strings": {
         "setup.nav.options": "Options",
@@ -106,9 +106,6 @@
         "setup.stage.capability": "deploying the capability manifest",
         "setup.stage.capability-sig": "verifying the capability signature",
         "setup.stage.capability-anchor": "checking the trust anchor",
-        "setup.stage.trust-cert": "deploying the certificate trust",
-        "setup.stage.trust-cert-ui": "verifying the UI signature",
-        "setup.stage.trust-cert-verify": "verifying the trust chain",
         "setup.stage.pawnio": "deploying the hardware access driver",
         "setup.stage.binpath-agent": "registering the agent service",
         "setup.stage.binpath-guardian": "registering the guardian service",
@@ -153,7 +150,6 @@
         "setup.stage.uninstall.remove-machine-model": "Clearing the model tag",
         "setup.stage.uninstall.remove-parent-key": "Removing registry keys",
         "setup.stage.uninstall.remove-uninstall-key": "Unregistering the uninstall entry",
-        "setup.stage.uninstall.remove-cert": "Removing the release certificate",
         "setup.stage.uninstall.remove-": "Removing program files and data",
         "setup.stage.uninstall.whatif": "Dry run finished; nothing was changed",
         "setup.stage.uninstall.residual-": "Checking for leftovers",
@@ -173,7 +169,6 @@
         "setup.stage.uninstall.phrase.remove-machine-model": "Clearing the model tag…",
         "setup.stage.uninstall.phrase.remove-parent-key": "Cleaning up the registry…",
         "setup.stage.uninstall.phrase.remove-uninstall-key": "Unregistering uninstall information…",
-        "setup.stage.uninstall.phrase.remove-cert": "Removing the release certificate…",
         "setup.stage.uninstall.phrase.remove-": "Removing files…",
         "setup.stage.uninstall.phrase.residual-": "Checking for leftovers…",
         "setup.stage.uninstall.fallback": "Uninstalling…",
@@ -232,14 +227,6 @@
         "setup.fail.key.capability-unsigned": "The capability manifest has no detached signature; installation was refused.",
         "setup.fail.key.trust-anchor-missing": "The capability manifest provides no trust anchor; installation was refused.",
         "setup.fail.key.trust-anchor-mismatch": "The trust anchor read-back does not match; installation was refused.",
-        "setup.fail.key.trust-cert-missing": "The package is missing the release certificate, so the UI would not be able to connect to the service.",
-        "setup.fail.key.trust-cert-ca": "The release certificate is a CA certificate and was refused for the trusted root store.",
-        "setup.fail.key.trust-cert-eku": "The release certificate has no code-signing usage and was refused for the trusted root store.",
-        "setup.fail.key.trust-cert-not-self-signed": "The release certificate is not self-signed and was refused for the trusted root store.",
-        "setup.fail.key.trust-cert-not-anchored": "The certificate thumbprint is not among the manifest's trust anchors; import was refused.",
-        "setup.fail.key.trust-cert-signer-mismatch": "The signer of the packaged binaries does not match the release certificate; import was refused.",
-        "setup.fail.key.trust-cert-thumbprint-mismatch": "The certificate thumbprint does not match the published thumbprint; import was refused.",
-        "setup.fail.key.trust-chain-failed": "The UI signature is still untrusted after deploying trust; the installation was aborted.",
         "setup.fail.key.acl-failed": "Failed to set permissions on the install folder.",
         "setup.fail.key.data-lost": "User data was detected as lost during installation; the installation was aborted.",
         "setup.fail.key.system-tool-unavailable": "Windows tool {tool} is unavailable. The operation stopped before changing any services.",
@@ -252,6 +239,7 @@
         "setup.fail.key.uninstall-guard": "Uninstallation was stopped by the safety guard: the data folder or install folder is not safe to remove.",
         "setup.fail.key.uninstall-no-admin": "Administrator rights are required to uninstall AOOSTAR Controller, and this session cannot prompt for them.",
         "setup.fail.key.uninstall-elevate-failed": "Elevation failed (the permission request may have been declined); uninstallation did not start.",
-        "setup.fail.key.uninstall-residual": "Uninstallation finished, but leftovers were found ({count} items). See the log."
+        "setup.fail.key.uninstall-residual": "Uninstallation finished, but leftovers were found ({count} items). See the log.",
+        "setup.community.consent": "This community beta installer is unsigned. Windows cannot verify the publisher. Installation requires administrator rights and adds background services that can monitor and control hardware. If needed, it will install the PawnIO driver. The driver remains after uninstall.\n\nNo system trust certificates will be added. Choose No if unsure of the source. Continue installing?"
     }
 }

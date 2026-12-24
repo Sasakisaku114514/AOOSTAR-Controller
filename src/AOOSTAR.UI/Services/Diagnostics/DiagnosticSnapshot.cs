@@ -45,22 +45,22 @@ internal static class DiagnosticSnapshotCollector
         deployment.Add(new("进程目录", processDirectory));
         deployment.Add(new("报告目录", DiagnosticReport.DirectoryPath));
 
-        var manifestPath = Path.Combine(paths.InstallRoot, "manifest.json");
+        var manifestPath = paths.ManifestJson;
         var manifestSigner = ReadManifest(deployment, manifestPath);
         var uiPath = Path.Combine(processDirectory, "AOOSTARController.UI.exe");
         var uiHash = HashFile(uiPath);
         deployment.Add(new("UI 镜像 SHA256", uiHash ?? "文件不存在或不可读"));
-        var signature = new WinVerifyTrustVerifier().Verify(uiPath, null);
-        deployment.Add(new("UI 签名", DescribeSignature(signature)));
+        var signature = new CommunityImageVerifier(new RegistryTrustAnchorSource().Load().CertThumbprints).Verify(uiPath, null);
+        deployment.Add(new("UI 内部完整性（不验证 Windows 发布者）", signature.Verified ? "通过" : "失败"));
         if (!signature.Verified)
         {
-            findings.Add(new("错误", "UI 程序未通过 Windows Authenticode 验证。",
-                "从完整的内测安装包重新安装；确认安装器写入的 AOOSTARController 自签名根证书存在，不要使用跳过指纹校验的安装方式。"));
+            findings.Add(new("错误", "UI 文件未通过社区版完整性校验。",
+                "请检查来源和安装包 SHA-256，使用同一版本的完整社区包重新安装。"));
         }
         else if (!string.IsNullOrEmpty(manifestSigner) &&
                  !string.Equals(signature.SignerThumbprint, manifestSigner, StringComparison.OrdinalIgnoreCase))
         {
-            findings.Add(new("错误", "UI 签名证书与 manifest.signerThumbprint 不一致。",
+            findings.Add(new("错误", "UI 内部校验指纹与安装清单不一致。",
                 "安装文件可能被替换或来自不同构建。删除当前安装后，从同一 Beta 包完整重装。"));
         }
 
@@ -120,7 +120,7 @@ internal static class DiagnosticSnapshotCollector
         ICollection<DiagnosticFinding> findings,
         string? uiHash)
     {
-        var capabilityPath = Path.Combine(HostPaths.Default.InstallRoot, "capability.json");
+        var capabilityPath = HostPaths.Default.CapabilityJson;
         var signaturePath = capabilityPath + ".p7s";
         deployment.Add(new("能力配置", File.Exists(capabilityPath) ? capabilityPath : "不存在"));
         deployment.Add(new("能力签名", File.Exists(signaturePath) ? signaturePath : "不存在"));
