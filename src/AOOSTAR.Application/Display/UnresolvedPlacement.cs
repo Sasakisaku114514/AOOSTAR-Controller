@@ -1,25 +1,6 @@
 namespace AOOSTAR.Application.Display;
 
-/// <summary>
-/// 内置屏"已关闭/未识别"时的落点选择（SDS §5.5 / U-66 · U-69）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么必须有这一层</b>：②③⑤ 三个分支原先各自算落点，其中两支会落到
-/// <b>已经关闭的内置矩形</b>上——结果是"切换成功、窗口不可见"，2 s 自检每一拍把窗口
-/// 迁回同一个死坐标，状态条永久刷屏（计划 §6.4 的教训）。把"该摆到哪块屏"收成一个纯函数，
-/// 三条路径共用同一份判据，就不再有一支能单独跑偏。
-/// </para>
-/// <para>
-/// <b>返回的一定是<b>活动</b>矩形</b>（或<b>被活动屏完整覆盖</b>的缓存矩形）：这是本类的唯一硬约束。
-/// 唯一例外是调用方传进来的 <paramref name="activeTargets"/> 本身为空——那时无解，返回 <c>null</c>，
-/// 由调用方切窗口化（<c>FullscreenShell.SwitchToWindowed</c>）。
-/// </para>
-/// <para>
-/// <b>纯函数、无 IO</b>：输入只有几何，输出只有几何。这样"缓存被覆盖 / 只剩一块 / 多屏取非主"
-/// 六种形态都能在 395 上逐个断言，而不必把机器改成双屏。
-/// </para>
-/// </remarks>
+/// <summary>内置屏"已关闭/未识别"时的落点选择（SDS §5.5 / U-66 · U-69）。</summary>
 public static class UnresolvedPlacement
 {
     /// <summary>

@@ -6,9 +6,7 @@ using Microsoft.Win32;
 
 namespace AOOSTAR.Infrastructure.Display;
 
-/// <summary>
-/// <see cref="IDisplayPlatform"/> 的 Win32 实现（SDS §5.7 #74–#80）。
-/// </summary>
+/// <summary><see cref="IDisplayPlatform"/> 的 Win32 实现。</summary>
 /// <remarks>
 /// <para>
 /// <b>实现层只做三件事</b>：读快照（<c>QueryDisplayConfig</c> + <c>DisplayConfigGetDeviceInfo</c> +
@@ -84,9 +82,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         }
     }
 
-    /// <summary>
-    /// <c>pending-topology.json</c> 的截止余量：15 s 倒计时 + 5 s（SDS #80.3）。
-    /// </summary>
+    /// <summary><c>pending-topology.json</c> 的截止余量：15 s 倒计时 + 5 s。</summary>
     /// <remarks>
     /// 值定义在应用层（<see cref="DisplaySessionService.PendingDeadlineSeconds"/>）：拓扑 pending 由本类写、
     /// 模式 pending 由服务发起、看门狗读同一个 <c>deadlineUtc</c>，三处各写一个 20 就会给
@@ -127,15 +123,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
     }
 
     /// <summary>生产形态：<c>%LocalAppData%\AOOSTARController</c> + 系统时钟。</summary>
-    /// <summary>
-    /// 最近一次 <see cref="ReadState"/> 的读路径诊断（每行一条，上限 40 行）。
-    /// </summary>
-    /// <remarks>
-    /// <para><b>为什么必须有</b>：读失败会按契约收敛成"空状态 + 不猜"（NoActiveDisplay/NoBuiltIn），
-    /// 调用方看到的是"没有屏"，而真实原因可能是某次 <c>DisplayConfigGetDeviceInfo</c> 的 rc——
-    /// 不把 rc 暴露出来，"读不到"和"真的没有屏"就无法区分，370 实机验收时正是靠它定位的。
-    /// 只追加不改写，供诊断读取，不进任何判定路径。</para>
-    /// </remarks>
+    /// <summary>最近一次 <see cref="ReadState"/> 的读路径诊断（每行一条，上限 40 行）。</summary>
     internal static readonly System.Collections.Generic.List<string> LastReadDiagnostics = new();
 
     private static void NoteRead(string message)
@@ -302,9 +290,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         }
     }
 
-    /// <summary>
-    /// 带模式 pending 的 <see cref="SetMode"/>（B3b-1）：先落盘"改之前是什么模式"，再动硬件。
-    /// </summary>
+    /// <summary>带模式 pending 的 <see cref="SetMode"/>：先落盘"改之前是什么模式"，再动硬件。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么"读改之前的模式"与"写 pending"必须在持锁状态下相邻</b>：两者之间只要插进另一个
@@ -734,24 +720,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         }
     }
 
-    /// <summary>
-    /// 构造摆位请求：<b>原样回灌</b>读回的 mode 数组，只改被点名屏的 <c>sourceMode.position</c>。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么整份 mode 数组原样回灌</b>：<c>SetDisplayConfig</c> 要求供给的 path 里的
-    /// <c>modeInfoIdx</c> 指向供给的 mode 数组。裁掉"用不到的 mode"会让下标整体错位，
-    /// 轻则 87，重则每条 path 静默指向另一条模式（分辨率变了但不报错）。
-    /// </para>
-    /// <para>
-    /// <b>为什么只提交活动 path</b>：把 inactive path 一并提交等于把它们重新打开，
-    /// "仅内置"之类的状态会被悄悄改回扩展。非活动 path 的位置本来也不进桌面，摆它没有意义。
-    /// </para>
-    /// <para>
-    /// <b>同一 source 两个 target</b>（复制态）：复制态下两条 path 共用一条 source，
-    /// 给它写两个位置只能生效一个。这里直接拒绝并说明原因，而不是让后一个静默覆盖前一个。
-    /// </para>
-    /// </remarks>
+    /// <summary>构造摆位请求：<b>原样回灌</b>读回的 mode 数组，只改被点名屏的 <c>sourceMode.position</c>。</summary>
     private static bool TryBuildPositionRequest(
         NativeDisplayMethods.DisplayConfigPathInfo[] paths,
         NativeDisplayMethods.DisplayConfigModeInfo[] modes,
@@ -1170,9 +1139,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return new DisplayOperationResult(true, DisplayCode.Ok, "已按残留 pending 回滚并清理", evidence);
     }
 
-    /// <summary>
-    /// 回滚之后是否必须丢弃 pending（SDS §5.4）。
-    /// </summary>
+    /// <summary>回滚之后是否必须丢弃 pending。</summary>
     /// <remarks>
     /// <b><see cref="DisplayCode.PartialRestore"/> 也必须清</b>：它表示"拓扑回去了、位置没回去"，
     /// pending 里已经没有任何"可回滚的拓扑"。留着它不会换来一次更好的恢复（S2 这一层不能替用户摆位置），
@@ -1182,9 +1149,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
     internal static bool ShouldClearPendingAfterRestore(DisplayCode restoreCode) =>
         restoreCode is DisplayCode.Ok or DisplayCode.PartialRestore;
 
-    /// <summary>
-    /// 过期 pending 的回滚失败是否应当<b>归档收敛</b>（2026-11-12，370 真机事故的治本）。
-    /// </summary>
+    /// <summary>过期 pending 的回滚失败是否应当<b>归档收敛</b>（2026-11-12，370 真机事故的治本）。</summary>
     /// <remarks>
     /// <b>为什么必须有这条</b>：pending 里嵌的快照携带会话相关的 TargetId/SourceId，跨重启后
     /// 大概率失效——回滚会永远失败，而看门狗每 30 s 重试、每次启动都报红条，永不收敛
@@ -1448,9 +1413,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return new DisplayOperationResult(true, DisplayCode.Ok, "已提交拓扑变更", evidence);
     }
 
-    /// <summary>
-    /// 看门狗是否存活（三合取，SDS #80.2）。每次现探：缓存会让"刚死的看门狗"继续放行拓扑切换。
-    /// </summary>
+    /// <summary>看门狗是否存活（三合取，SDS #80.2）。每次现探：缓存会让"刚死的看门狗"继续放行拓扑切换。</summary>
     public bool IsWatchdogAlive()
     {
         try
@@ -1648,16 +1611,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return result;
     }
 
-    /// <summary>
-    /// 把 source/target 两侧的 <c>modeInfoIdx</c> <b>同时</b>置 <c>0xFFFFFFFF</c>（#79.5 配方 a）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么必须成对置</b>：只置 target 一侧时，source 侧仍指向一份<b>不在数组里</b>的 mode（因为
-    /// mode 数传 0），<c>SetDisplayConfig</c> 直接返回 87。这个失败在 P1 审核前被写成了
-    /// "最后一档降级只传拓扑"——注释这么写、代码却没改 idx，于是那一档恒失败、成了死代码。
-    /// 两处（<see cref="BuildSubmitPaths"/> 与 <see cref="BuildTopologyOnlyPaths"/>）共用本函数，
-    /// 保证"配方 a"在代码里只有一份实现。
-    /// </remarks>
+    /// <summary>把 source/target 两侧的 <c>modeInfoIdx</c> <b>同时</b>置 <c>0xFFFFFFFF</c>（#79.5 配方 a）。</summary>
     private static NativeDisplayMethods.DisplayConfigPathInfo WithInvalidModeIndices(
         NativeDisplayMethods.DisplayConfigPathInfo path)
     {
@@ -1666,9 +1620,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return path;
     }
 
-    /// <summary>
-    /// 由已还原的 path 数组构造"只还原拓扑"的提交数组（第三档降级，M6x 审核 P1-1）。
-    /// </summary>
+    /// <summary>由已还原的 path 数组构造"只还原拓扑"的提交数组（第三档降级，M6x 审核 P1-1）。</summary>
     /// <remarks>
     /// 与 <see cref="BuildSubmitPaths"/> 的区别只在于 sourceId/flag 沿用快照原值：
     /// 这一档要保留用户原来的接线关系，只是不指定 mode。
@@ -1689,20 +1641,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return result;
     }
 
-    /// <summary>
-    /// 第三档降级（只还原拓扑）的完整请求：path 数组 + <b>恒为 0</b> 的 mode 数。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么把"mode 数 0"和"idx INVALID"绑在一个返回值里</b>（M6x 审核 P1-1）：这两个是同一个配方
-    /// （#79.5 配方 a）的两半，分开传参就有机会只做一半——历史实现正是"传了 0 条 mode、idx 没改"，
-    /// 于是这一档恒返回 87，成了永远走不到的死代码。绑在一起之后，"只做一半"在类型上就写不出来。
-    /// </para>
-    /// <para>
-    /// 输入是快照（<see cref="PathSnapshot"/>）而不是已经转好的原生 path：这样单测可以直接喂快照，
-    /// 断言的就是生产实际会提交的那份内容。
-    /// </para>
-    /// </remarks>
+    /// <summary>第三档降级（只还原拓扑）的完整请求：path 数组 + <b>恒为 0</b> 的 mode 数。</summary>
     internal static (NativeDisplayMethods.DisplayConfigPathInfo[] Paths, uint ModeCount) BuildTopologyOnlyRequest(
         IReadOnlyList<PathSnapshot> paths)
     {
@@ -1899,9 +1838,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return new DisplayOperationResult(outcome.Code == DisplayCode.Ok, outcome.Code, outcome.Message, evidence);
     }
 
-    /// <summary>
-    /// 还原读回的差异类别（SDS §5.4）。
-    /// </summary>
+    /// <summary>还原读回的差异类别。</summary>
     /// <remarks>
     /// <b>只有 <see cref="PositionOnly"/> 能升格成 <see cref="DisplayCode.PartialRestore"/></b>：
     /// 拓扑/旋转/缩放/分辨率任一不符都还是"读回不符"，因为那些差异说明屏幕本身没回到用户要的状态；
@@ -1920,9 +1857,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         Other = 2,
     }
 
-    /// <summary>
-    /// 还原读回时逐 path 比对的投影（纯数据，<b>不含 Win32 类型</b>，可单测）。
-    /// </summary>
+    /// <summary>还原读回时逐 path 比对的投影（纯数据，<b>不含 Win32 类型</b>，可单测）。</summary>
     /// <param name="AdapterHighPart">适配器标识高位（按位投影）。</param>
     /// <param name="AdapterLowPart">适配器标识低位。</param>
     /// <param name="TargetId">target 编号（活动集合的关联键）。</param>
@@ -1938,13 +1873,6 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
     /// <param name="PositionKnown">
     /// 是否真的读到了 source 模式（<c>path.sourceInfo.modeInfoIdx</c> 有效且 <c>infoType==1</c>）。
     /// </param>
-    /// <remarks>
-    /// <b>为什么要 <paramref name="PositionKnown"/> 而不是拿 0 当"读不到"</b>（SDS §5.4）：
-    /// 第三档降级（只还原拓扑、mode 数 0）的读回里<b>没有</b>任何 source 模式，位置恒读不到；
-    /// 而"内置屏本来就在 (0,0)"的机器上，0 与"读不到"是同一个值。少了这一位，
-    /// 第三档降级在这类机器上会被判成"完全还原"，<c>PartialRestore</c> 永远不亮——
-    /// 正是 §5.4 要修的 BL-2 形态。
-    /// </remarks>
     internal readonly record struct RestorePathReadback(
         uint AdapterHighPart,
         uint AdapterLowPart,
@@ -1961,11 +1889,6 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         bool PositionKnown);
 
     /// <summary>把 <c>QueryDisplayConfig</c> 的结果投影成可比的形态（解析 target 模式的可见尺寸与 source 模式的位置）。</summary>
-    /// <remarks>
-    /// <b>位置取的是 <c>path.sourceInfo.modeInfoIdx</c> 指向的 source 模式</b>（SDS §5.4）：
-    /// 桌面坐标只存在于 source 模式里（<c>modeInfo.sourceMode.position</c>），target 模式没有它。
-    /// <b>不从快照取</b>——快照里那份是"期望值"，读回要的是"现状"，拿期望值比对等于自证自话。
-    /// </remarks>
     internal static RestorePathReadback[] ProjectReadback(
         NativeDisplayMethods.DisplayConfigPathInfo[] paths,
         NativeDisplayMethods.DisplayConfigModeInfo[] modes)
@@ -2020,9 +1943,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return result;
     }
 
-    /// <summary>
-    /// 还原后的读回是否与快照逐 path 相同（#80.11 / MX-C7）。
-    /// </summary>
+    /// <summary>还原后的读回是否与快照逐 path 相同（#80.11 / MX-C7）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不能只比活动 targetId 集合</b>（M6x 审核 P1-2）：<c>SetDisplayConfig</c> 可以接受
@@ -2041,7 +1962,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
     /// 但一旦期望已知而实际为 0，就是"读不回"，必须报出。
     /// </para>
     /// <para>
-    /// <b>位置也在这里比</b>（SDS §5.4 / U-70）：桌面坐标在 source 模式里，读回侧只有
+    /// <b>位置也在这里比</b>：桌面坐标在 source 模式里，读回侧只有
     /// <c>sourceInfo.modeInfoIdx</c> 有效时才有值。期望侧拿不到就跳过（旧快照），
     /// 实际侧拿不到却期望已知就是差异——第三档降级正是这个形态，由
     /// <see cref="ClassifyRestoreOutcome"/> 判成部分回滚而不是失败。
@@ -2219,9 +2140,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return true;
     }
 
-    /// <summary>
-    /// 还原结果的分类（SDS §5.4）：只有"第三档降级 ∧ 位置是唯一差异"才算部分回滚。
-    /// </summary>
+    /// <summary>还原结果的分类：只有"第三档降级 ∧ 位置是唯一差异"才算部分回滚。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么必须区分 <see cref="RestoreMismatchKind.PositionOnly"/></b>：给读回加上位置比对之后，
@@ -2306,14 +2225,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         return true;
     }
 
-    /// <summary>
-    /// 从<b>同一次</b> <c>QueryDisplayConfig</c> 的结果构造快照（paths/modes 原序、不裁剪，#4.7 第 5 条）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么必须同一次</b>：分两次查会得到"paths 来自拓扑 A、modes 来自拓扑 B"的混合体，
-    /// 而 <c>modeInfoIdx</c> 是数组下标——混一次就等于所有 path 指向另一套 mode，
-    /// 回灌时静默换掉分辨率（不报错，只是显示变了）。
-    /// </remarks>
+    /// <summary>从<b>同一次</b> <c>QueryDisplayConfig</c> 的结果构造快照（paths/modes 原序、不裁剪，#4.7 第 5 条）。</summary>
     private DisplayConfigBackup CaptureSnapshot(
         NativeDisplayMethods.DisplayConfigPathInfo[] paths,
         NativeDisplayMethods.DisplayConfigModeInfo[] modes,
@@ -2506,22 +2418,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
             flags = path.PathFlags & DisplayConfigNative.PathActive,
         };
 
-    /// <summary>
-    /// 把 <see cref="ModeSnapshot"/> 还原成 <c>DISPLAYCONFIG_MODE_INFO</c>（<b>逐字段原样回灌</b>）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不再"按宽×高×刷新重建"</b>（M6x 审核 P1-2）：重建出来的 pixelRate 只是可见像素率
-    /// （缺消隐），totalSize 被写成 activeSize，videoStandard / scanLineOrdering 一律归零。
-    /// 那是一条"自洽但不属于该显示器"的模式：轻则被系统拒绝（87），重则被换成另一条模式，
-    /// 而读回只看分辨率根本看不出差别。
-    /// </para>
-    /// <para>
-    /// 只有 <see cref="ModeSnapshot.PixelRate"/>/<see cref="ModeSnapshot.HSyncDen"/>/
-    /// <see cref="ModeSnapshot.TotalWidth"/> 为 0（旧快照或 source 模式）时才退回旧的重建公式，
-    /// 保证旧文件仍能回灌。
-    /// </para>
-    /// </remarks>
+    /// <summary>把 <see cref="ModeSnapshot"/> 还原成 <c>DISPLAYCONFIG_MODE_INFO</c>（<b>逐字段原样回灌</b>）。</summary>
     internal static NativeDisplayMethods.DisplayConfigModeInfo ToNativeMode(ModeSnapshot mode)
     {
         var result = new NativeDisplayMethods.DisplayConfigModeInfo
@@ -3243,9 +3140,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
         }
     }
 
-    /// <summary>
-    /// 原生返回码 → <see cref="DisplayCode"/>（SDS #79.9 的映射表；<c>internal</c> 供单测直接钉死）。
-    /// </summary>
+    /// <summary>原生返回码 → <see cref="DisplayCode"/>（SDS #79.9 的映射表；<c>internal</c> 供单测直接钉死）。</summary>
     internal static DisplayCode MapRc(int rc) => rc switch
     {
         0 => DisplayCode.Ok,
@@ -3310,13 +3205,7 @@ public sealed class Win32DisplayPlatform : IDisplayPlatform
 
     private readonly record struct MonitorSnapshot(IntPtr Handle, string GdiDeviceName, DisplayRect Bounds, bool IsPrimary);
 
-    /// <summary>
-    /// 一个 target 的解析结果：规划用的候选（去重后）+ 跨层视图。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么两者放一起</b>：它们必须来自<b>同一条</b>代表 path。分两次构造（一次给规划、一次给状态）
-    /// 会让"规划选中了物理外接"与"状态里那条不是物理外接"有机会同时成立。
-    /// </remarks>
+    /// <summary>一个 target 的解析结果：规划用的候选（去重后）+ 跨层视图。</summary>
     /// <param name="Candidate">去重后的候选（已补齐显示器路径/主屏/面积）。</param>
     /// <param name="GdiName">解析出的 GDI 设备名（空 = 无身份，不进状态）。</param>
     /// <param name="Target">跨层视图。</param>

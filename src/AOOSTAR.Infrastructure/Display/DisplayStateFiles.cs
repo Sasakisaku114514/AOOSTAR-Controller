@@ -7,7 +7,7 @@ using AOOSTAR.Infrastructure.Heartbeat;
 
 namespace AOOSTAR.Infrastructure.Display;
 
-/// <summary><c>pending-topology.json</c> 的读取结论（SDS #80.3 / #80.10）。</summary>
+/// <summary><c>pending-topology.json</c> 的读取结论。</summary>
 public enum PendingState
 {
     /// <summary>没有残留文件（正常启动路径）。</summary>
@@ -30,7 +30,7 @@ public enum PendingState
 public readonly record struct PendingReadResult(PendingState State, PendingTopology? Pending, string Diagnostic);
 
 /// <summary>
-/// 显示状态文件（SDS #80.3 / #80.4 / #80.2）：<c>pending-topology.json</c>、
+/// 显示状态文件：<c>pending-topology.json</c>、
 /// <c>display-backup.json</c>、<c>watchdog-heartbeat.bin</c>。
 /// </summary>
 /// <remarks>
@@ -56,10 +56,10 @@ public readonly record struct PendingReadResult(PendingState State, PendingTopol
 /// </remarks>
 public sealed class DisplayStateFiles
 {
-    /// <summary><c>pending-topology.json</c>（SDS #80.3）。</summary>
+    /// <summary><c>pending-topology.json</c>。</summary>
     public const string PendingFileName = "pending-topology.json";
 
-    /// <summary><c>display-backup.json</c>（SDS #80.4）。</summary>
+    /// <summary><c>display-backup.json</c>。</summary>
     public const string BackupFileName = "display-backup.json";
 
     /// <summary><c>watchdog-heartbeat.bin</c>（SDS #80.2，与 SDS §7 的 16 字节布局一致）。</summary>
@@ -345,9 +345,7 @@ public sealed class DisplayStateFiles
             0);
     }
 
-    /// <summary>
-    /// 构造一份"待写入"的<b>模式</b> pending（CRC 占位 0，由 <see cref="TryWritePending"/> 重算）。
-    /// </summary>
+    /// <summary>构造一份"待写入"的<b>模式</b> pending（CRC 占位 0，由 <see cref="TryWritePending"/> 重算）。</summary>
     /// <param name="modeTarget">目标屏 + 改之前的宽×高。</param>
     /// <param name="topology">写入时的拓扑形态（只用于文案/证据，回滚不依赖它）。</param>
     /// <param name="phase">阶段。</param>
@@ -483,20 +481,7 @@ public sealed class DisplayStateFiles
 
     // ── 内部 ─────────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// CRC32 的输入是字段的<b>二进制规范序</b>（小端、定长、按声明顺序）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// 时间戳取 Unix 毫秒：JSON 的 <c>DateTimeOffset</c> 往返保留 ticks，但毫秒足以表达
-    /// "20 s 截止时刻"，而 ms 是唯一不会因序列化器精度差异而漂移的刻度。
-    /// </para>
-    /// <para>
-    /// <b>新字段必须一并写进 CRC</b>（M6x 审核 P1-2）：<c>pixelRate/hSync/totalSize</c> 与
-    /// path 的刷新率有理数都是回灌的输入，漏进 CRC 就等于"手改这几个字段不会被发现"——
-    /// 而它们改错的表现是 87 或静默换模式，比文件截断更难查。
-    /// </para>
-    /// </remarks>
+    /// <summary>CRC32 的输入是字段的<b>二进制规范序</b>（小端、定长、按声明顺序）。</summary>
     internal static uint ComputeCrc(PendingTopology pending)
     {
         ArgumentNullException.ThrowIfNull(pending);

@@ -6,9 +6,7 @@ using System.Windows.Threading;
 
 namespace AOOSTAR.UI.Services.Localization;
 
-/// <summary>
-/// XAML 里的文案引用：<c>Text="{ui:LocalizedText S.Nav.Fan}"</c>（UI 2.0 §4.1，B0-3）。
-/// </summary>
+/// <summary>XAML 里的文案引用：<c>Text="{ui:LocalizedText S.Nav.Fan}"</c>（UI 2.0 §4.1，B0-3）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么产出的是 <see cref="Binding"/> 而不是 string</b>：<c>MarkupExtension.ProvideValue</c> 返回的
@@ -31,21 +29,7 @@ namespace AOOSTAR.UI.Services.Localization;
 /// 另外视图模型也要用文案（<see cref="Format"/>），两条通道都得有。
 /// </para>
 /// </remarks>
-/// <summary>
-/// "待渲染的文案"：键 + 参数（M11-B1）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么需要这个类型而不是直接传字符串</b>：push 字段要存"文案"而不是"渲染结果"，
-/// 否则切语言后旧语言会一直留在界面上。而当一段文案要嵌进另一段（<c>"接管失败：{reason}"</c>）时，
-/// 参数也必须是"待渲染的"，不能是渲染好的字符串——那正是 A1 之后 en 下中英混排的根因。
-/// </para>
-/// <para>
-/// <b>为什么是 <c>readonly record struct</c></b>：它的用途只是"装两个值传下去"，不该分配堆对象
-/// （push 字段每秒都在重算）；`record struct` 同时白送可读的 <c>ToString</c> 便于排障。
-/// 参数数组按引用比较——本类型不用于相等性判断。
-/// </para>
-/// </remarks>
+/// <summary>"待渲染的文案"：键 + 参数。</summary>
 /// <param name="Key">字典键。</param>
 /// <param name="Args">命名占位参数（值可以是另一个 <see cref="L10n"/>）。</param>
 public readonly record struct L10n(string Key, (string Name, object? Value)[] Args)
@@ -134,17 +118,6 @@ public sealed class LocalizedText : MarkupExtension
     /// <param name="key">字典键；缺失时按回落链取，最终可能是键名本身。</param>
     /// <param name="arguments">占位名与取值（词典里写 <c>"已用 {used} / 共 {total}"</c>）。</param>
     /// <returns>替换后的文案。</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>缺占位不抛</b>：文案与调用点由不同批次迁移，一条文案早改晚改都可能与调用点短暂对不上。
-    /// 抛异常会让整页在启动时崩掉；保留 <c>{name}</c> 原样则一眼能看出"这个占位没被替换"。
-    /// </para>
-    /// <para>
-    /// <b>为什么是命名占位而不是 <c>string.Format</c> 的 <c>{0}</c></b>：复合句翻译时语序会变
-    /// （中文"已用 3 / 共 10"、英文"3 of 10 used"），位置号让译者只能靠数数对齐；
-    /// 命名占位在字典里自带说明，漏翻译时也不会错位。
-    /// </para>
-    /// </remarks>
     public static string Format(string key, params (string Name, object? Value)[] arguments) =>
         // 没有 WPF 宿主（纯逻辑用例 / 控制台探针）时回落到键名：装载 pack 资源字典会在这里抛
         // NotSupportedException（"The URI prefix is not recognized"），而"取一句文案"不该成为
@@ -153,9 +126,7 @@ public sealed class LocalizedText : MarkupExtension
             ? key
             : Format(LocalizerHost.Current, key, arguments);
 
-    /// <summary>
-    /// 同上，但文案来源由调用方指定（视图模型持有注入的 <see cref="ILocalizer"/> 时用这一个）。
-    /// </summary>
+    /// <summary>同上，但文案来源由调用方指定（视图模型持有注入的 <see cref="ILocalizer"/> 时用这一个）。</summary>
     /// <param name="localizer">
     /// 文案来源（用例注入内存字典，不碰 pack 资源）。
     /// <b><c>null</c> = 走宿主</b>（等同于 <see cref="Format(string, (string, object?)[])"/>：
@@ -170,7 +141,7 @@ public sealed class LocalizedText : MarkupExtension
     /// <c>null</c> 折成空串）。复制一份到视图模型里，两处对"数字怎么显示"迟早会分叉。
     /// </para>
     /// <para>
-    /// <b>为什么 <c>null</c> 不等于"抛异常"</b>：错误码/原因映射表（M11-A1）是静态函数，
+    /// <b>为什么 <c>null</c> 不等于"抛异常"</b>：错误码/原因映射表是静态函数，
     /// 大部分调用点还没有 localizer 可传。让 <c>null</c> 明确表示"按宿主解析"，映射表就不必各写一遍
     /// 三元兜底；而"按宿主解析"本身有 <c>Application</c> 判空（无宿主时给键名，不会去装 pack 字典）。
     /// </para>

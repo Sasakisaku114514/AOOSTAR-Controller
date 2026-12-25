@@ -3,9 +3,7 @@ using AOOSTAR.UI.Services.Ipc;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 传感器页视图模型的公共部分：取数 → 四态文案。
-/// </summary>
+/// <summary>传感器页视图模型的公共部分：取数 → 四态文案。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么四态处理放在基类</b>：四个页面对"没读到 / 读到 / 本机没有"的处置必须一致，
@@ -43,7 +41,7 @@ public abstract partial class SensorPageViewModel : ObservableObject
         _source = source ?? throw new ArgumentNullException(nameof(source));
     }
 
-    /// <summary>语言切换：让所有绑定重算（M11-Z）。</summary>
+    /// <summary>语言切换：让所有绑定重算。</summary>
     /// <remarks>
     /// 本类（含 CPU/GPU/总览）有若干"渲染期解析"的文案（读取中…、本机型不支持、总量 …），
     /// 它们不在 push 字段里、不会自己被翻译。绑定路径以 <c>Item[]</c> 方式全失效后，

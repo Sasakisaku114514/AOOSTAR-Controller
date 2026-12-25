@@ -3,7 +3,7 @@ using System.Text;
 namespace AOOSTAR.Adapters.Smu;
 
 /// <summary>
-/// 安全关键小文件的原子替换（SDS v1.2 §8.7.1 P0-2）：临时文件 → flush(true) → <see cref="File.Replace(string, string, string?)"/>。
+/// 安全关键小文件的原子替换：临时文件 → flush(true) → <see cref="File.Replace(string, string, string?)"/>。
 /// </summary>
 /// <remarks>
 /// <para>

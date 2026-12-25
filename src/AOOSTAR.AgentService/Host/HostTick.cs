@@ -44,9 +44,7 @@ public sealed record HostTickParts
     public Action<bool>? GuardianPresenceSink { get; init; }
 }
 
-/// <summary>
-/// 宿主 1 s 心跳拍（SDS §5.4 / §6.4；M4-A 与 M4-B 的移交项落点）。
-/// </summary>
+/// <summary>宿主 1 s 心跳拍（SDS §5.4 / §6.4；M4-A 与 M4-B 的移交项落点）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须有这一拍</b>：两条移交项都挂在它上面，缺一条就等于上一轮修复失效：
@@ -73,7 +71,7 @@ public sealed record HostTickParts
 /// </remarks>
 public sealed class HostTick : IAsyncDisposable
 {
-    /// <summary>拍周期：1 s（SDS §5.4）。</summary>
+    /// <summary>拍周期：1 s。</summary>
     public const int PeriodMilliseconds = 1_000;
 
     /// <summary>心跳周期：2 s（SDS §5.4 <c>heartbeat.bin</c>）。</summary>
@@ -408,9 +406,7 @@ public sealed class HostTick : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// <c>UnattributedFailures</c> 的增量 → <b>指标 + 日志</b>，<b>不进持久审计链</b>（M4-A 移交项）。
-    /// </summary>
+    /// <summary><c>UnattributedFailures</c> 的增量 → <b>指标 + 日志</b>，<b>不进持久审计链</b>（M4-A 移交项）。</summary>
     /// <remarks>
     /// 阈值判定已经在 <c>WriteFailureTracker.Record</c> 里做过（那就是它存在的意义）。
     /// 这里只负责让「没人认领的失败」在指标上可见：一次正常的温度回退会制造成串的
@@ -432,9 +428,7 @@ public sealed class HostTick : IAsyncDisposable
         _p.Diagnostics.Warn("write-unattributed:total=" + total + ":delta=" + delta);
     }
 
-    /// <summary>
-    /// Guardian 存活检测（M5，SDS §5.5 #69）：每拍 <c>OpenExisting</c> 探测对称互斥体。
-    /// </summary>
+    /// <summary>Guardian 存活检测（M5，SDS §5.5 #69）：每拍 <c>OpenExisting</c> 探测对称互斥体。</summary>
     /// <remarks>
     /// <para>
     /// <b>信号与审计的节奏不同</b>：探测结果<b>每拍</b>都回填（<see cref="HostTickParts.GuardianPresenceSink"/>，

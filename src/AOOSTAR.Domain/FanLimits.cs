@@ -1,7 +1,7 @@
 namespace AOOSTAR.Domain;
 
 /// <summary>
-/// 风扇限值（SDS §3.4）。构造期校验不变量；违反即 <see cref="ArgumentException"/>——
+/// 风扇限值。构造期校验不变量；违反即 <see cref="ArgumentException"/>——
 /// 这是配置/装配期错误，不属于安全通道上的运行时路径，允许快速失败。
 /// </summary>
 public sealed record FanLimits
@@ -72,15 +72,7 @@ public sealed record FanLimits
     /// <summary>限值自身的陈旧阈值（限值快照多久刷新一次算失效）。</summary>
     public TimeSpan StaleTimeout { get; }
 
-    /// <summary>
-    /// 把目标占空比夹到 <c>[MinPercent, MaxPercent]</c>。
-    /// </summary>
-    /// <remarks>
-    /// <b>NaN / ±Infinity 一律落到 <see cref="MaxPercent"/></b>（散热优先：宁可吵，不可过热）。
-    /// 不能直接用 <see cref="Math.Clamp(double, double, double)"/>：它对 NaN 原样返回 NaN，
-    /// NaN 会顺着「曲线 → 限斜率 → 写入」一路直达硬件（SDS §3.3 规则 4）。
-    /// 因此这里先用取反比较把非法输入挡掉，再夹取。
-    /// </remarks>
+    /// <summary>把目标占空比夹到 <c>[MinPercent, MaxPercent]</c>。</summary>
     public double Clamp(double dutyPercent)
     {
         if (!IsValidInput(dutyPercent))

@@ -6,9 +6,7 @@ using AOOSTAR.Infrastructure.Capability;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// <c>IProtocolFacts</c> 的宿主实现：把「最新一帧读数 + 能力目录 + 机器级设置」聚成只读事实。
-/// </summary>
+/// <summary><c>IProtocolFacts</c> 的宿主实现：把「最新一帧读数 + 能力目录 + 机器级设置」聚成只读事实。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么每个成员都必须无阻塞</b>：它们在 IPC 线程上被同步读取。若这里去做磁盘/设备 IO，
@@ -30,7 +28,7 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
     private const int GpuAbsenceFramesToRemove = 3;
 
     /// <summary>
-    /// GPU 新 id 的指标后缀（SDS §3.2）。<b>解析 key 必须按后缀剥离，不能 split 取第二段</b>：
+    /// GPU 新 id 的指标后缀。<b>解析 key 必须按后缀剥离，不能 split 取第二段</b>：
     /// 旧 id <c>gpu.load.d3d</c> 的第二段是 <c>load</c>，会凭空造出一张名叫 load 的幽灵卡。
     /// </summary>
     private static readonly string[] GpuMetricSuffixes =
@@ -67,7 +65,7 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
     /// <param name="machineSettingsJson">设置文件内容。</param>
     /// <param name="gpuAdapterSource">
     /// GPU 适配器枚举源（组合根接 <see cref="Gpu.Infrastructure.GpuAdapterEnumerator.Enumerate"/>）。
-    /// <b>降级为可选增强</b>（SDS §2.3c）：列表主来源是逐帧读数（<see cref="UpdateGpuAdapters"/>），
+    /// <b>降级为可选增强</b>：列表主来源是逐帧读数（<see cref="UpdateGpuAdapters"/>），
     /// 它只在首帧到达前兜底、并为「主显」提供口径；<c>null</c> = 未装配（测试场景）。
     /// </param>
     /// <exception cref="JsonException">设置文件不是合法 JSON（由组合根翻译成配置错误）。</exception>
@@ -113,24 +111,7 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
         }
     }
 
-    /// <summary>
-    /// 按帧推进 GPU 适配器列表（SDS §3.3，由 <see cref="SamplingBridge"/> 每帧调用一次）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么状态在 LiveFacts 而不是 RequestDispatcher</b>：分派器每个连接新建、且由请求驱动——
-    /// 同一帧被两个客户端各读一次就会算两个「缺席」，拔卡判定与客户端数量挂上钩。单例 + 每帧一次
-    /// 才能让「连续 3 帧缺席」等价于「连续 3 秒真的不在」。
-    /// </para>
-    /// <para>
-    /// <b>为什么空帧直接返回</b>：整帧失败（驱动重建、休眠唤醒）不等于卡被拔；此时推进缺席计数
-    /// 会在一次 10 拍重建里把两张卡全部删掉，UI 上表现为「显卡消失又出现」。
-    /// </para>
-    /// <para>
-    /// <b>为什么按 key 而不是按名字分组</b>：同名双卡（两块同型号 eGPU）按名字会被合成一张；
-    /// key 由硬件名摘要 + <c>-2</c>/<c>-3</c> 后缀构成，天然区分（SDS 审核 P0-3）。
-    /// </para>
-    /// </remarks>
+    /// <summary>按帧推进 GPU 适配器列表（SDS §3.3，由 <see cref="SamplingBridge"/> 每帧调用一次）。</summary>
     public void UpdateGpuAdapters(IReadOnlyList<SensorReading> frame)
     {
         ArgumentNullException.ThrowIfNull(frame);
@@ -193,9 +174,7 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
         }
     }
 
-    /// <summary>
-    /// 首帧到达之前的枚举兜底（10 s 去抖，惰性触发）。
-    /// </summary>
+    /// <summary>首帧到达之前的枚举兜底（10 s 去抖，惰性触发）。</summary>
     /// <remarks>
     /// 为什么仍然保留这条路径：服务刚起、LHM 还没出第一帧时，UI 的 GPU 页需要一个非空的列表起点；
     /// 但它的身份（D3D 适配器名）与 LHM 硬件名不同源，因此只做兜底，插拔判定完全交给逐帧路径。
@@ -240,9 +219,7 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
         }
     }
 
-    /// <summary>
-    /// 当前生效配置里的信任锚（SDS §4.4.6：证书指纹来自注册表，镜像白名单来自配置的 <c>trust</c> 段）。
-    /// </summary>
+    /// <summary>当前生效配置里的信任锚（SDS §4.4.6：证书指纹来自注册表，镜像白名单来自配置的 <c>trust</c> 段）。</summary>
     public CapabilityTrustAnchors CapabilityTrust => Volatile.Read(ref _catalog).Trust;
 
     /// <summary>某个能力项的状态（供 <c>ControlWorker</c> 的 <c>capabilitySupported</c> 委托读取）。</summary>
@@ -395,7 +372,7 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
 
     /// <summary>
     /// 选出「主适配器」的 key：优先用枚举快照里的 <c>IsPrimary</c>（真主显口径），
-    /// 拿不到时退化为按 key 排序的第一组（SDS §3.3）。
+    /// 拿不到时退化为按 key 排序的第一组。
     /// </summary>
     /// <remarks>
     /// 退化策略的意义：<c>IsPrimary</c> 只影响 UI 的排序/角标，拿不到真主显时给一个<b>稳定</b>的
@@ -478,23 +455,7 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
     }
 }
 
-/// <summary>
-/// 核显型号白名单（SDS §3.4，用户裁决）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么是名字子串而不是 PCI ID</b>：LHM 给出的硬件名已含营销型号（<c>AMD Radeon(TM) 780M Graphics</c>），
-/// 而 PCI ID 在多代 APU 上重叠且需要额外的设备枚举。白名单只回答「这张卡要不要贴核显标签」，
-/// 判错的代价是标签错一个字，用不着更重的身份体系。
-/// </para>
-/// <para>
-/// <b>为什么只有这两个标记</b>：本产品线只卖 8745/8845/8945（780M）与 HX 370（890M）四种核显。
-/// 未命中的一律只显示型号、不贴类型标签——把独显误标成核显比不标更糟。
-/// </para>
-/// <para>
-/// 消费方只有服务端的 GPU 列表装配；UI 读的是 <c>isIntegrated</c> 字段，不重复维护白名单。
-/// </para>
-/// </remarks>
+/// <summary>核显型号白名单（SDS §3.4，用户裁决）。</summary>
 public static class KnownGpuModels
 {
     /// <summary>核显型号标记（<c>OrdinalIgnoreCase</c> 子串匹配）。</summary>

@@ -53,13 +53,11 @@ public sealed record UiReadResult<T>
     /// <summary>本拍数据；仅 <see cref="UiReadStatus.Ok"/> 时非空。</summary>
     public T? Value { get; }
 
-    /// <summary>
-    /// 失败事实（Ok 时为 <see cref="UiFailure.Empty"/>）。
-    /// </summary>
+    /// <summary>失败事实（Ok 时为 <see cref="UiFailure.Empty"/>）。</summary>
     /// <remarks>
     /// <b>为什么不是渲染好的字符串</b>：生产点渲染会把"错误码 → 人话"提前，消费点的词表映射
     /// 从此恒 miss（M11-A1 引入的信息丢失缺陷），且切语言后这一格永远是旧语言。
-    /// 事实（键 / 词表串 / 原文）在此存住，渲染由消费点按当前语言做（M11-A2）。
+    /// 事实（键 / 词表串 / 原文）在此存住，渲染由消费点按当前语言做。
     /// </remarks>
     public UiFailure Failure { get; }
 

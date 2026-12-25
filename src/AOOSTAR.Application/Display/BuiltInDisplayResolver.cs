@@ -1,8 +1,6 @@
 namespace AOOSTAR.Application.Display;
 
-/// <summary>
-/// 目标屏解析的结果：选中的屏 + <b>是否降级</b>（SDS §5.2 第 0 级 + 五级；#73.2 ⑤）。
-/// </summary>
+/// <summary>目标屏解析的结果：选中的屏 + <b>是否降级</b>（SDS §5.2 第 0 级 + 五级；#73.2 ⑤）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不是直接返回 <see cref="DisplayTarget"/></b>：⑤ 兜底（识别不出小屏时取主屏）与
@@ -19,9 +17,7 @@ namespace AOOSTAR.Application.Display;
 /// <param name="Degraded">是否走了 ⑤ 兜底（此时 <see cref="Target"/> 是"主屏"而不是"小屏"）。</param>
 public readonly record struct ResolveTargetResult(DisplayTarget? Target, bool Degraded);
 
-/// <summary>
-/// 小屏识别（四级）与目标屏解析（0 级 + 五级）（SDS §5.2 / §5.7 #73.1–#73.2）。
-/// </summary>
+/// <summary>小屏识别（四级）与目标屏解析（0 级 + 五级）。</summary>
 /// <remarks>
 /// <para>
 /// <b>纯函数、无 IO</b>：输入一份 <see cref="DisplayState"/>，输出"全屏该摆在哪块屏"。
@@ -85,7 +81,7 @@ public static class BuiltInDisplayResolver
     }
 
     /// <summary>
-    /// 目标屏解析：第 0 级 + 五级（SDS §5.7 #73.2）。<see cref="ResolveTargetResult.Target"/> 为
+    /// 目标屏解析：第 0 级 + 五级。<see cref="ResolveTargetResult.Target"/> 为
     /// <c>null</c> 表示"不全屏"。
     /// </summary>
     /// <param name="state">当前显示状态。</param>
@@ -119,7 +115,7 @@ public static class BuiltInDisplayResolver
     /// （把它也标成降级会让状态条永远亮着，真正需要用户注意的降级反而被淹掉）。
     /// </para>
     /// <para>
-    /// <b>②③⑤ 的<b>落点</b>统一由 <see cref="UnresolvedPlacement.Resolve"/> 决定</b>（SDS §5.5）：
+    /// <b>②③⑤ 的<b>落点</b>统一由 <see cref="UnresolvedPlacement.Resolve"/> 决定</b>：
     /// 这三支的共同前提都是"内置屏此刻不可用"，落点必须落在<b>活动</b>屏上。此前它们各自算落点，
     /// 于是有一支会摆到已关闭的内置矩形上——"切换成功、窗口不可见"，2 s 自检每拍迁回同一个死坐标。
     /// </para>

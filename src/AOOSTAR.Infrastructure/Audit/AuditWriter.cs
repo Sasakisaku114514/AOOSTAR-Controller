@@ -7,7 +7,7 @@ using AOOSTAR.Domain;
 namespace AOOSTAR.Infrastructure.Audit;
 
 /// <summary>
-/// 审计哈希链写入器（SDS §7）：<c>{chain}-YYYYMM.log</c> 行式 JSON，
+/// 审计哈希链写入器：<c>{chain}-YYYYMM.log</c> 行式 JSON，
 /// <c>hash = SHA256(UTF8(prevHash) ‖ UTF8(CanonicalJson(record)))</c>，写后同步审计头。
 /// </summary>
 /// <remarks>
@@ -363,9 +363,7 @@ public sealed class AuditWriter
         }
     }
 
-    /// <summary>
-    /// 读出全部链文件的行（保留文件与行号，仅用于错误定位）。
-    /// </summary>
+    /// <summary>读出全部链文件的行（保留文件与行号，仅用于错误定位）。</summary>
     /// <remarks>
     /// 回读顺序由调用方按 <c>seq</c> 重排决定，<b>这里不做任何顺序假设</b>——
     /// 尤其不能假设「文件名排序 = 时间排序」，时钟回拨会打破它。
@@ -507,9 +505,7 @@ public sealed class AuditWriter
     /// <summary>一行审计记录及其物理位置。</summary>
     private readonly record struct AuditRow(string FilePath, int LineNumber, AuditRecord Record);
 
-    /// <summary>
-    /// 链哈希：<c>SHA256(UTF8(prevHash) ‖ UTF8(CanonicalJson(record)))</c>，小写十六进制（SDS §7 规则 4）。
-    /// </summary>
+    /// <summary>链哈希：<c>SHA256(UTF8(prevHash) ‖ UTF8(CanonicalJson(record)))</c>，小写十六进制（SDS §7 规则 4）。</summary>
     public static string ComputeHash(string prevHash, AuditRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -547,9 +543,7 @@ public sealed class AuditWriter
         }
     }
 
-    /// <summary>
-    /// 头缺失（或头为 <c>seq=0</c>）时判定「这次是不是真首写」；已有历史记录 → <see cref="AuditUnavailableException"/>。
-    /// </summary>
+    /// <summary>头缺失（或头为 <c>seq=0</c>）时判定「这次是不是真首写」；已有历史记录 → <see cref="AuditUnavailableException"/>。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么偏要在这里拒绝，而不是「从日志恢复 seq/hash 接着写」</b>：那正是攻击者想要的。
@@ -1015,13 +1009,7 @@ public sealed class AuditWriter
     private static bool TryGet(JsonElement element, string name, out JsonElement value) =>
         element.TryGetProperty(name, out value);
 
-    /// <summary>
-    /// 把 JSON 值转成规范化输入能吃的对象图：整数 → <see cref="long"/>，带小数 → <see cref="double"/>。
-    /// </summary>
-    /// <remarks>
-    /// 往返一致性靠这一点：写入时 double 用 <c>"R"</c>，读回时按「有没有小数点」还原成 long/double，
-    /// 两边算出的规范串相同（<c>1.0</c> 与 <c>1</c> 的规范形式都是 <c>1</c>）。
-    /// </remarks>
+    /// <summary>把 JSON 值转成规范化输入能吃的对象图：整数 → <see cref="long"/>，带小数 → <see cref="double"/>。</summary>
     private static object? ToCanonicalValue(JsonElement element) => element.ValueKind switch
     {
         JsonValueKind.Null or JsonValueKind.Undefined => null,

@@ -52,9 +52,7 @@ public sealed class SensorRetentionProvider : ISensorProvider
     /// <summary>保留窗口（SDS §3.1：30 min）。</summary>
     public static readonly TimeSpan RetentionHorizon = TimeSpan.FromMinutes(30);
 
-    /// <summary>
-    /// 风扇转速的保留窗口：5 s（与 <c>SafetyPolicy.StaleTimeout</c> 同量级）。
-    /// </summary>
+    /// <summary>风扇转速的保留窗口：5 s（与 <c>SafetyPolicy.StaleTimeout</c> 同量级）。</summary>
     /// <remarks>
     /// <b>为什么要给这一类单独缩窗</b>（2026-11-26 真机 204 实测）：<c>fan.rpm.2</c> 某段读空后，
     /// 30 min 的补值让界面 RPM 停在 <c>1477</c> 十分钟以上，而同一时刻硬件已是 <c>1171–1229</c>

@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain;
 
-/// <summary>
-/// 安全策略参数（SDS §3.3）。<b>纯数据 + 纯判定</b>，不含 IO、不读时钟、不抛安全异常。
-/// </summary>
+/// <summary>安全策略参数。<b>纯数据 + 纯判定</b>，不含 IO、不读时钟、不抛安全异常。</summary>
 /// <param name="CriticalSensors">关键传感器集合；首发只有 <c>cpu.temperature.package</c>。</param>
 /// <param name="StaleTimeout">读数陈旧阈值（5 s，与 1 s 采样解耦）。</param>
 /// <param name="WriteFailureThreshold">滑窗内写失败次数达到该值即锁定（3）。</param>

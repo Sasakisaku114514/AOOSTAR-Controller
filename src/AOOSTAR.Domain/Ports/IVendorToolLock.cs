@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain.Ports;
 
-/// <summary>
-/// 厂商工具互斥锁端口（SDS §8.4，A-7：<b>不共存，改为互斥</b>）。
-/// </summary>
+/// <summary>厂商工具互斥锁端口（SDS §8.4，A-7：<b>不共存，改为互斥</b>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>它保护什么</b>：AOOSTAR-X（厂商工具）与我们写的是<b>同一颗 SMU</b>。两边同时写不是一个"覆盖"问题，
@@ -48,9 +46,7 @@ public interface IVendorToolLock : IDisposable
     /// <summary>释放一次持有。未持有时返回 false（幂等安全，不抛异常）。<b>不要求与获取在同一线程。</b></summary>
     bool TryRelease();
 
-    /// <summary>
-    /// 释放失败后重建锁句柄。默认无操作，真实现覆盖。
-    /// </summary>
+    /// <summary>释放失败后重建锁句柄。默认无操作，真实现覆盖。</summary>
     /// <remarks>
     /// <b>为什么要有这一条</b>：文件锁的释放就是关句柄，关不掉时句柄仍属于本进程，
     /// 此后每一次 <see cref="TryAcquire"/> 都会被自己的旧句柄挡在门外——表现为"功耗页突然只读"，

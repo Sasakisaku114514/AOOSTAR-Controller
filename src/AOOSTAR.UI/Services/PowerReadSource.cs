@@ -4,9 +4,7 @@ using AOOSTAR.UI.Services.Ipc;
 
 namespace AOOSTAR.UI.Services;
 
-/// <summary>
-/// 一次功耗读取的<b>三态</b>结论（SDS v1.2.9 #108，返工 P0-1）。
-/// </summary>
+/// <summary>一次功耗读取的<b>三态</b>结论（SDS v1.2.9 #108，返工 P0-1）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须是三态而不是 <c>PowerReadDto?</c></b>：把"本版本没有接入服务"与"接入了但这拍读不到"
@@ -62,9 +60,7 @@ public sealed record PowerReadResult
         new(PowerReadState.Ok, dto ?? throw new ArgumentNullException(nameof(dto)));
 }
 
-/// <summary>
-/// 功耗只读数据源（<c>power.read</c> 在 UI 侧的客户端形状，SDS v1.2.9 #108）。
-/// </summary>
+/// <summary>功耗只读数据源（<c>power.read</c> 在 UI 侧的客户端形状，SDS v1.2.9 #108）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是接口而不是直接调管道</b>：页面只关心"这一拍是什么结论"，
@@ -88,9 +84,7 @@ public interface IPowerReadSource
     Task<PowerReadResult> ReadAsync(CancellationToken ct);
 }
 
-/// <summary>
-/// "本版本未接入服务"实现：恒返回 <see cref="PowerReadResult.NotConnected"/>。
-/// </summary>
+/// <summary>"本版本未接入服务"实现：恒返回 <see cref="PowerReadResult.NotConnected"/>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么保留这个实现而不是让视图模型直接判空</b>：本轮 M7b2 的交付物是<b>只读呈现页</b>与

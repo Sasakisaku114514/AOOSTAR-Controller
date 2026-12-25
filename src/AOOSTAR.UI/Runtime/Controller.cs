@@ -663,9 +663,7 @@ internal sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// 自动接管：就绪类失败（温度还没读上来）静默重试，硬失败立即返回。
-    /// </summary>
+    /// <summary>自动接管：就绪类失败（温度还没读上来）静默重试，硬失败立即返回。</summary>
     /// <param name="run">跑一轮编排。</param>
     /// <param name="delay">等待（毫秒 → Task）；用例注入假等待。</param>
     /// <param name="ct">取消。</param>
@@ -702,14 +700,7 @@ internal sealed partial class MainWindow : Window
         return result;
     }
 
-    /// <summary>
-    /// 设置页改了界面语言：重建托盘菜单与 <c>SzTip</c>（B0-3）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么必须显式重建</b>：托盘菜单是原生 <c>TrackPopupMenuEx</c>，文字在
-    /// <c>ShowTrayMenu</c> 里逐项拼出来，不吃 WPF 绑定；<c>SzTip</c> 更是只有 <c>NimModify</c>
-    /// 才能改。WPF 界面自己的文案由 <c>{ui:LocalizedText}</c> 绑定自动更新，这一条只管"窗口外"的那部分。
-    /// </remarks>
+    /// <summary>设置页改了界面语言：重建托盘菜单与 <c>SzTip</c>。</summary>
     private static readonly Lazy<string?> ProcessorName = new(ReadProcessorName);
 
     private static readonly Lazy<string?> ProductName = new(ReadProductName);

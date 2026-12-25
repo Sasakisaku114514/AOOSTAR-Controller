@@ -1,6 +1,6 @@
 namespace AOOSTAR.Domain;
 
-/// <summary>能力状态（SDS §3.1）。</summary>
+/// <summary>能力状态。</summary>
 public enum CapabilityState
 {
     /// <summary>已过门且实测可用。</summary>
@@ -19,7 +19,7 @@ public enum CapabilityState
     ControlUnavailable = 4,
 }
 
-/// <summary>能力等级（SDS §3.1）。</summary>
+/// <summary>能力等级。</summary>
 public enum CapabilityLevel
 {
     L0 = 0,
@@ -50,7 +50,7 @@ public enum FallbackTrigger
     Shutdown = 8,
 }
 
-/// <summary>传感器类别（SDS §3.1）。</summary>
+/// <summary>传感器类别。</summary>
 /// <remarks>
 /// 数值上线即契约（<see cref="SensorReading.Kind"/> 按值序列化），因此<b>只能追加、不得重排</b>。
 /// <see cref="Throughput"/> 是追加值（8）：存储页要显示读写速率，"通量"既不等于
@@ -72,9 +72,7 @@ public enum SensorKind
     Throughput = 8,
 }
 
-/// <summary>
-/// 错误码。<b>数值是 IPC 契约，不得改动</b>（SDS §3.1）。
-/// </summary>
+/// <summary>错误码。<b>数值是 IPC 契约，不得改动</b>。</summary>
 public enum ErrorCode
 {
     Ok = 0,
@@ -95,21 +93,17 @@ public enum ErrorCode
     SafeMode = 1014,
     ReadbackMismatch = 1015,
 
-    /// <summary>
-    /// 内置 CrystalDiskInfo 不可用：文件缺失、复制失败，或运行前校验（SHA256 / 签名）不符（SDS §3.2）。
-    /// </summary>
+    /// <summary>内置 CrystalDiskInfo 不可用：文件缺失、复制失败，或运行前校验（SHA256 / 签名）不符。</summary>
     /// <remarks>
     /// <b>不区分「没装」与「被换掉」</b>：两者对客户端的处置完全相同（扩展 SMART 读不到、显示不可用 + 重试），
     /// 而区分它们要把"校验值是多少"这类信息带给客户端——那是给替换 exe 的人做探测反馈。
     /// </remarks>
     CdiMissing = 1016,
 
-    /// <summary>内置 CrystalDiskInfo 进程超时（8 s）被强杀（SDS §3.2）。</summary>
+    /// <summary>内置 CrystalDiskInfo 进程超时（8 s）被强杀。</summary>
     CdiTimeout = 1017,
 
-    /// <summary>
-    /// 内置 CrystalDiskInfo 落盘的 <c>DiskInfo.txt</c> 为空 / 无法解析（SDS §3.3）。
-    /// </summary>
+    /// <summary>内置 CrystalDiskInfo 落盘的 <c>DiskInfo.txt</c> 为空 / 无法解析。</summary>
     /// <remarks>
     /// <b>与 <see cref="CdiNoMatch"/> 分开</b>：前者是"根本没解析出盘"（文件空、格式变了、编码全乱），
     /// 后者是"解析出了盘，但没有一块与请求的 SN/Model 匹配"——后者往往是 UI 传了别的盘的标识，
@@ -123,9 +117,7 @@ public enum ErrorCode
     Internal = 1099,
 }
 
-/// <summary>
-/// 显示/触控操作的结果码（SDS §5.7 #81.1，M6x 新增）。
-/// </summary>
+/// <summary>显示/触控操作的结果码（SDS §5.7 #81.1，M6x 新增）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不复用 <see cref="ErrorCode"/></b>：<see cref="ErrorCode"/> 的数值是 IPC 契约（SDS §3.1 锁死），
@@ -217,11 +209,6 @@ public enum DisplayCode
     /// 扩展态的桌面原点不在外接屏上（SDS §5.3 第 2 条）。此时内置屏会被挤到负坐标，
     /// 全屏窗口与净空落点全部按"外接在 (0,0)"算过，原点一错就整套几何都错。
     /// </summary>
-    /// <remarks>
-    /// <b>不再产生</b>（B1.5-d §3.5 第 2 条）：主屏判据已改为 <see cref="PrimaryMismatch"/>，
-    /// "外接恒在 (0,0)"从硬约束降级为默认初始布局。保留本值只为不破坏既有日志契约
-    /// （历史日志里可能出现），代码不得再返回它。
-    /// </remarks>
     [Obsolete("B1.5-d §3.5 #2：改用 PrimaryMismatch（主屏=预期屏），本值不再产生，仅为日志契约保留")]
     PrimaryNotExternal = 24,
 
@@ -232,7 +219,7 @@ public enum DisplayCode
     TouchIdentityMismatch = 25,
 
     /// <summary>
-    /// 部分回滚（SDS §5.4）：拓扑（target/source/rotation/scaling/分辨率）已按快照还原，
+    /// 部分回滚：拓扑（target/source/rotation/scaling/分辨率）已按快照还原，
     /// 但<b>桌面坐标</b>没还原——第三档降级（只还原拓扑、mode 数 0）的必然结果。
     /// </summary>
     /// <remarks>
@@ -250,9 +237,7 @@ public enum DisplayCode
     /// </remarks>
     PartialRestore = 26,
 
-    /// <summary>
-    /// 拓扑变更后触控自动重绑失败（B1.5-d §3.2）：拓扑目标已达成，只有触控映射没写上。
-    /// </summary>
+    /// <summary>拓扑变更后触控自动重绑失败（B1.5-d §3.2）：拓扑目标已达成，只有触控映射没写上。</summary>
     /// <remarks>
     /// <para>
     /// <b>部分成功形态</b>（§3.2 P2-5）：<c>Ok=true</c> + <c>Code=TouchRebindFailed</c>——
@@ -263,9 +248,7 @@ public enum DisplayCode
     /// </remarks>
     TouchRebindFailed = 27,
 
-    /// <summary>
-    /// 读回的 Windows 主屏与本次应用的预期主屏不一致（B1.5-d §3.5 第 2 条）。
-    /// </summary>
+    /// <summary>读回的 Windows 主屏与本次应用的预期主屏不一致（B1.5-d §3.5 第 2 条）。</summary>
     /// <remarks>
     /// <para>
     /// 取代旧的 <c>PrimaryNotExternal</c>（值 24，已标废弃）：主屏可以任一屏

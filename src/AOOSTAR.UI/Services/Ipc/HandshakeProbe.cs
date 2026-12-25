@@ -125,14 +125,7 @@ internal static class HandshakeProbe
         return WriteReport(path, report) ? exitCode : ExitProbeError;
     }
 
-    /// <summary>
-    /// 从失败原话里取出资源键名（形如 <c>S.Error.Unauthorized</c>）。
-    /// </summary>
-    /// <remarks>
-    /// <c>LastFailure</c> 是人读串（"握手被拒绝：S.Error.Unauthorized"），键名是其中唯一稳定的部分：
-    /// 渲染文案会随语言变，键名不会。取不到就留 <c>null</c>——报告的 <c>error</c> 字段仍有原文，
-    /// 不能为了"字段看起来完整"编一个键出来。
-    /// </remarks>
+    /// <summary>从失败原话里取出资源键名（形如 <c>S.Error.Unauthorized</c>）。</summary>
     private static string? ExtractKey(string? text)
     {
         if (string.IsNullOrEmpty(text))

@@ -4,10 +4,6 @@ namespace AOOSTAR.Infrastructure.Capability;
 /// 探测器 ID（SDS §4.5 规则 0）。<c>capability.json</c> 的 <c>detection</c> 字段只能写这些枚举名，
 /// <b>不得写自然语言</b>——自然语言无法执行，也就无法复核。
 /// </summary>
-/// <remarks>
-/// 数值只在进程内使用，不进 JSON 契约（JSON 里始终是名字），因此可以按需重排；
-/// 但为了让审计日志可读，保持与 SDS 列出的顺序一致。
-/// </remarks>
 public enum DetectorId
 {
     /// <summary>风扇转速传感器存在（<c>FR-06.fan.read</c> 的 G0 前提）。</summary>

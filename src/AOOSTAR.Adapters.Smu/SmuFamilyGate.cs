@@ -24,9 +24,7 @@ public readonly record struct SmuFamilyVerdict(bool Allowed, string Detail)
     public MachineModel FanModel { get; init; }
 }
 
-/// <summary>
-/// 型号闸（SDS v1.1 §18.4 G2）：CPUID family/model + 注册表 <c>SystemProductName</c> 双源白名单。
-/// </summary>
+/// <summary>型号闸：CPUID family/model + 注册表 <c>SystemProductName</c> 双源白名单。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须双源</b>：只信 CPUID 会把所有 Strix Point 机器都放行（同一 family/model 覆盖

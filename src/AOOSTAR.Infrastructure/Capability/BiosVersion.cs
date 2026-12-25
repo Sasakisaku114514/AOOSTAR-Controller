@@ -2,9 +2,7 @@ using System.Globalization;
 
 namespace AOOSTAR.Infrastructure.Capability;
 
-/// <summary>
-/// BIOS 版本号，支持区间比较（SDS §4.5 规则 3：BIOS 用 <c>min</c>/<c>max</c> 区间，不是精确相等）。
-/// </summary>
+/// <summary>BIOS 版本号，支持区间比较（SDS §4.5 规则 3：BIOS 用 <c>min</c>/<c>max</c> 区间，不是精确相等）。</summary>
 /// <remarks>
 /// <para>
 /// <b>比较规则（写死，不依赖 <see cref="Version"/>）：</b>

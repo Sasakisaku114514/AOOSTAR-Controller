@@ -20,7 +20,7 @@ public sealed class TopologyChangeEventArgs : EventArgs
     /// <param name="result">服务的返回（必定 <c>Ok</c>；失败路径已在服务里回滚）。</param>
     /// <param name="builtInActive">切换后自带显示器是否活动。</param>
     /// <param name="pendingKind">
-    /// 本次 pending 的类型（B3b-1）：拓扑与分辨率两种变更共用同一个覆盖层，
+    /// 本次 pending 的类型：拓扑与分辨率两种变更共用同一个覆盖层，
     /// 但"保持/恢复"落到不同的服务入口、文案也不同。默认拓扑 = 既有调用点不必改动。
     /// </param>
     public TopologyChangeEventArgs(
@@ -43,15 +43,7 @@ public sealed class TopologyChangeEventArgs : EventArgs
     public PendingKind PendingKind { get; }
 }
 
-/// <summary>
-/// 设置页「显示模式」三选一的取值（SDS §5.9；与 <see cref="TopologyKind"/> 一一对应，复制态单列）。
-/// </summary>
-/// <remarks>
-/// <b>为什么不直接用 <see cref="TopologyKind"/></b>：它有一个 <c>Cloned</c> 与 <c>Unknown</c>，
-/// 两者都不是用户能选的目标（复制态既不是扩展也不是"仅内置"，读不出来时更不能假装用户选了某个）。
-/// 把"可选项"与"读到的形态"分开之后，"回填"这件事必须显式处理 <c>Cloned/Unknown</c>——
-/// 那时三选一全部不选中，用户能看出"当前不在我设置的那三种里"。
-/// </remarks>
+/// <summary>设置页「显示模式」三选一的取值（SDS §5.9；与 <see cref="TopologyKind"/> 一一对应，复制态单列）。</summary>
 public enum DisplayModeChoice
 {
     /// <summary>扩展（两块都亮，控制中心在内置屏）。</summary>
@@ -64,26 +56,7 @@ public enum DisplayModeChoice
     ExternalOnly,
 }
 
-/// <summary>
-/// 设置页视图模型：三功能区（显示适配 / 触控绑定 / 显示器开关）的状态、命令、禁用原因与证据。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>本类只表达意图</b>（SDS #72.1）：每个命令体里都只调
-/// <see cref="DisplaySessionService"/> 的一个方法，<b>不</b>直接碰 <c>IDisplayPlatform</c>。
-/// 顺序、幂等、读回、回滚、快照全在服务里，因此"关屏之前要确认看门狗"这类约束
-/// 不会因为 UI 少写了一行而丢失。
-/// </para>
-/// <para>
-/// <b>禁用原因必须可见</b>（X20 / ADR-05 的 <c>ControlUnavailable</c>）：按钮置灰的同时
-/// 在下方给一句话说明。<b>界面上只写人话</b>——枚举名（<see cref="DisplayCode"/>）进证据框，
-/// 复制出去仍能定位到是哪条判定拦下的；让用户读 <c>NoBuiltIn</c> 这种前缀只是把实现细节当文案。
-/// </para>
-/// <para>
-/// <b>证据区是可复制的只读文本框</b>，不是一堆 <c>TextBlock</c>：
-/// 5 寸屏上排查问题靠的是"把这段贴出来"，不可选中的文字等于没有证据。
-/// </para>
-/// </remarks>
+/// <summary>显示设置经 DisplaySessionService 执行，由服务负责快照、看门狗和回滚。</summary>
 public sealed class SettingsViewModel : ObservableObject
 {
     private readonly DisplaySessionService _service;
@@ -242,13 +215,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>机型卡的"机器型号"单选项（auto + 已注册机型平铺，来自 <see cref="MachineCatalog"/>）。</summary>
     private readonly IReadOnlyList<MachineChoice> _machineChoices;
 
-    /// <summary>
-    /// 机型卡的"CPU 型号"单选（首项"自动" + 所选机型的 CPU 清单）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么不是 readonly</b>：M14.1 起级联——切换机型时整份重灌（SDS §5），
-    /// 列表实例随所选机型重建，ItemsControl 靠 CpuModelChoices 的属性通知换源。
-    /// </remarks>
+    /// <summary>机型卡的"CPU 型号"单选（首项"自动" + 所选机型的 CPU 清单）。</summary>
     private IReadOnlyList<MachineChoice> _cpuChoices;
 
     /// <summary>机型档案的来源行（存键 + 现渲染：键随来源变化，渲染随语言变化）。</summary>
@@ -297,20 +264,7 @@ public sealed class SettingsViewModel : ObservableObject
         set => SelectFanTakeover(value, FanTakeoverPreference.Never);
     }
 
-    /// <summary>
-    /// 「关闭窗口时提示确认」（B6）：点 × 之前要不要先问一句。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么设置页必须有这一项</b>：退出确认层上的「以后不再提示」把偏好写成 <c>false</c>
-    /// 之后，用户若改变主意，唯一的恢复办法就是手改 <c>ui-prefs.json</c>。一个只能在文件里
-    /// 改回来的开关，等于一个不可撤销的开关。
-    /// </para>
-    /// <para>
-    /// <b>改动立即落盘</b>：与风扇三选一同一条理由——"关窗时要不要问"必须在下一次关窗时
-    /// 立刻生效，等页面卸载再写会在异常退出时丢掉。
-    /// </para>
-    /// </remarks>
+    /// <summary>「关闭窗口时提示确认」（B6）：点 × 之前要不要先问一句。</summary>
     public bool ConfirmOnClose
     {
         get => _confirmOnClose;
@@ -325,9 +279,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 界面语言（设置页「语言」一行的选中值，B0-3）。
-    /// </summary>
+    /// <summary>界面语言（设置页「语言」一行的选中值，B0-3）。</summary>
     /// <remarks>
     /// <para>
     /// <b>改选立即生效并落盘</b>：语言不是一个"下次启动才变"的偏好——用户点完就期待界面变了。
@@ -375,22 +327,9 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>语言已切换（壳层据此重建托盘菜单；本次会话内界面文案已由绑定自动更新）。</summary>
     public event EventHandler? LanguageChanged;
 
-    /// <summary>
-    /// 三选一的统一落点：选中即写盘（改完立即生效于<b>下次启动</b>）。
-    /// </summary>
+    /// <summary>三选一的统一落点：选中即写盘（改完立即生效于<b>下次启动</b>）。</summary>
     /// <param name="selected">单选按钮的选中态。</param>
     /// <param name="target">这一项对应的偏好。</param>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么 <paramref name="selected"/> 为 <c>false</c> 时直接返回</b>：切到另一项时 WPF 会先把
-    /// 旧项的 <c>IsChecked</c> 置 false 并回写绑定。把 false 当成"用户选了别的"会让第二次写入
-    /// 覆盖掉刚刚选中的那一项。
-    /// </para>
-    /// <para>
-    /// <b>为什么本次不追溯执行</b>：接管/交还都会写硬件，而用户此刻想的是"下次别问了"。
-    /// 立即执行等于把一次设置动作变成一次控制权变更——风扇会在用户没看风扇页的时候改变转速。
-    /// </para>
-    /// </remarks>
     private void SelectFanTakeover(bool selected, FanTakeoverPreference target)
     {
         if (!selected || _fanTakeover == target)
@@ -407,9 +346,7 @@ public sealed class SettingsViewModel : ObservableObject
         _preferences.Save(target);
     }
 
-    /// <summary>
-    /// 重读风扇接管偏好（供壳层在<b>别的入口</b>改过偏好之后同步本页）。
-    /// </summary>
+    /// <summary>重读风扇接管偏好（供壳层在<b>别的入口</b>改过偏好之后同步本页）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么需要这个显式方法</b>：偏好有两个写入口——本页的三选一，以及启动同意层。
@@ -436,20 +373,7 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(IsFanTakeoverNever));
     }
 
-    /// <summary>
-    /// 重读「关闭窗口时提示确认」（供壳层在<b>别处</b>写过之后同步本页）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>第二个写入口是退出确认层</b>：用户在那里勾了「以后不再提示」，偏好就成了 <c>false</c>。
-    /// 设置页的初值只在构造时读过一次，不重读的话，页面上的勾选框会与刚发生的事矛盾
-    /// （勾着，但下次点 × 不会再问）。
-    /// </para>
-    /// <para>
-    /// <b>为什么不走 <see cref="ConfirmOnClose"/> 的 setter</b>：setter 会回写存储。
-    /// 这里只做"把磁盘现状搬进属性"，一次读配一次通知，不产生副作用。
-    /// </para>
-    /// </remarks>
+    /// <summary>重读「关闭窗口时提示确认」（供壳层在<b>别处</b>写过之后同步本页）。</summary>
     public void ReloadConfirmOnClose()
     {
         var value = _preferences.ReadConfirmOnClose();
@@ -462,14 +386,7 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(ConfirmOnClose));
     }
 
-    /// <summary>
-    /// 调试元素（facts/result 证据块）是否可见。
-    /// </summary>
-    /// <remarks>
-    /// 由 <see cref="MainWindow"/> 在构造时按 selftest 验收模式置位。
-    /// 证据串是实现细节，产品前端不展示；但验收截图仍需要它们做目视核对，
-    /// 所以不删除数据链路，只控制可见性（用户 2026-10-31 指示：前端仅保留必要的调试接口）。
-    /// </remarks>
+    /// <summary>调试元素（facts/result 证据块）是否可见。</summary>
     public bool IsDebugVisible
     {
         get => _isDebugVisible;
@@ -515,11 +432,11 @@ public sealed class SettingsViewModel : ObservableObject
     /// 注入点让用例在临时目录里验"开→建、关→删"，不需要管理员权限也不污染本机。
     /// </param>
     /// <param name="installerMachine">
-    /// 安装器写下的机型档案的读取口（M14）。<c>null</c> = 读真实 HKLM。
+    /// 安装器写下的机型档案的读取口。<c>null</c> = 读真实 HKLM。
     /// 注入点让用例不碰注册表就能断言"安装器值被采用/被忽略"两条路。
     /// </param>
     /// <param name="bibiSpeak">
-    /// 彩蛋朗读的出口（M15）。<c>null</c> = 自带 <see cref="BibiBoboPlayer"/>。
+    /// 彩蛋朗读的出口。<c>null</c> = 自带 <see cref="BibiBoboPlayer"/>。
     /// 注入点让用例用计数委托断言「说！」真的把输入框的话读出去了，不必真的合成音频。
     /// <b>报错朗读不经过这里</b>：那条路在 <see cref="MainWindow"/> 层（开关判断也在那层），
     /// 本视图模型只管彩蛋（SDS §2 的分层）。
@@ -708,20 +625,7 @@ public sealed class SettingsViewModel : ObservableObject
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// 页内执行态（U-53）：显示应用/恢复/设为1920×1080/触控绑定执行中。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么是视图模型的状态而不是按钮自己的 Busy 七态</b>：这四类动作都会改硬件，
-    /// 执行期间用户不该再点同一区里的任何另一个入口（"正在切模式又点了恢复"会写两次硬件）。
-    /// 页面把它绑到 <c>BusyOverlay</c>，遮罩同时负责"看得见在做什么"与"点不进去"。
-    /// </para>
-    /// <para>
-    /// <b>为什么只盖页内区</b>：状态条与导航必须留在可交互状态——正在切显示时用户更需要
-    /// 看到"服务还连着吗"，把整扇窗盖住会让一次失败变成一片没有解释的静止画面。
-    /// </para>
-    /// </remarks>
+    /// <summary>页内执行态（U-53）：显示应用/恢复/设为1920×1080/触控绑定执行中。</summary>
     public bool IsBusy
     {
         get => _isBusy;
@@ -738,14 +642,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// </remarks>
     public string BusyMessage => _busy.Message is { } message ? Render(message) : string.Empty;
 
-    /// <summary>
-    /// 「高级」分区是否展开（U-53：默认折叠）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么"高级"必须默认折叠</b>：设置页的预算只有 2600 DIP（ShellSlotTests），
-    /// 显示器开关/风扇接管/诊断报告都属于"装完机调一次就不再碰"的项目；摊开会让常用项
-    /// 被推到第二屏之外，而用户每次进设置页想改的几乎都是显示与语言。
-    /// </remarks>
+    /// <summary>「高级」分区是否展开（U-53：默认折叠）。</summary>
     public bool IsAdvancedExpanded
     {
         get => _isAdvancedExpanded;
@@ -755,14 +652,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>「高级」折叠开关。</summary>
     public DelegateCommand ToggleAdvancedCommand { get; }
 
-    /// <summary>
-    /// 触控绑定的页内二次确认条是否展开（U-51 / L2）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么确认条做成"就地替换按钮"而不是弹窗</b>：绑错之后这台机器的唯一输入设备可能失效，
-    /// 用户需要在同一个位置读后果、再决定；弹窗还会在可触控区域外多一层模态。
-    /// 确认条复用 <c>ConfirmPanel</c>（3 s 无操作自动复位）。
-    /// </remarks>
+    /// <summary>触控绑定的页内二次确认条是否展开（U-51 / L2）。</summary>
     public bool IsBindConfirmOpen
     {
         get => _isBindConfirmOpen;
@@ -775,14 +665,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>取消触控绑定确认。</summary>
     public DelegateCommand CancelBindConfirmCommand { get; }
 
-    /// <summary>
-    /// 打开托盘上下文菜单（U-14②：托盘右键在触屏上不可达，设置页给一个等价入口）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么不在这里自己拼菜单</b>：托盘菜单是壳层 <c>TrayAndHotkey</c> 的原生菜单，
-    /// 三项（显示主界面 / 恢复上次显示配置 / 退出）与语言重取都在那一处。设置页只发"请求"，
-    /// 由壳层调用同一个构造逻辑——两处各拼一份，切语言后必然有一份还是旧语言。
-    /// </remarks>
+    /// <summary>打开托盘上下文菜单（U-14②：托盘右键在触屏上不可达，设置页给一个等价入口）。</summary>
     public DelegateCommand ShowTrayMenuCommand { get; }
 
     /// <summary>请求壳层打开托盘菜单（<see cref="ShowTrayMenuCommand"/> 触发）。</summary>
@@ -824,13 +707,7 @@ public sealed class SettingsViewModel : ObservableObject
     internal string DetectedProfileToken => Identity.Model;
     internal string DetectedCpuToken => Identity.Cpu;
 
-    /// <summary>
-    /// 机型卡的「CPU 型号」单选（首项「自动」+ 所选机型的 CPU 清单，随机型切换整份重建）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么列表实例随机型换</b>：CPU 的可选集合是机型的属性（SDS §3）——旧机型的清单
-    /// 挂在新机型下就是错误硬件口径。ItemsControl 绑的是本属性，重建后必须发通知换源。
-    /// </remarks>
+    /// <summary>机型卡的「CPU 型号」单选（首项「自动」+ 所选机型的 CPU 清单，随机型切换整份重建）。</summary>
     public IReadOnlyList<MachineChoice> CpuModelChoices => _cpuChoices;
 
     /// <summary>
@@ -917,27 +794,7 @@ public sealed class SettingsViewModel : ObservableObject
         ? (_localizer ?? LocalizerHost.Current).Get("S.Platform.Storage")
         : _machineProfileOrigin.Message is { } message ? Render(message) : string.Empty;
 
-    /// <summary>
-    /// 「机型」一行的取值（页脚状态行；含 CPU 摘要）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不缓存成一个字段</b>：检测源（<c>detectedMachineName</c>）在窗口构造时还没有读数
-    /// ——GPU 适配器要等第一帧 <c>sense.read</c> 才到。做成实时求值 + 在 <see cref="Refresh"/>
-    /// 里发一次通知，就能在"第一帧到达后的下一次复核"把「自动」换成真实型号，而不需要给检测源
-    /// 加一套事件订阅。
-    /// </para>
-    /// <para>
-    /// <b>为什么 Auto 走字典、具体型号走 <see cref="MachineModelResolver.Describe"/></b>：
-    /// 「自动」是界面文案（英文界面必须显示 Auto），而 GEM12/HX370 是产品代号，两种语言写法相同。
-    /// 让代号也进字典只会制造两个永远同步、永远不会分叉的键。
-    /// </para>
-    /// <para>
-    /// <b>为什么值改自 <see cref="MachineProfileSummary"/></b>：M14 起页脚与机型卡说同一句话
-    /// （含 CPU 摘要），两处各算一份迟早说岔——页脚保留绑定与通知（零高度成本），
-    /// 内容收敛到一个出口。
-    /// </para>
-    /// </remarks>
+    /// <summary>「机型」一行的取值（页脚状态行；含 CPU 摘要）。</summary>
     public string MachineModelText => MachineProfileSummary;
 
     /// <summary>
@@ -969,10 +826,6 @@ public sealed class SettingsViewModel : ObservableObject
     };
 
     /// <summary>构造「机器型号」单选项（auto + 已注册机型平铺）；初始勾选态只认显式选择（Unset 一个都不亮）。</summary>
-    /// <remarks>
-    /// <b>为什么 Unset 时一个都不亮</b>：那是"没选过"的如实呈现——硬亮「自动」会把
-    /// "从未选择"伪装成"选了自动"，用户从此看不出安装器值正在生效这件事。
-    /// </remarks>
     private IReadOnlyList<MachineChoice> CreateMachineChoices()
     {
         var explicitModel = _machineModelSource == MachineModelSource.Unset
@@ -1176,9 +1029,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>选择 CPU 型号（参数 = 清单 token；空串 = 「自动」）。</summary>
     public ParameterDelegateCommand SelectCpuModelCommand { get; }
 
-    /// <summary>
-    /// 监控刷新频率（毫秒，SDS E3）：0.5 / 1 / 2 Hz 三档。
-    /// </summary>
+    /// <summary>监控刷新频率（毫秒，SDS E3）：0.5 / 1 / 2 Hz 三档。</summary>
     public int RefreshIntervalMs => _refreshIntervalMs;
 
     /// <summary>刷新频率已改变（壳层据此改计时器间隔与后台采样器周期）。</summary>
@@ -1253,9 +1104,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// "仅外接时显示悬浮框"开关（M13-C，设置页"软件设置"区）。
-    /// </summary>
+    /// <summary>"仅外接时显示悬浮框"开关（M13-C，设置页"软件设置"区）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么默认开</b>：主窗口在 ExternalOnly 下会被隐藏，悬浮框是用户唯一的可见入口
@@ -1294,9 +1143,7 @@ public sealed class SettingsViewModel : ObservableObject
     // 报错朗读开关：构造时从偏好读一次（与悬浮框开关同一条理由），本页改写即落盘。
     private bool _bibiBoboSpeech = true;
 
-    /// <summary>
-    /// 「报错时哔啵啵」开关（M15，设置页"软件设置"区）。
-    /// </summary>
+    /// <summary>「报错时哔啵啵」开关（M15，设置页"软件设置"区）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么默认开</b>：报错的状态条 10 s 后收成 <c>!</c> 标记，用户背对屏幕时
@@ -1365,11 +1212,6 @@ public sealed class SettingsViewModel : ObservableObject
     public DelegateCommand SaveBibiBoboWavCommand { get; }
 
     /// <summary>打开彩蛋抽屉：预填默认文案（α 简化：不记住上次输入，登记即可）。</summary>
-    /// <remarks>
-    /// <b>为什么每次都重置</b>：抽屉是双击 logo 唤出的隐藏彩蛋，上一次随手打的字留在输入框里，
-    /// 下一次双击的人（可能是另一个人）会以为"程序记得我说过的话"；预填固定文案让它永远
-    /// 从同一个起点开始。默认文案在打开时现取，切语言后下一次打开就是新语言。
-    /// </remarks>
     private void OpenBibiBox()
     {
         BibiBoboText = Render(L10n.Of("S.BibiBobo.DefaultText"));
@@ -1421,15 +1263,9 @@ public sealed class SettingsViewModel : ObservableObject
         SetHint(_autoStart, L10n.Of(key));
     }
 
-    /// <summary>
-    /// 三档刷新频率的统一落点：选中即写盘并通知壳层改节拍。
-    /// </summary>
+    /// <summary>三档刷新频率的统一落点：选中即写盘并通知壳层改节拍。</summary>
     /// <param name="selected">单选按钮这一拍是否被选中。</param>
     /// <param name="milliseconds">这一档对应的毫秒间隔。</param>
-    /// <remarks>
-    /// <b>为什么 <paramref name="selected"/> 为 false 时直接返回</b>：切档时 WPF 会先回写旧档的
-    /// <c>IsChecked=false</c>；把它当成"用户选了别的"会让刚选中的档被立刻覆盖（同风扇三选一）。
-    /// </remarks>
     private void SelectRefreshInterval(bool selected, int milliseconds)
     {
         if (!selected || _refreshIntervalMs == milliseconds)
@@ -1501,9 +1337,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// </remarks>
     public event EventHandler? StateRefreshed;
 
-    /// <summary>
-    /// <b>生效拓扑</b>发生变化（M13-C：主窗口/悬浮框的可见性判据）。
-    /// </summary>
+    /// <summary><b>生效拓扑</b>发生变化（M13-C：主窗口/悬浮框的可见性判据）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不能拿 <see cref="TopologyChanged"/> 当判据</b>：那个事件只覆盖"设置页发起"的切换，
@@ -1522,11 +1356,6 @@ public sealed class SettingsViewModel : ObservableObject
     public TopologyKind EffectiveTopology => _lastTopology;
 
     /// <summary>"显示悬浮框"开关发生变化（M13-C：ExternalOnly 下关开关必须把主窗口放回来）。</summary>
-    /// <remarks>
-    /// <b>为什么要有这个事件</b>：开关只改偏好，而"主窗口/悬浮框该不该显示"是壳层的动作。
-    /// 设置页直接调壳层会把两层粘死（且用例构造视图模型时没有窗口）；
-    /// 发事件让壳层在<b>同一条</b> <c>ApplyChromeVisibility</c> 路径里处理。
-    /// </remarks>
     public event EventHandler? FloatingWidgetEnabledChanged;
 
     /// <summary>「详细调整…」：打开位置编辑窗口（非模态单例）。</summary>
@@ -1572,17 +1401,10 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>「关闭自带显示器」/「开启自带显示器」（单按钮双态）。</summary>
     public DelegateCommand ToggleDisplayCommand { get; }
 
-    /// <summary>「应用」（SDS §5.9）：把三选一 + 相对位置的选择落到硬件，成功走 L3′ 倒计时。</summary>
+    /// <summary>「应用」：把三选一 + 相对位置的选择落到硬件，成功走 L3′ 倒计时。</summary>
     public DelegateCommand ApplyDisplayModeCommand { get; }
 
-    /// <summary>
-    /// 锁定模式（扩展 + 内置为主，SDS §5.8）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么由拓扑推导而不是一个开关</b>：本批不含「锁定在小屏」的持久化（SDS §7.3 没有这个字段），
-    /// 而产品交付形态本身就是"控制中心恒在小屏"——扩展态即锁定态。将来加开关时，这个属性的
-    /// 定义改为"开关 ∧ 扩展"，其余互锁判定一行都不用动。
-    /// </remarks>
+    /// <summary>锁定模式（扩展 + 内置为主，SDS §5.8）。</summary>
     public bool IsLockedMode
     {
         get => _isLockedMode;
@@ -1673,11 +1495,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>当前相对位置（诊断/用例用）。</summary>
     public ExtendedLayout RelativeLayout => _layout;
 
-    /// <summary>状态行（SDS §5.9）：拓扑 + 降级 + 主屏归属；存键 + 现渲染。</summary>
-    /// <remarks>
-    /// 三段（拓扑 / 主屏归属 / 正常或降级）各自是键，靠**嵌套参数**装进整句：
-    /// 先渲染成字符串再拼，切到英文后整句是英文的子句仍是中文——M11-A1 留下的混排形状。
-    /// </remarks>
+    /// <summary>状态行：拓扑 + 降级 + 主屏归属；存键 + 现渲染。</summary>
     public string DisplayStatusText => _displayStatus.Message is { } message ? Render(message) : string.Empty;
 
     /// <summary>显示模式的禁用原因（空串 = 三选一全部可选）。</summary>
@@ -1699,14 +1517,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>触控设备清单（含虚拟/远程设备，逐设备勾选）。</summary>
     public ObservableCollection<TouchDeviceItem> TouchItems { get; } = new();
 
-    /// <summary>
-    /// 逐显示器枚举视图（B1.5-d）：每块屏一行——友好名、状态、主屏徽标、分辨率、桌面相对位置。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么 Refresh 时整表重建而不是像 TouchItems 那样增量同步</b>：显示器在两次刷新之间
-    /// 可能被热插拔（身份是 GDI 名，会重排），逐项 diff 要处理"同名但 Bounds 变了"的全部字段，
-    /// 而列表最多三五项、每 5 s 才刷一次——重建的成本远小于把 diff 写对的成本。
-    /// </remarks>
+    /// <summary>逐显示器枚举视图（B1.5-d）：每块屏一行——友好名、状态、主屏徽标、分辨率、桌面相对位置。</summary>
     public ObservableCollection<DisplayMonitorItem> DisplayMonitors { get; } = new();
 
     /// <summary>当前是否已是 1920×1080。</summary>
@@ -1774,11 +1585,6 @@ public sealed class SettingsViewModel : ObservableObject
     /// <param name="renderScale">渲染缩放倍数（挂在根容器 <c>LayoutTransform</c> 上的值）。</param>
     /// <param name="netScale">净比：设计单位 → 物理像素（= renderScale × dpiScale）。</param>
     /// <param name="dpiScale">dpi 系数。</param>
-    /// <remarks>
-    /// <b>不传"内容宽"</b>：D1 之后内容坐标系是恒定的设计尺寸 1920×1080（SDS §2.8 行 1），
-    /// 拿它当"当前可见宽"展示会误导——125% 档的可见宽是 1536，而设计坐标一点没变。
-    /// 真正会变的是 renderScale 与净比，所以只推这两个 + dpi。
-    /// </remarks>
     public void SetScaleInfo(double renderScale, double netScale, double dpiScale)
     {
         _scale = renderScale;
@@ -1790,14 +1596,7 @@ public sealed class SettingsViewModel : ObservableObject
         ComposeAllEvidence();
     }
 
-    /// <summary>
-    /// 重读状态并刷新全部只读属性与命令可执行性。
-    /// </summary>
-    /// <remarks>
-    /// 每次操作后立即调用（P1-9），设置页可见时另有 5 s 低频复核（<c>WM_DISPLAYCHANGE</c>
-    /// 不保证覆盖系统设置面板发起的每一次变化）。<b>不缓存</b>显示状态：缓存的按钮文案
-    /// 会在拓扑变化后说谎，而"按钮显示『关闭』却执行了『开启』"是本模块最不能接受的错误。
-    /// </remarks>
+    /// <summary>重读状态并刷新全部只读属性与命令可执行性。</summary>
     public void Refresh()
     {
         var state = _service.GetState();
@@ -1858,9 +1657,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 显示区的状态回填：拓扑 → 三选一/主屏/锁定模式/状态行（SDS §5.9）。
-    /// </summary>
+    /// <summary>显示区的状态回填：拓扑 → 三选一/主屏/锁定模式/状态行。</summary>
     /// <param name="state">本次读回。</param>
     /// <remarks>
     /// <para>
@@ -1991,15 +1788,6 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>三选一共用的选中落点。</summary>
     /// <param name="selected">单选按钮这一拍是否被选中。</param>
     /// <param name="choice">这一项对应的模式。</param>
-    /// <remarks>
-    /// <b>为什么 <paramref name="selected"/> 为 false 时直接返回</b>：切到另一项时 WPF 会先把
-    /// 旧项的 <c>IsChecked</c> 置 false 并回写绑定；把 false 当成"用户选了别的"会把
-    /// 刚刚选中的那一项覆盖掉（与风扇三选一同一条理由）。
-    /// <para>
-    /// <b>为什么不可选时要把选中态推回去</b>：控件被禁用时点不到，但绑定仍可能被代码写进来
-    /// （用例、系统辅助工具）。推一次通知，界面回到"当前真实选择"，而不是停在一个不会生效的值上。
-    /// </para>
-    /// </remarks>
     private void SelectMode(bool selected, DisplayModeChoice choice)
     {
         if (!selected || _selectedMode == choice)
@@ -2019,9 +1807,7 @@ public sealed class SettingsViewModel : ObservableObject
         UpdateDisplayApplyAvailability();
     }
 
-    /// <summary>
-    /// 相对位置：扩展态下<b>立即重摆</b>（SDS §5.8 互锁表 + §5.9「改变后重跑 EnsureExtendedAsync」）。
-    /// </summary>
+    /// <summary>相对位置：扩展态下<b>立即重摆</b>（SDS §5.8 互锁表 + §5.9「改变后重跑 EnsureExtendedAsync」）。</summary>
     /// <remarks>
     /// <b>为什么这一项不等「应用」</b>：位置只有扩展态下有意义，而扩展态下"选了却没生效"会让用户
     /// 对着两块屏反复点。立即重摆在失败时会由服务回滚到原快照，代价是一次闪屏；
@@ -2052,13 +1838,7 @@ public sealed class SettingsViewModel : ObservableObject
         FireAndReport(ReapplyLayoutAsync);
     }
 
-    /// <summary>
-    /// 「应用」扩展时的几何来源：持久化 offset 优先，其次按当前预设换算，都不可得走旧枚举重载。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么持久化值优先</b>：编辑窗口保存的自定义布局必须跨"模式切换"存活——
-    /// 用户点「仅内置」再点回「扩展」，期待回到的是自己摆好的位置，而不是被预设冲掉。
-    /// </remarks>
+    /// <summary>「应用」扩展时的几何来源：持久化 offset 优先，其次按当前预设换算，都不可得走旧枚举重载。</summary>
     private async Task<DisplayOperationResult> EnsureExtendedForApplyAsync() =>
         ResolveLayoutOffset() is { } offset
             ? await _service.EnsureExtendedAsync(offset).ConfigureAwait(true)
@@ -2086,30 +1866,13 @@ public sealed class SettingsViewModel : ObservableObject
             anchor: PrimaryAnchor(_state),
             builtInBounds: _builtIn?.Bounds ?? default);
 
-    /// <summary>
-    /// offset 解析的唯一决策点（internal：守卫与优先级是落点对错的全部规则，用例直接钉）。
-    /// </summary>
+    /// <summary>offset 解析的唯一决策点（internal：守卫与优先级是落点对错的全部规则，用例直接钉）。</summary>
     /// <param name="builtInIsPrimary">内置屏是否持 Windows 主屏标志（锚=内置）。</param>
     /// <param name="persisted">ui-prefs 里的持久化 offset（编辑窗口保存过；未保存为 null）。</param>
     /// <param name="layout">当前预设方向（持久化不可得时换算用）。</param>
     /// <param name="anchor">主屏锚（读不到为 null）。</param>
     /// <param name="builtInBounds">内置屏物理矩形（预设换算要它的宽）。</param>
     /// <returns>offset；不可得为 <c>null</c>，调用方退回旧枚举重载。</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>锚=内置的守卫排在持久化之前（审核 P2-2）</b>：锚（主屏）是内置屏时，预设方向要动的是
-    /// 外接屏，而服务对 offset 的 override 恒落在内置屏上——这种形态传任何 offset（包括
-    /// 持久化值）都等于移动锚本身，规划器明确不覆盖这种调用形态。守卫拦截后走旧枚举重载，
-    /// 服务内部把方向换算到外接屏（TryConvertPreset 的锚取反分支）；该场景的跨次恢复由
-    /// 预设方向承担（计划「已知限制」）。
-    /// </para>
-    /// <para>
-    /// <b>几何定义</b>：右 = 内置屏贴在主屏右边缘（offset.X = 主屏宽）；左 = 内置屏贴在主屏
-    /// 左边缘（offset.X = −内置屏宽）。Y 恒为 0（上下堆叠走编辑窗口）。锚不可得（读不到
-    /// 主屏或内置屏，或宽高非正）返回 <c>null</c>——宁可用旧枚举重载让服务按自己的退化路径走，
-    /// 也不猜坐标。
-    /// </para>
-    /// </remarks>
     internal static LayoutOffset? ResolveLayoutOffsetCore(
         bool builtInIsPrimary,
         UiDisplayLayoutOffset? persisted,
@@ -2216,15 +1979,7 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>设置页「详细调整…」按钮的可见性（与 <see cref="LayoutEditorEnabled"/> 同源，不另设状态）。</summary>
     public bool IsLayoutEditorVisible => LayoutEditorEnabled;
 
-    /// <summary>
-    /// 「详细调整…」的可执行判定：远程会话/非扩展态/没有外接/没有内置屏时编辑无从谈起。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么加扩展态门（审核 P3-1，计划 §3.1）</b>：apply-layout 调整的是扩展态下两块屏的
-    /// 相对位置——"仅外接"没有可摆的内置屏，"仅内置"连锚的对手都没有。非扩展态放开入口，
-    /// 用户会打开一个画不出当前布局的画布，而不是得到一句"切到扩展再用"。
-    /// <b>2026-11-19 起再加一道总开关</b>：<see cref="LayoutEditorEnabled"/> 为 false 时恒不可执行。
-    /// </remarks>
+    /// <summary>「详细调整…」的可执行判定：远程会话/非扩展态/没有外接/没有内置屏时编辑无从谈起。</summary>
     private bool CanOpenLayoutEditor() =>
         LayoutEditorEnabled
         && !_isRemoteSession
@@ -2269,9 +2024,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 「应用」：把三选一落到硬件（SDS §5.9 操作按钮 + §5.8 的 L3′）。
-    /// </summary>
+    /// <summary>「应用」：把三选一落到硬件（SDS §5.9 操作按钮 + §5.8 的 L3′）。</summary>
     /// <remarks>
     /// <b>为什么三种模式共用一个命令</b>：它们的前置（远程会话、看门狗存活、快照、回滚、读回）
     /// 完全一样，服务里也是同一套 Core。分开写三个命令只会让"哪一种忘了报回滚"变成可能。
@@ -2312,12 +2065,6 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>在 <see cref="Refresh"/> 之外发起一次"选择即生效"的动作，异常收敛到状态条。</summary>
-    /// <remarks>
-    /// <b>为什么不用 <c>async void</c></b>：那会把异常交给全局钩子（记录 + 可能崩进程），
-    /// 而这一条是用户点出来的普通动作，失败该变成状态条上的一句话。
-    /// <b>为什么不走 <see cref="DelegateCommand"/></b>：相对位置是单选按钮（没有命令入口），
-    /// 用同一个 DelegateCommand 会把它的"执行期锁"绑到别处，反而让「应用」在重摆期间变灰。
-    /// </remarks>
     private void FireAndReport(Func<Task> operation)
     {
         _ = RunAsync();
@@ -2336,12 +2083,6 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>状态行：拓扑 + 主屏归属 + 是否降级（SDS §5.9，全部走字典键）。</summary>
-    /// <remarks>
-    /// <b>主屏归属读 Windows 真实主屏</b>（B1.5-d）：逐屏 <c>IsPrimary</c>（MONITORINFO 口径）
-    /// 汇总而来，不再与拓扑绑死——"扩展 + 主屏在外接"是合法状态，旧实现一律报"主屏=内置"
-    /// 会与用户眼前的 Windows 设置面板互相矛盾。克隆态下 MONITORINFO 的主屏仍然唯一，
-    /// 同样按 <c>IsPrimary</c> 报；一块都读不到（理论不可达）时报"未知"，不猜。
-    /// </remarks>
     private L10n ComposeDisplayStatus(DisplayState state)
     {
         var topology = L10n.Of(state.Topology switch
@@ -2381,9 +2122,7 @@ public sealed class SettingsViewModel : ObservableObject
         _ => "S.Settings.Display.Status.PrimaryExternal",
     };
 
-    /// <summary>
-    /// 取一条本地化文案；<b>没有 WPF 宿主时返回空串</b>。
-    /// </summary>
+    /// <summary>取一条本地化文案；<b>没有 WPF 宿主时返回空串</b>。</summary>
     /// <remarks>
     /// <b>为什么不在无宿主时回落中文常量</b>：那会把用户可见文案以"兜底"的名义写回代码里，
     /// 中文门禁的"只减不增"立刻被绕过一次。返回空串的代价只是"纯逻辑用例看不到这行字"，
@@ -2392,34 +2131,13 @@ public sealed class SettingsViewModel : ObservableObject
     /// 首次构造会把资源字典装到那条线程上，后续 STA 用例读到的 Freezable 属于别的线程——
     /// 表现为随机抛"调用线程无法访问此对象"。判据放在最前面，单例就不会被这类用例创建。
     /// </remarks>
-    /// <summary>
-    /// 把待渲染文案折成字符串：注入了 <see cref="ILocalizer"/> 就用它，否则走宿主口径。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么实例方法另起一个名字而不是把 <c>L</c> 改成实例的</b>：<c>L</c> 有二十多个调用点，
-    /// 其中一部分在静态上下文里；改名会连带改动一批与本批无关的行。这里只给"存键 + 现渲染"
-    /// 的属性一个入口，两条路最终都落到 <see cref="LocalizedText.Format(ILocalizer?, string, (string, object?)[])"/>。
-    /// </remarks>
+    /// <summary>把待渲染文案折成字符串：注入了 <see cref="ILocalizer"/> 就用它，否则走宿主口径。</summary>
     private string Render(L10n message) =>
         _localizer is { } localizer
             ? LocalizedText.Format(localizer, message.Key, message.Args)
             : L(message.Key, message.Args);
 
-    /// <summary>
-    /// 一格"存键 + 现渲染"的文案：待渲染内容 + 它对应的属性名（M11-C2b）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>属性名跟字段声明在一起（<c>nameof</c>），所以消息发错格在编译期就不可能发生</b>。
-    /// 上一版是 <c>SetHint(ref _xMessage, nameof(YText), …)</c>：名字写成别处不会编译失败，
-    /// 表现为"某一格永不更新"，而所有直读属性的用例都绿——本项目已经在这类缺陷上栽过三次。
-    /// </para>
-    /// <para>
-    /// <b>为什么不是 <c>L10n?</c> 字段 + 一份静态属性名清单</b>：那份清单与字段是两处真源，
-    /// 新增一格时漏登记不会报错。现在"清单"就是 <see cref="TextSlots"/>，它引用的是字段本身，
-    /// 漏了字段会编译失败；漏把字段放进数组由用例 <c>每一格文案都必须在通知清单里</c> 兜住。
-    /// </para>
-    /// </remarks>
+    /// <summary>一格"存键 + 现渲染"的文案：待渲染内容 + 它对应的属性名。</summary>
     internal sealed class TextSlot(string propertyName)
     {
         /// <summary>属性名（通知用；绑定按它重取文案）。</summary>
@@ -2432,10 +2150,6 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>写一条"存键 + 现渲染"的文案，并通知绑定重取。</summary>
     /// <param name="slot">目标格（<c>Message = null</c> 表示这一格不显示）。</param>
     /// <param name="message">待渲染文案。</param>
-    /// <remarks>
-    /// <b>无条件通知</b>：文案由属性现渲染，只改字段不发通知，绑定就停在旧文案上，
-    /// 而直读属性的用例照样绿（M11-E1 实测过同一形状：删掉通知，属性和界面各说各话）。
-    /// </remarks>
     private void SetHint(TextSlot slot, L10n? message)
     {
         slot.Message = message;
@@ -2829,9 +2543,7 @@ public sealed class SettingsViewModel : ObservableObject
         DisplayEvidence = Compose(displayFacts, _lastDisplay);
     }
 
-    /// <summary>
-    /// 版本号文案：α 版本号（如 <c>V0.01</c>）。
-    /// </summary>
+    /// <summary>版本号文案：α 版本号（如 <c>V0.01</c>）。</summary>
     /// <remarks>
     /// <para>
     /// 取 <see cref="AssemblyInformationalVersionAttribute"/> 而不是 <c>AssemblyVersion</c>：
@@ -2845,10 +2557,6 @@ public sealed class SettingsViewModel : ObservableObject
     /// </para>
     /// </remarks>
     /// <summary>版本行的待渲染文案：有版本给 <c>{version}</c> 模板，没有给"版本未知"键。</summary>
-    /// <remarks>
-    /// <b>为什么"版本未知"也走字典</b>：它是唯一会出现在这格的文案，写死在代码里就成了一条
-    /// 永久中文账（en 界面上永远的那三个字）。
-    /// </remarks>
     private static L10n VersionMessage() => ComposeVersionDisplay() is { } display
         ? L10n.Of("S.Settings.Version.Value", ("version", display))
         : L10n.Of("S.Settings.Version.Unknown");
@@ -2891,9 +2599,7 @@ public sealed class SettingsViewModel : ObservableObject
         return builder.ToString().TrimEnd();
     }
 
-    /// <summary>
-    /// 「设为 1920×1080」：走 B3b-1 的 pending + 看门狗链（U-50 / L3′），成功后由壳层弹 15 s 覆盖层。
-    /// </summary>
+    /// <summary>「设为 1920×1080」：走 B3b-1 的 pending + 看门狗链（U-50 / L3′），成功后由壳层弹 15 s 覆盖层。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不再用 <c>ApplyNativeResolutionAsync</c></b>：那条入口 <c>rollback:false</c>——

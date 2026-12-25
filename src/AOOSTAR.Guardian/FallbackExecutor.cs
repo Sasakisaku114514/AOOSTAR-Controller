@@ -21,7 +21,7 @@ public enum FallbackOutcome
     /// <summary>抢设备锁超时：跳过写回退（设备可能仍被别的持有者占用），只拉起。</summary>
     SkippedLockTimeout = 1,
 
-    /// <summary>能力门控未过：FR-07 非 Supported（含验签失败/文件缺失），不写硬件，只拉起（SDS §5.5 #70）。</summary>
+    /// <summary>能力门控未过：FR-07 非 Supported（含验签失败/文件缺失），不写硬件，只拉起。</summary>
     SkippedCapability = 2,
 
     /// <summary>写回退执行了但失败（初始化超时 / SetDefault 失败 / 读回不符）。</summary>
@@ -75,7 +75,7 @@ public sealed record FallbackOptions
     /// <summary>抢设备锁超时。</summary>
     public required TimeSpan LockTimeout { get; init; }
 
-    /// <summary>provider 全开初始化预算（SDS §5.5 #68）。</summary>
+    /// <summary>provider 全开初始化预算。</summary>
     public required TimeSpan InitBudget { get; init; }
 
     /// <summary>SetDefault 预算。</summary>
@@ -85,9 +85,7 @@ public sealed record FallbackOptions
     public required TimeSpan ReadbackBudget { get; init; }
 }
 
-/// <summary>
-/// 回退执行器（M5 计划 §2.2 交付物 7）：抢锁 → 能力门控 → 全开初始化 → SetDefault → 读回 → 释放锁。
-/// </summary>
+/// <summary>回退执行器（M5 计划 §2.2 交付物 7）：抢锁 → 能力门控 → 全开初始化 → SetDefault → 读回 → 释放锁。</summary>
 /// <remarks>
 /// <para>
 /// <b>执行顺序是 SDS §5.5 设备争用顺序第 2 条的直接编码</b>；任何一步失败都收敛成

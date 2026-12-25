@@ -144,9 +144,7 @@ internal static class Program
     }
 }
 
-/// <summary>
-/// 看门狗主体：一拍心跳 + 一拍兜底巡检（SDS #80.2 / #80.10 / #80.12）。
-/// </summary>
+/// <summary>看门狗主体：一拍心跳 + 一拍兜底巡检。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么心跳与巡检在同一个 1 s 循环里</b>：两者都是"看一眼状态、必要时动一下"的廉价操作
@@ -510,9 +508,7 @@ internal sealed class WatchdogHost : IDisposable
         "|" + pending.Crc32.ToString("x8", CultureInfo.InvariantCulture);
 }
 
-/// <summary>
-/// UI 是否还在跑（#80.12 的"看门狗不许抢"判据）。
-/// </summary>
+/// <summary>UI 是否还在跑（#80.12 的"看门狗不许抢"判据）。</summary>
 /// <remarks>
 /// <para>
 /// <b>主判据是 UI 的单实例互斥体</b>：内核对象随进程消失，不会像 pid 那样被回收后复用。
@@ -578,9 +574,7 @@ internal static class UiPresence
     }
 }
 
-/// <summary>
-/// 控制台关闭事件（WM_CLOSE / 注销 / 关机）的托管钩子。
-/// </summary>
+/// <summary>控制台关闭事件（WM_CLOSE / 注销 / 关机）的托管钩子。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不能只用 <c>Console.CancelKeyPress</c></b>：它只覆盖 Ctrl+C / Ctrl+Break。

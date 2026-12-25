@@ -5,9 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace AOOSTAR.Infrastructure.Logging;
 
-/// <summary>
-/// 脱敏上下文：当前会话里"已知的敏感值"（SDS §8 日志一行、§10 日志分级）。
-/// </summary>
+/// <summary>脱敏上下文：当前会话里"已知的敏感值"（SDS §8 日志一行、§10 日志分级）。</summary>
 /// <param name="UserNames">要打掉的用户名（可多个：当前用户、服务账户、域账号短名）。</param>
 /// <param name="MachineNames">要打掉的机器名（NetBIOS 名、FQDN 主机段）。</param>
 /// <param name="Ssids">要打掉的 WiFi SSID。</param>
@@ -55,9 +53,7 @@ public sealed record SanitizerContext(
     }
 }
 
-/// <summary>
-/// 日志脱敏（SDS §8「日志：脱敏用户名/机器名/IP/SSID」、§10）。
-/// </summary>
+/// <summary>日志脱敏（SDS §8「日志：脱敏用户名/机器名/IP/SSID」、§10）。</summary>
 /// <remarks>
 /// <para>
 /// <b>纯函数</b>：不读时钟、不读文件、不读环境——同样的（message, ctx）永远得到同样的输出，

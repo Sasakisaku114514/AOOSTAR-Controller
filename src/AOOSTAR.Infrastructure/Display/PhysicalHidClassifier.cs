@@ -1,6 +1,6 @@
 namespace AOOSTAR.Infrastructure.Display;
 
-/// <summary>触控设备路径的分类结果（SDS §5.7 #78.2）。</summary>
+/// <summary>触控设备路径的分类结果。</summary>
 public enum TouchPathKind
 {
     /// <summary>既不是物理 HID，也不是已知的虚拟前缀——<b>按不绑处理</b>（正向白名单的必然结果）。</summary>
@@ -13,9 +13,7 @@ public enum TouchPathKind
     VirtualOrRemote = 2,
 }
 
-/// <summary>
-/// 物理 HID vs 虚拟/远程数字化仪分类（SDS §5.7 #78.2）：<b>纯函数、正向白名单</b>。
-/// </summary>
+/// <summary>物理 HID vs 虚拟/远程数字化仪分类：<b>纯函数、正向白名单</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须分类</b>：一次绑定"全部 TOUCH"会劫持远程注入的数字化仪。370 实测两个 TOUCH 设备里

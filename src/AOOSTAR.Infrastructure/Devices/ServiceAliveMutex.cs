@@ -1,8 +1,6 @@
 namespace AOOSTAR.Infrastructure.Devices;
 
-/// <summary>
-/// 服务侧 Alive 互斥体（M5 计划 §2.1 交付物 1）：服务启动即持有 <c>Global\AOOSTAR.AgentService.Alive</c>。
-/// </summary>
+/// <summary>服务侧 Alive 互斥体（M5 计划 §2.1 交付物 1）：服务启动即持有 <c>Global\AOOSTAR.AgentService.Alive</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么用命名内核互斥体表达「进程存在」</b>：与 <see cref="DeviceAccessMutex"/> 同一理由——
@@ -148,20 +146,7 @@ public sealed class GuardianAliveMutex : IDisposable
     /// <inheritdoc />
     public void Dispose() => DisposeCore();
 
-    /// <summary>
-    /// 探测指定名称的命名互斥体当前是否存在（不获取所有权）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么是 <c>OpenExisting</c> 而不是 <c>TryOpenExisting</c></b>：两者等价，
-    /// 但 <c>TryOpenExisting</c> 的 bool 返回会把「存在但无权打开」与「不存在」折叠成同一个 false——
-    /// 而「存在但无权打开」在 LocalSystem 服务探测低特权用户进程的对象时会真实发生，
-    /// 此时对象<b>是</b>存在的（进程活着），按缺席处理会误报。
-    /// </para>
-    /// <para>
-    /// 内核调用微秒级，按 1 Hz tick 探测无性能负担（SDS §5.5 #69）。
-    /// </para>
-    /// </remarks>
+    /// <summary>探测指定名称的命名互斥体当前是否存在（不获取所有权）。</summary>
     public static bool Exists(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

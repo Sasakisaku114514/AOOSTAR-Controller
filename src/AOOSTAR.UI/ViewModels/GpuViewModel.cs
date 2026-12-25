@@ -68,9 +68,7 @@ public sealed record GpuAdapterItemView(
     public override string ToString() => Name;
 }
 
-/// <summary>
-/// GPU 页：逐卡展示型号 + 占用 + 显存 + （有读数的）温度/功率。
-/// </summary>
+/// <summary>GPU 页：逐卡展示型号 + 占用 + 显存 + （有读数的）温度/功率。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不再有"主适配器/外接/独显"标签</b>（V0.07 用户裁决）：这些词是推测——
@@ -404,9 +402,7 @@ public sealed class GpuViewModel : SensorPageViewModel
         OnPropertyChanged(nameof(ListedAdapters));
     }
 
-    /// <summary>
-    /// 主动刷新：请服务端重开驱动枚举，然后<b>立刻</b>重取一帧。
-    /// </summary>
+    /// <summary>主动刷新：请服务端重开驱动枚举，然后<b>立刻</b>重取一帧。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么要重取一帧</b>：服务端重扫后事实汇集已经更新，但本页的 <see cref="Adapters"/> 只会在
@@ -587,12 +583,6 @@ public sealed class GpuViewModel : SensorPageViewModel
     /// 每张卡的归因键：优先用服务端给的 <see cref="GpuAdapterView.Id"/>；
     /// 缺 key 时按读数自带的 <c>Hardware</c> 名与适配器型号<b>精确相等</b>来配对。
     /// </summary>
-    /// <remarks>
-    /// <b>为什么需要这条回退</b>：服务端的适配器列表目前只发 name/isPrimary/isIntegrated 等静态事实，
-    /// 没有把 <c>{key}</c> 放上线；而读数侧已经同时具备 <c>gpu.{key}.*</c> 与 <c>Hardware</c>。
-    /// 两者都是 LHM 的硬件名，精确相等是唯一不猜的配对方式（不做包含匹配：同名双卡无法区分，
-    /// 宁可让第二张留白，也不能把两张卡的读数混在一起）。key 上线后这段自动不再生效。
-    /// </remarks>
     internal static string[] ResolveKeys(SensorSnapshot snapshot, IReadOnlyList<GpuAdapterView> adapters)
     {
         var keys = new string[adapters.Count];
@@ -663,21 +653,7 @@ public sealed class GpuViewModel : SensorPageViewModel
         return false;
     }
 
-    /// <summary>
-    /// 显存文本：两边都有时"已用 / 总量"（单位只在末尾出现一次）；总量缺失时统一为「已用 / —」。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不再"只有一边就只说那一边"（V0.9.1 F2 / 审计 #2）</b>：370 实测同一页上
-    /// RTX 3060 显示「0.2 GB」、RX 7600M 显示「0.0 / 8.0 GB」——两种并存格式让用户把
-    /// "只有已用"误读成"用了 0.2 GB 就满了"。同页同格式是底线；总量缺失用「—」传达
-    /// "未知"，而不是把语义藏起来。
-    /// </para>
-    /// <para>
-    /// <b>小数位按值域定（U-28）</b>：12 GB 的卡写成「12.0 GB」是纯噪声，而核显的 0.6 GB 去掉小数位
-    /// 就只剩 0 或 1。同一句里的"已用"与"总量"共用一套小数位——一边整数一边一位看着像两个单位。
-    /// </para>
-    /// </remarks>
+    /// <summary>显存文本：两边都有时"已用 / 总量"（单位只在末尾出现一次）；总量缺失时统一为「已用 / —」。</summary>
     private static string DescribeMemory(double? used, double? total)
     {
         var decimals = MemoryDecimals(Math.Max(used ?? 0d, total ?? 0d));

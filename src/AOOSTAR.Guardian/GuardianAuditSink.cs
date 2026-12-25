@@ -27,7 +27,7 @@ public sealed class GuardianAuditSink
     /// <summary>链名（SDS §7：guardian 链）。</summary>
     public const string ChainName = "guardian";
 
-    /// <summary>审计主体（SDS §7）。</summary>
+    /// <summary>审计主体。</summary>
     public const string Actor = "guardian";
 
     private readonly AuditWriter _writer;

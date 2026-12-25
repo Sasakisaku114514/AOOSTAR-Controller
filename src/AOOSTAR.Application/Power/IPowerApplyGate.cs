@@ -4,9 +4,7 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Application.Power;
 
-/// <summary>
-/// IPC 侧的功耗写入口（SDS v1.1 §18.9 / #105）：<see cref="RequestDispatcher"/> 只允许经它写功耗。
-/// </summary>
+/// <summary>IPC 侧的功耗写入口：<see cref="RequestDispatcher"/> 只允许经它写功耗。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么抽接口而不是让分派器直接依赖 <see cref="PowerLimitService"/></b>：
@@ -26,14 +24,12 @@ public interface IPowerApplyGate
     Task<ApplyOutcome> ApplyAsync(PowerLimitTarget target, CancellationToken ct);
 
     /// <summary>
-    /// 下发一组目标并表达"用户已确认"（SDS v1.2 §8.8）：<c>power.apply</c> 与 <c>power.preset</c>
+    /// 下发一组目标并表达"用户已确认"：<c>power.apply</c> 与 <c>power.preset</c>
     /// 都必须能表达确认，否则双闸下沉后手动升档永久不可用。
     /// </summary>
     Task<ApplyOutcome> ApplyAsync(PowerLimitTarget target, bool userConfirmed, CancellationToken ct);
 
-    /// <summary>
-    /// 下发一组目标，并声明"这次动作要不要落偏好"（设计 §3.5）。
-    /// </summary>
+    /// <summary>下发一组目标，并声明"这次动作要不要落偏好"（设计 §3.5）。</summary>
     /// <remarks>
     /// <b>为什么用重载而不是可选参数</b>：接口上的默认参数会在实现方各自消失，调用点看不出
     /// "这里到底写不写盘"；重载把两种意图做成两个签名，漏写一个就编译不过。
@@ -45,9 +41,7 @@ public interface IPowerApplyGate
     /// <param name="ct">取消。</param>
     Task<ApplyOutcome> ApplyAsync(PowerLimitTarget target, bool userConfirmed, bool persistPreference, CancellationToken ct);
 
-    /// <summary>
-    /// 按档位名下发 / 改偏好（SDS v1.2 §8.9 <c>power.preset</c> 的服务端语义）。
-    /// </summary>
+    /// <summary>按档位名下发 / 改偏好（SDS v1.2 §8.9 <c>power.preset</c> 的服务端语义）。</summary>
     /// <remarks>
     /// <paramref name="presetName"/> 省略 = 只写 <paramref name="autoApplyOnBoot"/> 偏好、不碰硬件
     /// （P1-4：安全偏好 fail-open，不能因为硬件写不进去就连"关自动恢复"都存不下）。
@@ -106,7 +100,6 @@ public interface IPowerApplyGate
         => ApplyAsync(presetName, userConfirmed, autoApplyOnBoot, persistPreference, ct);
 
     /// <summary>恢复固件基线；门禁拒绝时返回 <see cref="ErrorCode.NotSupported"/>。</summary>
-    /// <remarks>恢复是唯一不过双闸的写路径（SDS v1.2 §8.7.4 例外：撤销用户改动不是"用户请求上浮"）。</remarks>
     Task<ErrorCode> RestoreAsync(CancellationToken ct);
 }
 

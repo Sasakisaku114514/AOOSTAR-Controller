@@ -1,8 +1,6 @@
 namespace AOOSTAR.Infrastructure.Heartbeat;
 
-/// <summary>
-/// 心跳写入方（SDS §5.4：每 2 s 由调用方驱动）。
-/// </summary>
+/// <summary>心跳写入方（SDS §5.4：每 2 s 由调用方驱动）。</summary>
 /// <remarks>
 /// <para>
 /// <b>不自带定时器</b>：节奏属于调度器（服务里的 2 s 循环），文件只负责「把这一次写进去」。

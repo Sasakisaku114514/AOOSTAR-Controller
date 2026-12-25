@@ -3,9 +3,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.Infrastructure.Ipc.Native;
 
-/// <summary>
-/// `AOOSTAR.Infrastructure.Ipc` 用到的全部 P/Invoke。<b>只申明用到的</b>。
-/// </summary>
+/// <summary>`AOOSTAR.Infrastructure.Ipc` 用到的全部 P/Invoke。<b>只申明用到的</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么全部用 <see cref="LibraryImportAttribute"/></b>：源生成的封送在编译期生成
@@ -32,7 +30,7 @@ namespace AOOSTAR.Infrastructure.Ipc.Native;
 /// </remarks>
 internal static partial class NativeMethods
 {
-    /// <summary><c>PIPE_ACCESS_DUPLEX</c>（SDS §4.4.1）。</summary>
+    /// <summary><c>PIPE_ACCESS_DUPLEX</c>。</summary>
     internal const uint PipeAccessDuplex = 0x0000_0003;
 
     /// <summary><c>FILE_FLAG_FIRST_PIPE_INSTANCE</c>（SDS §4.4.1 的防抢占第一道）。</summary>
@@ -117,9 +115,7 @@ internal static partial class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint clientProcessId);
 
-    /// <summary>
-    /// 取管道<b>服务端</b>进程号（SDS §4.4.5 客户端认证服务端用；M4-B 只提供原语，调用方是 M6）。
-    /// </summary>
+    /// <summary>取管道<b>服务端</b>进程号（SDS §4.4.5 客户端认证服务端用；M4-B 只提供原语，调用方是 M6）。</summary>
     [LibraryImport("kernel32.dll", EntryPoint = "GetNamedPipeServerProcessId", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
@@ -189,9 +185,7 @@ internal static partial class NativeMethods
         out FileTime kernelTime,
         out FileTime userTime);
 
-    /// <summary>
-    /// 取管道<b>客户端</b>所在的终端服务会话号（<c>hello</c> 第 7 步，M4-B 修订 A6）。
-    /// </summary>
+    /// <summary>取管道<b>客户端</b>所在的终端服务会话号（<c>hello</c> 第 7 步，M4-B 修订 A6）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么必须是它而不是 <c>ProcessIdToSessionId</c></b>：后者按 <b>PID</b> 反查，

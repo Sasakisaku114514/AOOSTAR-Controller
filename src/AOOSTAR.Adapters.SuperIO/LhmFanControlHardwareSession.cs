@@ -6,7 +6,7 @@ namespace AOOSTAR.Adapters.SuperIO;
 
 /// <summary>
 /// 把 <see cref="ILhmDeviceSession"/> 桥到 <see cref="IFanControlHardwareSession"/>：
-/// <b>本适配器唯一触碰 LibreHardwareMonitor 的地方</b>（SDS §4.1 / §5.6）。
+/// <b>本适配器唯一触碰 LibreHardwareMonitor 的地方</b>。
 /// </summary>
 /// <remarks>
 /// <para>

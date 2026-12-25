@@ -3,9 +3,7 @@ using AOOSTAR.Application.Protocol;
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>
-/// 详情卡的完整 SMART 数据源（<c>smart.detail</c>，SDS 2026-11-23-cdi-embed-sds_v0.3 §3.1）。
-/// </summary>
+/// <summary>详情卡的完整 SMART 数据源（<c>smart.detail</c>，SDS 2026-11-23-cdi-embed-sds_v0.3 §3.1）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么在 UI 侧再包一层而不是让视图模型直接发 <c>SendAsync</c></b>：视图模型不持有 IPC 通道

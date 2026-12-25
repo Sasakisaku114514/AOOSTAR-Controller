@@ -4,7 +4,7 @@ using Microsoft.Win32;
 namespace AOOSTAR.Infrastructure.Security;
 
 /// <summary>
-/// 从注册表读安装器写入的信任锚（SDS §4.4.6）：
+/// 从注册表读安装器写入的信任锚：
 /// <c>HKLM\SOFTWARE\AOOSTARController\Trust\CertThumbprints</c>，类型 <c>REG_MULTI_SZ</c>。
 /// </summary>
 /// <remarks>

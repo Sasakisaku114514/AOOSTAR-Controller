@@ -6,9 +6,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Application.Display;
 
-/// <summary>
-/// 显示/触控的<b>操作日志</b>（<c>ui-actions.log</c>，SDS §10 / #72.4）。
-/// </summary>
+/// <summary>显示/触控的<b>操作日志</b>（<c>ui-actions.log</c>，SDS §10 / #72.4）。</summary>
 /// <remarks>
 /// <para>
 /// <b>语义是操作日志，不是审计</b>：无哈希链、不参与 <c>AuditHead</c> 对账、<b>fail-open</b>。
@@ -40,7 +38,7 @@ namespace AOOSTAR.Application.Display;
 /// </remarks>
 public sealed class DisplayActionLog
 {
-    /// <summary>单行字节上限（SDS §10）。超过就降级裁剪，绝不写出半行 JSON。</summary>
+    /// <summary>单行字节上限。超过就降级裁剪，绝不写出半行 JSON。</summary>
     public const int MaxLineBytes = 4096;
 
     /// <summary>单卷上限（1 MB，SDS §10「轮转 1 MB × 5」）。写前检查长度。</summary>
@@ -73,9 +71,7 @@ public sealed class DisplayActionLog
     /// </summary>
     private const int MutexWaitMs = 200;
 
-    /// <summary>
-    /// 需要整条替换成 <c>&lt;redacted&gt;</c> 的路径前缀（SDS #72.4 ③：<b>两类</b>都必须覆盖）。
-    /// </summary>
+    /// <summary>需要整条替换成 <c>&lt;redacted&gt;</c> 的路径前缀（SDS #72.4 ③：<b>两类</b>都必须覆盖）。</summary>
     /// <remarks>
     /// 370 实测同时存在 <c>\\?\HID#…</c>（物理 HID）与 <c>\??\VIRTUAL_DIGITIZER</c>（虚拟数字化仪）。
     /// 只 redact 前者会让远程注入设备的路径原样进诊断包——那串里有会话相关的设备实例标识。
@@ -245,24 +241,7 @@ public sealed class DisplayActionLog
         return null;
     }
 
-    /// <summary>
-    /// 写前检查长度，超 1 MB 就整卷后移（<c>.log</c>→<c>.log.1</c>…），并清理过期分卷。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么从高到低搬</b>：<c>.log.3→.log.4</c> 必须在 <c>.log.2→.log.3</c> 之前完成，
-    /// 否则后者会把还没搬走的那一份覆盖掉，一份分卷会凭空消失。
-    /// </para>
-    /// <para>
-    /// <b>为什么清理只在轮转时做</b>：分卷只会在轮转时产生，没有轮转就没有新文件，
-    /// 旧分卷的年龄增长不影响任何正确性。放在每次写入里做会变成"每写一行多 4 次 stat"，
-    /// 而这条路径要保证的是"绝不给切屏添延迟"。
-    /// </para>
-    /// <para>
-    /// <b>超过 5 份怎么办</b>：最老的一份直接被删，而不是无限增长——
-    /// 上限是产品承诺（1 MB × 5），用户按"导出诊断"打包时不该被一堆历史日志拖住。
-    /// </para>
-    /// </remarks>
+    /// <summary>写前检查长度，超 1 MB 就整卷后移（<c>.log</c>→<c>.log.1</c>…），并清理过期分卷。</summary>
     private void RotateIfNeeded()
     {
         var info = new FileInfo(_path);
@@ -382,23 +361,7 @@ public sealed class DisplayActionLog
         writer.WriteEndArray();
     }
 
-    /// <summary>
-    /// 脱敏 + 裁剪一个字段值。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// 设备路径整条替换成 <c>&lt;redacted&gt;</c>，而不是"删掉路径部分、保留设备名"——
-    /// 后者会留下 <c>VID_0484&amp;PID_5750&amp;Col01</c> 这种仍可唯一定位硬件的片段。
-    /// GDI 名（<c>\\.\DISPLAY1</c>）<b>保留</b>：它是 targets 字段的语义内容，
-    /// 不含用户、机器或序列号信息（SDS §10 白名单明确允许这个形态）。
-    /// </para>
-    /// <para>
-    /// <b>用户名不止出现在开头</b>：<c>C:\Users\example\AppData\Local\AOOSTARController\ui-actions.log</c>
-    /// 这种"路径中段含用户名"的形态，只做整串等值比较是拦不住的，
-    /// 而它恰恰是最常见的形态（任何一段路径都可能被顺手塞进 <c>mode</c> 或 <c>action</c>）。
-    /// 因此这里按分隔符切段逐段比对。
-    /// </para>
-    /// </remarks>
+    /// <summary>脱敏 + 裁剪一个字段值。</summary>
     private static string Clean(string value, int maxText)
     {
         var text = value.Trim();

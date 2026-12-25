@@ -3,9 +3,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Devices;
 
-/// <summary>
-/// 设备访问门（SDS §5.1）：<b>单个专用线程</b>消费优先队列，任何时刻至多一个 op 触碰设备。
-/// </summary>
+/// <summary>设备访问门：<b>单个专用线程</b>消费优先队列，任何时刻至多一个 op 触碰设备。</summary>
 /// <remarks>
 /// <para>
 /// 实现取舍（三条都与「不许把调用方挂死」有关）：
@@ -41,18 +39,16 @@ namespace AOOSTAR.Infrastructure.Devices;
 /// </remarks>
 public sealed class DeviceAccessGate : IDeviceAccessGate
 {
-    /// <summary>采样硬超时（SDS §5.1）。</summary>
+    /// <summary>采样硬超时。</summary>
     public static readonly TimeSpan SampleTimeout = TimeSpan.FromMilliseconds(200);
 
-    /// <summary>写入硬超时（SDS §5.1）。</summary>
+    /// <summary>写入硬超时。</summary>
     public static readonly TimeSpan WriteTimeout = TimeSpan.FromMilliseconds(200);
 
-    /// <summary>回退的<b>执行期</b>硬超时（SDS §5.1）：从开始执行起算，500 ms。</summary>
+    /// <summary>回退的<b>执行期</b>硬超时：从开始执行起算，500 ms。</summary>
     public static readonly TimeSpan FallbackTimeout = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>
-    /// 回退的排队总上限（SDS §5.1）：排队超过它就没必要再执行了，直接 <see cref="ErrorCode.DeviceBusy"/>。
-    /// </summary>
+    /// <summary>回退的排队总上限：排队超过它就没必要再执行了，直接 <see cref="ErrorCode.DeviceBusy"/>。</summary>
     /// <remarks>
     /// 单独设上限的理由（SDS §5.1 表格）：回退的 500 ms 从<b>开始执行</b>起算，
     /// 若不给排队设界，一个卡死的低优先级 op 会让回退在队列里无限等——安全生产路径不能这么设计；

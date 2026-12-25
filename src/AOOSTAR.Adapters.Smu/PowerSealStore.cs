@@ -4,9 +4,7 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Adapters.Smu;
 
-/// <summary>
-/// 写事务的落盘 pending（SDS v1.2 §8.7.1）：<c>%ProgramData%\AOOSTARController\power-write.pending</c>。
-/// </summary>
+/// <summary>写事务的落盘 pending：<c>%ProgramData%\AOOSTARController\power-write.pending</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须落盘</b>：SDS §8.3「限值不持久化」指的是<b>功耗限值</b>；pending 是<b>元数据</b>，
@@ -176,9 +174,7 @@ public sealed class PowerSealStore : IPowerSealInspector
         }
     }
 
-    /// <summary>
-    /// 读 pending 里的写前快照（封印态恢复的目标，SDS v1.2 §8.7.4 <c>Begun</c> 行）。
-    /// </summary>
+    /// <summary>读 pending 里的写前快照（封印态恢复的目标，SDS v1.2 §8.7.4 <c>Begun</c> 行）。</summary>
     /// <param name="before">解析到的写前三元组。</param>
     /// <returns>文件存在且 <c>before</c> 三个分量都可解析返回 true。</returns>
     public bool TryReadBefore(out PowerLimitTriple before)
@@ -202,9 +198,7 @@ public sealed class PowerSealStore : IPowerSealInspector
         }
     }
 
-    /// <summary>
-    /// 把可疑 pending 改名隔离，保留证据（不删），返回隔离后的文件名；文件不存在返回 null。
-    /// </summary>
+    /// <summary>把可疑 pending 改名隔离，保留证据（不删），返回隔离后的文件名；文件不存在返回 null。</summary>
     /// <remarks>
     /// <b>为什么不是 Delete</b>（2026-11-13 审核复核）：删掉之后下次启动 <see cref="Read"/> 变
     /// <c>Absent</c>，<c>RestoreAsync</c> 会把它当成"从没写过"并返回成功——一次篡改会被洗成

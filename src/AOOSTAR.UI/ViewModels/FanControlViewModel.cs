@@ -16,26 +16,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 风扇控制（风扇页）：接管 / 曲线编辑 / 三档快捷模板 / 交还固件。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么"接管"必须是独立一步</b>：服务端的 <c>fan.curve</c> 只接受它<b>当前受手动控制</b>的那一路，
-/// 而进手动要过状态机的准入（温度有效 / 用户确认 / 持租约 / 能力支持）。把"点一下曲线就写"
-/// 做成唯一入口，第一次写必然被拒，用户看到的是"点了没反应"。
-/// </para>
-/// <para>
-/// <b>为什么不再是转速滑条</b>：单点占空比与"随温度变化"是两种控制语义，而固件在温度升高时
-/// 会夺回单次写入（SDS #106）——滑条给出的恒定转速既不稳定也不符合散热直觉。曲线是产品语义，
-/// 滑条只是它的一个退化特例（= 全温度段同一占空比），而后者无法通过末点 100 ℃=100 % 的保护条款。
-/// </para>
-/// <para>
-/// <b>为什么夹紧/吸附在视图模型而不是只靠服务端</b>：服务端对非法曲线是 fail-closed 拒绝
-/// （<c>Malformed</c>），若拖拽期间放任点越界，用户会每隔几秒看到一次"应用失败"。
-/// 前端把点夹到合法域是<b>输入辅助</b>，服务端的校验仍是唯一裁决——两者不是二选一。
-/// </para>
-/// </remarks>
+/// <summary>接管成功后才可应用曲线。拖动限制用于辅助输入，服务端仍独立检查温度、租约和曲线。</summary>
 public sealed class FanControlViewModel : ObservableObject, IDisposable
 {
     /// <summary>曲线点可拖动的最小温度间隔（℃）：小于它两点会落在同一像素上，无法用手指分开。</summary>
@@ -46,10 +27,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     public const double MinPointGapC = FanCurveInsertion.MinGapC;
 
     /// <summary>策略行的三个固定结论（文案在字典 `S.Fan.Strategy.*`）。</summary>
-    /// <remarks>
-    /// 原先是 <c>public const string</c>：常量在编译期代入，<b>永远等于中文</b>，与界面语言无关。
-    /// 现在改成 <see cref="L10n"/> 由 <see cref="StrategyText"/> 现渲染。
-    /// </remarks>
     private static readonly L10n FirmwareStrategy = L10n.Of("S.Fan.Strategy.Firmware");
 
     /// <summary>已接管但这一轮还没成功下发过曲线。</summary>
@@ -176,9 +153,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     /// <summary>最近一次退出是否为"用户主动动作"（交还）：是则退出文案按回执处理（5 s 自消）。</summary>
     private bool _lastExitReceipt;
 
-    /// <summary>
-    /// 成功回执的存活时间（秒）。
-    /// </summary>
+    /// <summary>成功回执的存活时间（秒）。</summary>
     /// <remarks>
     /// 与功耗页 <see cref="NoticeKind.Success"/> 的 5 s 同档：成功是"刚才那一下生效了"的回执，
     /// 停留到用户下次操作会把底部反馈条变成一条永不消失的旧话（2026-11-12 用户报
@@ -557,10 +532,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>配置库状态行（保存/载入/删除的结果；正常态是容量提示）。</summary>
-    /// <remarks>
-    /// 存键 + 现渲染（M11-B1）：这一行有 XAML 绑定（<c>FanProfilesDrawer.xaml:301</c>），
-    /// 切语言后靠 <see cref="OnLanguageChanged"/> 发的通知让绑定重取。
-    /// </remarks>
     public string ProfileStatusText => _profileMessage is { } message ? Render(message) : string.Empty;
 
     /// <summary>写配置库状态行（唯一写入口）。</summary>
@@ -593,17 +564,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     /// 编辑器里是否有<b>会丢的</b>改动：与选中配置不同（<see cref="IsProfileDirty"/>），
     /// 或与基线快照不同（进入编辑器 / 上次保存成功 / 载入配置 / 还原成功时的那一版）。
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不能只看 <see cref="IsProfileDirty"/></b>：那个标记判的是"与<b>选中配置</b>不同"，
-    /// 没选中配置时它恒为 false。于是"没选配置、直接改了曲线、点返回"会静默退出，
-    /// 改动一句话都没有就没了——而这恰恰是「新建配置」之前最常走的路径。
-    /// </para>
-    /// <para>
-    /// 两个来源缺一不可：基线捕捉"没库可比的临时曲线"，脏标记捕捉"库里有版本但我改偏了"
-    /// （例如只改了名称、点集与基线一致）。
-    /// </para>
-    /// </remarks>
     public bool HasUnsavedEdits => IsProfileDirty
         || (_editorBaselinePoints is { } baseline && !PointsEqual(baseline, CurrentCurvePoints()));
 
@@ -634,21 +594,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     /// </remarks>
     public FanCurveEditorPoint? SelectedPoint => _selectedPoint;
 
-    /// <summary>
-    /// 当前选中点的下标（-1 = 没选中）；与 <see cref="SelectedPoint"/> 是同一件事的两种表示。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么两个都要有</b>：画布按对象工作（点对象引用稳定，增删别人不会让它指错点），
-    /// 而 NumericPad / ± 微调按<b>位置</b>工作（<see cref="MovePoint"/> 收的就是下标）。
-    /// 只留一个就得在调用点做一次"对象 ↔ 下标"换算，那种换算散在视图里必然有人漏。
-    /// </para>
-    /// <para>
-    /// <b>为什么不新增字段来做真相来源</b>：下标由 <see cref="SelectedPoint"/> 推导后同步，
-    /// 反方向赋值也走 <see cref="SelectPoint"/>，两边的合法性与高亮标记只有一处判断。
-    /// 直接写 setter 支持"下标进、高亮出"（数值输入与键盘路径），非法下标一律折成 -1。
-    /// </para>
-    /// </remarks>
+    /// <summary>当前选中点的下标（-1 = 没选中）；与 <see cref="SelectedPoint"/> 是同一件事的两种表示。</summary>
     public int SelectedPointIndex
     {
         get => _selectedPointIndex;
@@ -790,32 +736,13 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ModeText));
     }
 
-    /// <summary>
-    /// 当前策略来源（固件控制 / 手动（未应用曲线）/ 安静预设 / 平衡预设 / 性能预设 / 自定义曲线（N 点））。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不能从 <see cref="ModeText"/> 推出来</b>：<c>state.get</c> 只回答"服务端在不在手动态"，
-    /// 不回答"这条曲线是谁给的"。同样是 Manual，可能是刚接管、可能是某个预设、也可能是用户自己拖的，
-    /// 而三者对"我该不该继续调"的判断完全不同。
-    /// </para>
-    /// <para>
-    /// <b>为什么只在成功下发后改</b>：失败时硬件仍是上一次成功的那条策略，写上新文案等于替用户
-    /// 记错账——他会去调一条已经不在生效的曲线。
-    /// </para>
-    /// </remarks>
+    /// <summary>当前策略来源（固件控制 / 手动（未应用曲线）/ 安静预设 / 平衡预设 / 性能预设 / 自定义曲线（N 点））。</summary>
     public string StrategyText => _strategyMessage is { } message
         ? Render(message)
         : UnknownStrategyText;
 
     /// <summary>写策略行，并记下"最近一次已知策略"。</summary>
     /// <param name="message">待渲染文案；<c>null</c> = 未知态（「—」）。</param>
-    /// <remarks>
-    /// <b>只在写入"已知"策略时记一笔</b>：降级用的「—」本身不是策略，记下来会让恢复逻辑
-    /// 把"不知道"当成一个可以还原的结论，永远停在破折号上。
-    /// <b>通知无条件发</b>：属性由 <c>(key,args)</c> 现渲染，只改字段不通知，绑定就停在旧值——
-    /// 而直接读属性的用例照样绿（M11-E1 实测过的同一类盲区）。
-    /// </remarks>
     private void SetStrategy(L10n? message)
     {
         _strategyMessage = message;
@@ -933,19 +860,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _readbackText, value);
     }
 
-    /// <summary>
-    /// 「已设置 / 实际生效」合并后的单行说明；两者都缺失时为空串。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不再并排显示两行</b>：两个百分比并列时，用户要先做一次减法才知道该信哪个；
-    /// 而绝大多数时候两者一致，"已设置"这一行只是噪音。
-    /// </para>
-    /// <para>
-    /// <b>为什么阈值是 <see cref="AppliedDriftThresholdPercent"/> 而不是"只要不等就提示"</b>：
-    /// 读回本身有取整与采样时刻抖动，把 1–2 个点的差异说成"没跟上"会变成常态性告警。
-    /// </para>
-    /// </remarks>
+    /// <summary>「已设置 / 实际生效」合并后的单行说明；两者都缺失时为空串。</summary>
     public string AppliedSummaryText
     {
         get => _appliedSummaryText;
@@ -989,21 +904,11 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
     /// <summary>写一条"成功回执"：文案 + 5 s 后自动清除（失败类不用这个入口）。</summary>
     /// <param name="message">待渲染文案（存键+参数，切语言后能重算）。</param>
-    /// <remarks>
-    /// <b>不走 <see cref="FeedbackText"/> 的 setter</b>：那个 setter 会清 <c>_feedbackMessage</c>，
-    /// 于是刚存下的键立刻被丢掉，切语言后回执就停在旧语言（M11-B1 审核实测的第一条坑）。
-    /// </remarks>
     private void ShowReceipt(L10n message) => SetFeedback(message, armReceipt: true);
 
     /// <summary>写反馈条（<b>唯一写入口</b>）。</summary>
     /// <param name="message">待渲染文案。</param>
     /// <param name="armReceipt"><c>true</c> = 按成功回执处理（5 s 自消）；<c>false</c> = 常驻。</param>
-    /// <remarks>
-    /// <b>为什么计时由参数决定而不是由调用方事后赋值</b>：<c>FeedbackText</c> 的 setter 语义是
-    /// "新文案一律撤销计时"，事后补 <c>_receiptAt = …</c> 就变成"先清再设"的两步操作——
-    /// 顺序写反（真实发生过一次）的后果是回执永不自消或立刻自消，而两种都不会编译报错。
-    /// 把它收进一个方法后，"武装与否"变成必填参数，漏写编译不过。
-    /// </remarks>
     /// <summary>清空反馈条（<b>唯一清空入口</b>）。</summary>
     /// <remarks>
     /// 不能只 <c>FeedbackText = string.Empty</c>：那样会留下 <c>_feedbackMessage</c>，
@@ -1051,15 +956,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         ClearFeedback();
     }
 
-    /// <summary>
-    /// 页脚该显示什么：忙碌优先，其次是结果（中性色），两者都空才清空。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么结果用 Info 而不是 Error</b>：这一层的文案既有"已接管"也有"应用失败"，
-    /// VM 不区分语气；把"已接管"涂成红色和把失败涂成绿色一样是在撒谎。
-    /// 失败的可辨识性由状态条的错误码与页面内的具体原因承担；等 M11 把文案迁到键值表后
-    /// 再按 key 分档（那时才有可靠的严重度来源）。
-    /// </remarks>
+    /// <summary>页脚该显示什么：忙碌优先，其次是结果（中性色），两者都空才清空。</summary>
     private void PushFooter()
     {
         if (_footer is null)
@@ -1103,9 +1000,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>
-    /// 编辑器说明行（§2.4）：把"这条曲线现在对风扇意味着什么"用一句随数据变化的话说清。
-    /// </summary>
+    /// <summary>编辑器说明行（§2.4）：把"这条曲线现在对风扇意味着什么"用一句随数据变化的话说清。</summary>
     /// <remarks>
     /// <para>
     /// 三态：有映射有实测 / 有映射无实测 / 尚未下发。数据只取
@@ -1668,9 +1563,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     // 留着它等于留一条"只有用例在调"的通路（B1 核查删过同类）。
 
 
-    /// <summary>
-    /// 移动第 <paramref name="index"/> 个点：温度按相邻点夹紧、占空比按单调性与斜率吸附。
-    /// </summary>
+    /// <summary>移动第 <paramref name="index"/> 个点：温度按相邻点夹紧、占空比按单调性与斜率吸附。</summary>
     /// <remarks>
     /// <para>
     /// <b>端点为什么不可自由移动</b>：首点温度恒 30 ℃（低负载段的最低档锚点），末点恒 100 ℃/100 %
@@ -1938,17 +1831,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>进入编辑器：记下进入时的点集，清空选中。</summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么进入时快照点集</b>：未选中任何配置时，"放弃改动"没有库里的那一版可比
-    /// （<see cref="RevertProfile"/> 会直接返回）。没有快照就只能把用户的改动留在屏幕上，
-    /// 而确认条上的「放弃改动」会变成一句空话。
-    /// </para>
-    /// <para>
-    /// <b>为什么默认清空选中</b>：§2.1「默认 SelectedPointIndex = -1」——刚进来就有一个高亮点，
-    /// 会让「删除点」一上来就是可点的，而用户在这一轮里还没选过任何东西。
-    /// </para>
-    /// </remarks>
     public void OpenEditor()
     {
         if (!CanOpenEditor)
@@ -2164,11 +2046,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>重命名输入框的草稿（不参与 <see cref="ProfileName"/> 的脏判定）。</summary>
-    /// <remarks>
-    /// <b>为什么不直接改 <see cref="ProfileName"/></b>：那只框是"保存/另存为"的名称来源，
-    /// 边打字边改会立刻把编辑器标成脏；重命名是另一件事——它改的是库里已有条目，
-    /// 未提交前不该影响曲线草稿的状态。
-    /// </remarks>
     public string RenameDraft
     {
         get => _renameDraft;
@@ -2200,20 +2077,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         IsRenamingProfile = true;
     }
 
-    /// <summary>
-    /// 提交重命名：校验 → 存储层 <c>Save(entry with new name)</c> → 换列表项。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>失败为什么保持重命名态</b>：重名 / 超长 / 非法字符都是"改一下就能成功"的输入问题。
-    /// 退出编辑态等于让用户重新点一次「重命名」，还得重新输一遍名字——把成本加在错误路径上。
-    /// </para>
-    /// <para>
-    /// <b>为什么不走 <see cref="SelectedProfile"/> 的 setter</b>：那个 setter 会把库里的点集
-    /// <b>塞回</b>编辑器。改名时若编辑器里有未保存的改动，那一步会静默吞掉它们——
-    /// 而用户只是改了个名字。这里只换选中实例，点集与脏标记原地不动。
-    /// </para>
-    /// </remarks>
+    /// <summary>提交重命名：校验 → 存储层 <c>Save(entry with new name)</c> → 换列表项。</summary>
     public void CommitRename()
     {
         if (!IsRenamingProfile)
@@ -2425,9 +2289,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
     // ------------------------------------------------------------ 派生文本（映射行 / 双路转速）
 
-    /// <summary>
-    /// 映射行取词：有 WPF 宿主时走字典键，没有（纯逻辑用例）时回落到中文常量。
-    /// </summary>
+    /// <summary>映射行取词：有 WPF 宿主时走字典键，没有（纯逻辑用例）时回落到中文常量。</summary>
     /// <remarks>
     /// <b>为什么用 <c>Application.Current</c> 判据而不是 try/catch</b>：字典是 pack 资源，
     /// 装载依赖 WPF 宿主与 STA；纯 VM 用例没有宿主，强行取会把"文案"变成"环境依赖"。
@@ -2605,22 +2467,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     /// <summary>用名称输入框另存一份新配置（不覆盖选中项）。</summary>
     public void SaveProfileAs() => SaveProfileCore(forceNew: true);
 
-    /// <summary>
-    /// 保存的实现：<b>真的写盘且校验通过</b>才返回 <c>true</c>。
-    /// </summary>
+    /// <summary>保存的实现：<b>真的写盘且校验通过</b>才返回 <c>true</c>。</summary>
     /// <returns>存储层确实收下了这一条（<see cref="FanCurveProfileWriteResult.IsSaved"/>）。</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>返回值为什么必须来自存储结果</b>：调用方「保存并返回」要在失败时停在编辑器。
-    /// 若拿"编辑器是否还脏"当判据，未选中配置的场景恒为不脏 → 保存被拒照样关掉编辑器，
-    /// 用户改的东西一句话没留下。只有 <c>IsSaved</c> 同时覆盖了名称非法、重名、库满、
-    /// 库读不出与写盘失败这五条路径。
-    /// </para>
-    /// <para>
-    /// <b>失败文案为什么要同时进页脚</b>：<see cref="ProfileStatusText"/> 只在配置抽屉里显示，
-    /// 而用户此刻在第二级编辑器里（抽屉通常关着）——只在抽屉里说话等于没说。
-    /// </para>
-    /// </remarks>
     private bool SaveProfileCore(bool forceNew)
     {
         if (!FanCurveProfileRules.TryNormalizeName(ProfileName, out var name, out var nameIssue))
@@ -2970,12 +2818,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     };
 
     /// <summary>档位词表 → 待渲染档名（未知档位用"S.Fan.Preset.Unknown"，不编名字）。</summary>
-    /// <remarks>
-    /// 风扇侧**唯一**的一张档名表（M11-B2 之后 <c>PresetShortName</c>/<c>DescribePreset</c> 已删）：
-    /// 档名只有一处，同一条 <c>balanced</c> 不会在进度提示与结果提示里得到两个名字。
-    /// 词表与域模型一致（<see cref="FanCurvePresets"/> 的 SDS #106）：显示名在 2026-11-12 由用户
-    /// 裁决 D1 统一为功率页用语 安静/平衡/性能，原「静音/标准/强冷」作废（见 <c>docs/versions.md</c> V0.3.0）。
-    /// </remarks>
     private static L10n PresetNameL10n(string? level) => L10n.Of(level switch
     {
         // 复用既有的三个档名键（`Strings.*.xaml` 里已有"安静/平衡/性能"），不另建一套：
@@ -3357,9 +3199,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         SetCurrentTemp(null);
     }
 
-    /// <summary>
-    /// 这一拍没读到服务端状态：连续两拍才把策略降级为「—」。
-    /// </summary>
+    /// <summary>这一拍没读到服务端状态：连续两拍才把策略降级为「—」。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么要去抖</b>：外设一帧 6–10 s 是常态，管道偶发超时也会让单拍读不到。每拍都降级
@@ -3787,7 +3627,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     private static L10n ReasonFailed(string key, string? reason) =>
         L10n.Of(key, ("reason", L10n.Of(FanReasonTextKey(reason))));
 
-    /// <summary>同上，但原因来自 <see cref="UiReadResult"/> 的事实（M11-A2）。</summary>
+    /// <summary>同上，但原因来自 <see cref="UiReadResult"/> 的事实。</summary>
     /// <remarks>
     /// <b>这就是信息丢失缺陷的修复点</b>：A1 把错误码在生产点渲染成中文，这里拿中文查词表恒 miss，
     /// 用户永远只看到兜底句。现在事实（词表串/键）经 <see cref="UiFailure.AsArgument"/> 嵌套，
@@ -3861,11 +3701,6 @@ public static class FanCurveGeometry
     public static double TempPerDip => (MaxTempC - MinTempC) / PlotWidth;
 
     /// <summary>每 DIP 对应的占空比（%）。</summary>
-    /// <remarks>
-    /// 满量程 0-100 换算（用户 2026-11-03：纵坐标从 0 开始，可取值最低仍是 15 %）。
-    /// 之前用 (MaxDuty-MinDuty) 作分母，15 % 被画在轴底——看起来像"0 就是 15"，
-    /// 与实际占空比读数对不上。
-    /// </remarks>
     public static double DutyPerDip => MaxDuty / PlotHeight;
 
     /// <summary>温度 → 画布 X。</summary>
@@ -3877,9 +3712,7 @@ public static class FanCurveGeometry
         CanvasHeight - Padding - Math.Clamp(dutyPercent, 0, MaxDuty) / MaxDuty * PlotHeight;
 }
 
-/// <summary>
-/// 「在最大温度间隔的中点插入一个点」的纯规则（不改集合、不下发）。
-/// </summary>
+/// <summary>「在最大温度间隔的中点插入一个点」的纯规则（不改集合、不下发）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么抽成纯函数</b>：这条规则的边界（插入后两侧必须各留 ≥1 ℃、只按每段"可见部分"的长度
@@ -3898,10 +3731,6 @@ public static class FanCurveInsertion
     public const double MinGapC = 1.0;
 
     /// <summary>插入温度取整的栅格（℃）：与拖点（<c>MovePoint</c>）同一档。</summary>
-    /// <remarks>
-    /// 不取整或取更细的栅格时，新点会停在 37.5 与 37.63 这种"拖出来到不了"的刻度上：
-    /// 用户下一指拖它，温度立刻跳到 0.5 的整数倍，看起来像点自己动了。
-    /// </remarks>
     public const double TempGridC = 0.5;
 
     /// <summary>找出应插入的位置与数值。</summary>
@@ -4112,19 +3941,7 @@ public sealed class FanCurveEditorPoint : ObservableObject
     }
 }
 
-/// <summary>
-/// 自定义曲线的本机持久化（<b>应用成功后</b>写入，重启后重放）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么单独一个文件</b>：曲线是"会写硬件"的配置，丢了会让风扇在重启后回到出厂曲线，
-/// 值得一份独立文件，而不是和界面显示偏好混在一起（显示偏好丢了只是重排一次）。
-/// </para>
-/// <para>
-/// <b>为什么读失败当"没有偏好"</b>：偏好文件损坏不该挡住启动；而重放一条读不懂的曲线
-/// 比不重放危险得多。
-/// </para>
-/// </remarks>
+/// <summary>自定义曲线的本机持久化（<b>应用成功后</b>写入，重启后重放）。</summary>
 public interface IFanCurveStore
 {
     /// <summary>读上次应用成功的点集；从未应用/文件损坏时为 <c>null</c>。</summary>

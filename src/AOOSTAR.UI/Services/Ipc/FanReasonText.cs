@@ -2,9 +2,7 @@
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>
-/// 风扇控制相关固定词表 → 人话（M9 U8/S2 契约；M9.1 E2 扩表并把兜底改成人话）。
-/// </summary>
+/// <summary>风扇控制相关固定词表 → 人话（M9 U8/S2 契约；M9.1 E2 扩表并把兜底改成人话）。</summary>
 /// <remarks>
 /// <para>
 /// <b>词表来源</b>：服务端 <c>fan.takeover</c> 失败响应 <c>data.reason</c> 只出固定词表
@@ -13,7 +11,7 @@ namespace AOOSTAR.UI.Services.Ipc;
 /// <c>curve:*</c> 与错误码描述。
 /// </para>
 /// <para>
-/// <b>为什么兜底不再是"原样显示"</b>（M9.1 E2）：原文会把 <c>ControlUnavailable</c>、
+/// <b>为什么兜底不再是"原样显示"</b>：原文会把 <c>ControlUnavailable</c>、
 /// <c>missing:xxx</c> 这类内部标识直接印在用户面前。改成"—操作未完成，请稍后重试—"后，
 /// 用户至少知道"该重试"，而原始原因仍在日志与响应报文里可查。
 /// 不在词表里的原因照旧透传给调用方——<see cref="UiText.Sanitize"/> 只负责"空串不显示"（B0-3 起
@@ -41,7 +39,7 @@ public static class FanReasonText
             Keys.TryGetValue(reason, out var key) ? key : "S.Fan.Reason.Unknown");
     }
 
-    /// <summary>服务端 <c>reason</c> 原文 → 字典键（M11-A1）。</summary>
+    /// <summary>服务端 <c>reason</c> 原文 → 字典键。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么是显式白名单</b>：这张表是"内部标识 → 人话"的唯一入口，收什么必须写死在代码里。

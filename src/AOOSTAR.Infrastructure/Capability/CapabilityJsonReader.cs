@@ -4,9 +4,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Capability;
 
-/// <summary>
-/// <c>capability.json</c> → <see cref="CapabilityDocument"/> 的严格解析（SDS §4.5）。
-/// </summary>
+/// <summary><c>capability.json</c> → <see cref="CapabilityDocument"/> 的严格解析。</summary>
 /// <remarks>
 /// <para>
 /// <b>刻意不用 <c>JsonSerializer.Deserialize&lt;T&gt;</c>：</b>反序列化会把"类型不对"折成默认值
@@ -144,19 +142,7 @@ internal static class CapabilityJsonReader
         return element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var value) ? value : 0;
     }
 
-    /// <summary>
-    /// 读 <c>match</c>。SDS §4.5 规则 3：<b>五个维度必须显式写全</b>，缺任一个 → 该条目永不命中。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// 解析失败（区间反了、数组类型错）不在这里判"永不命中"，而是置 <see cref="MatchSpec.Invalid"/>；
-    /// 两者的诊断码不同（<c>match-invalid</c> vs <c>match-dimension-missing</c>），便于 CI 区分"写错了"与"没写全"。
-    /// </para>
-    /// <para>
-    /// <b>出现 <c>superIO</c> 字段按不可信处理</b>（M5，SDS §5.5 #66）：该维度已废弃并移入 detection 复核。
-    /// 不能静默忽略——旧版配置里它语义是"型号必须相等"，忽略等于把一道收紧条件悄悄放开。
-    /// </para>
-    /// </remarks>
+    /// <summary>读 <c>match</c>。SDS §4.5 规则 3：<b>五个维度必须显式写全</b>，缺任一个 → 该条目永不命中。</summary>
     private static MatchSpec ReadMatch(JsonElement entry, int index, ICollection<CapabilityDiagnostic> diagnostics)
     {
         var missing = new List<string>();

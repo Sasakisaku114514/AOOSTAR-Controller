@@ -19,9 +19,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI;
 
-/// <summary>
-/// 应用入口：单实例（按会话）+ 命令行 <c>--windowed</c> + 组装。
-/// </summary>
+/// <summary>应用入口：单实例（按会话）+ 命令行 <c>--windowed</c> + 组装。</summary>
 /// <remarks>
 /// <para>
 /// 基类显式写成 <c>System.Windows.Application</c>：<c>AOOSTAR.UI</c> 的项目引用里有了
@@ -29,13 +27,13 @@ namespace AOOSTAR.UI;
 /// <b>命名空间</b> <c>AOOSTAR.Application</c>（CS0118）。
 /// </para>
 /// <para>
-/// <b>为什么不用 <c>StartupUri</c></b>：启动顺序有硬约束（SDS §6.6）——
+/// <b>为什么不用 <c>StartupUri</c></b>：启动顺序有硬约束——
 /// 单实例 → 残留 pending → 目标屏解析 → 摆放 → 缩放。交给 XAML 自动建窗就没法在
 /// "Show 之前"插入这些步骤，而残留 pending 必须在用户看见第一帧之前处理掉。
 /// </para>
 /// <para>
 /// <b>显示/触控的平台实现在这里注入一次</b>：UI 其余部分只认
-/// <see cref="DisplaySessionService"/>（SDS #72.1）。<c>isRemoteSession</c> 传委托而不是
+/// <see cref="DisplaySessionService"/>。<c>isRemoteSession</c> 传委托而不是
 /// <c>bool</c>：RDP 可以在运行期连入/断开，构造期取一次会把之后所有判定钉在错误的一侧。
 /// </para>
 /// </remarks>
@@ -309,9 +307,7 @@ public partial class App : System.Windows.Application
         base.OnExit(e);
     }
 
-    /// <summary>
-    /// 拉起 <c>AOOSTARController.DisplayWatchdog.exe</c>（SDS §5.7 #80.2 的"首次安装由 UI 用现取的同 token 拉起"）。
-    /// </summary>
+    /// <summary>拉起 <c>AOOSTARController.DisplayWatchdog.exe</c>（SDS §5.7 #80.2 的"首次安装由 UI 用现取的同 token 拉起"）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么由 UI 拉起、而不是服务或 SYSTEM 计划任务</b>：看门狗必须与 UI <b>同用户、同会话</b>
@@ -439,13 +435,7 @@ public partial class App : System.Windows.Application
         }
     }
 
-    /// <summary>
-    /// 取 <c>--选项 值</c> 形式的值；未出现或后面没有值时返回 <c>null</c>。
-    /// </summary>
-    /// <remarks>
-    /// 刻意不做"缺值就报错退出"：验收脚本可能在无人值守的会话里跑，静默降级成普通启动
-    /// 比让窗口一闪而过更难排查；调用方看到没有 JSON 落盘即可判定参数没被接受。
-    /// </remarks>
+    /// <summary>取 <c>--选项 值</c> 形式的值；未出现或后面没有值时返回 <c>null</c>。</summary>
     private static string? ReadPrefixedValue(string[] args, string prefix)
     {
         foreach (var arg in args)
@@ -582,16 +572,7 @@ public partial class App : System.Windows.Application
     private static string CurrentSessionId() =>
         Process.GetCurrentProcess().SessionId.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>
-    /// 第二个实例 → 第一个实例的单向投递（<c>FindWindow</c> + <c>WM_COPYDATA</c>）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么按窗口标题找</b>：WPF 的窗口类名是动态生成的（<c>HwndWrapper[...]</c>），
-    /// 无法当作稳定的定位键；标题是本工程自己钉死的常量，且产品只允许一个主窗口。
-    /// <b>为什么用 <c>WM_COPYDATA</c> 而不是自定义窗口消息</b>：跨进程自定义消息要
-    /// <c>RegisterWindowMessage</c> 且消息 ID 在不同完整性级别下可能被过滤，
-    /// 而 <c>WM_COPYDATA</c> 是系统保证会跨进程投递的那一个。
-    /// </remarks>
+    /// <summary>第二个实例 → 第一个实例的单向投递（<c>FindWindow</c> + <c>WM_COPYDATA</c>）。</summary>
     private static class SecondInstanceRequest
     {
         public static void TryRequestWindowed()

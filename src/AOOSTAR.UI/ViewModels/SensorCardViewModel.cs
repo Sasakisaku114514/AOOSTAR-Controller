@@ -43,9 +43,7 @@ public sealed class SensorCardViewModel : ObservableObject
         set => SetProperty(ref _text, value);
     }
 
-    /// <summary>
-    /// 本拍显示的是保留旧值（四态 <see cref="UiValueState.Retained"/>）。
-    /// </summary>
+    /// <summary>本拍显示的是保留旧值（四态 <see cref="UiValueState.Retained"/>）。</summary>
     /// <remarks>
     /// <b>为什么 B4-1 又把状态暴露出来</b>：V0.07 删角标时 Retained 的场景只有"单拍抖动"，
     /// 旧值与新值肉眼无差、不打标是对的；但保留值可能连续多拍（服务端单传感器缺线），
@@ -114,16 +112,9 @@ public abstract partial class SensorPageViewModel : ObservableObject
         return TextOf(_grace.Observe(id, snapshot.Contains(id), snapshot.Value(id)), format);
     }
 
-    /// <summary>
-    /// 对一个 id 做四态观察，返回<b>完整结论</b>（文本与保留态需要同源时用）。
-    /// </summary>
+    /// <summary>对一个 id 做四态观察，返回<b>完整结论</b>（文本与保留态需要同源时用）。</summary>
     /// <param name="snapshot">本拍快照（必须是非空帧）。</param>
     /// <param name="id">传感器 id。</param>
-    /// <remarks>
-    /// <b>为什么 B4-1 加了这个入口</b>：逐核行的频率文本与「保留」小标必须来自<b>同一次</b>
-    /// 四态判决——分开调用 <see cref="ObserveText"/> 与状态查询会观察两次，两次的记账
-    /// （缺值计数）互相污染，还可能拿到不一致的结论。
-    /// </remarks>
     protected GraceSample ObserveSample(SensorSnapshot snapshot, string id)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -141,16 +132,14 @@ public abstract partial class SensorPageViewModel : ObservableObject
         _ => sample.Value is { } value ? format(value) : UiValueText.Pending,
     };
 
-    /// <summary>
-    /// 对一个 id 做四态观察，直接返回"应显示的数值"（Fresh / Retained 才有值）。
-    /// </summary>
+    /// <summary>对一个 id 做四态观察，直接返回"应显示的数值"（Fresh / Retained 才有值）。</summary>
     /// <param name="snapshot">本拍快照（必须是非空帧）。</param>
     /// <param name="id">传感器 id。</param>
     /// <returns>数值；Pending / Unsupported 是 <c>null</c>。</returns>
     /// <remarks>
     /// <b>为什么总览的 96 号读数要走这里而不是直接 <c>snapshot.Value</c></b>：直接取值会让
     /// "这一拍缺键"立刻把大字号读数清成 <c>--</c>，而服务端偶发漏一条读数（保留层重建、单拍超时）
-    /// 在一秒节拍下非常常见。四态的核心承诺是"非空帧缺键时保留上一值"（SDS §2.1b），
+    /// 在一秒节拍下非常常见。四态的核心承诺是"非空帧缺键时保留上一值"，
     /// 大字号读数没有理由比原来的卡片更脆弱。
     /// </remarks>
     protected double? ObserveNumber(SensorSnapshot snapshot, string id)

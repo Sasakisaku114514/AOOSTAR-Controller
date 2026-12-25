@@ -43,9 +43,7 @@ public enum MachineProfileOrigin
 /// <param name="Origin">本档案的来源。</param>
 public readonly record struct MachineProfile(MachineModel Model, string CpuToken, MachineProfileOrigin Origin);
 
-/// <summary>
-/// 机型档案的预留读取口（M14 只留接口，capability 匹配<b>本批不接线</b>）。
-/// </summary>
+/// <summary>机型档案的预留读取口（M14 只留接口，capability 匹配<b>本批不接线</b>）。</summary>
 /// <remarks>
 /// <b>为什么现在就定接口</b>：后续按机型/CPU 分支的能力判定必须只从这一个口取值——
 /// 各自直接读偏好/注册表，就会在"偏好文件损坏回落默认"这类边界上各写一套，
@@ -57,22 +55,7 @@ public interface IMachineProfileProvider
     MachineProfile Current { get; }
 }
 
-/// <summary>
-/// 机型档案解析器：把"软件内偏好 / 安装器值 / 检测串"三路输入折成一份当前生效的档案。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>优先级为什么是"软件内显式 &gt; 安装器 &gt; 自动检测"</b>（SDS v1.0 §2.3，顺序即优先级）：
-/// 软件内显式选择是用户在本机上做的最新决定，必须压过装机时写下的记录；
-/// 安装器值是装机人的明确意愿，必须压过"程序自己猜"；
-/// 自动检测排在最后，是因为它识别不了时只能"承认认不出来"，永远不该顶掉任何一方。
-/// </para>
-/// <para>
-/// <b>Unset 与 ExplicitAuto 必须可区分</b>：这是安装器值能被采用的唯一前提——
-/// 用户从没在软件内选过 ≠ 用户选了自动。压平了之后，装完机打开设置页一次（哪怕没动）
-/// 安装器写下的机型就永远失效，或者反过来软件内永远显示装机时的旧型号。
-/// </para>
-/// </remarks>
+/// <summary>机型档案解析器：把"软件内偏好 / 安装器值 / 检测串"三路输入折成一份当前生效的档案。</summary>
 public static class MachineProfileResolver
 {
     /// <summary>

@@ -28,7 +28,7 @@ namespace AOOSTAR.Application.Protocol;
 /// <param name="Id">请求标识，响应原样回填（客户端用它做请求/响应配对）。缺失 → 视为坏信封。</param>
 /// <param name="Op">操作名，取值见 <see cref="ProtocolOps"/>。未知 → <see cref="ErrorCode.NotSupported"/>。</param>
 /// <param name="Auth"><c>hello</c> 之后的会话令牌；<c>hello</c> 本身没有。</param>
-/// <param name="Seq">每连接<b>严格递增</b>的序号（SDS §4.4.3）。回退或重复 → <c>Unauthorized</c> 并立即断连。</param>
+/// <param name="Seq">每连接<b>严格递增</b>的序号。回退或重复 → <c>Unauthorized</c> 并立即断连。</param>
 /// <param name="V">协议版本；与 <see cref="ProtocolConstants.Version"/> 不符 → <c>ProtocolMismatch</c>。</param>
 /// <param name="Args">op 参数。保持为 <see cref="JsonElement"/> 是为了让"字段名写错"变成显式的取参失败，
 /// 而不是被某个 DTO 的默认值悄悄吃掉。</param>
@@ -42,9 +42,7 @@ public sealed record ProtocolRequest(
     JsonElement? Args,
     DateTimeOffset? Ts);
 
-/// <summary>
-/// 响应信封（SDS §4.4.3：<c>{ "id":"guid", "ok":true, "code":0, "data":{ }, "ts":"ISO" }</c>）。
-/// </summary>
+/// <summary>响应信封（SDS §4.4.3：<c>{ "id":"guid", "ok":true, "code":0, "data":{ }, "ts":"ISO" }</c>）。</summary>
 /// <remarks>
 /// <para>
 /// <b><see cref="Ok"/> 与 <see cref="Code"/> 必须一致</b>（<c>ok=true</c> ⇔ <c>code=Ok</c>，

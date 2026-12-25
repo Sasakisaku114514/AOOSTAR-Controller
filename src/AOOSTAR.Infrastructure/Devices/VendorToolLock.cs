@@ -6,7 +6,7 @@ using AOOSTAR.Domain.Ports;
 namespace AOOSTAR.Infrastructure.Devices;
 
 /// <summary>
-/// 与厂商工具（AOOSTAR-X）互斥的<b>独占文件锁</b>（SDS §8.4）。
+/// 与厂商工具（AOOSTAR-X）互斥的<b>独占文件锁</b>。
 /// 锁文件固定为 <c>%ProgramData%\AOOSTARController\vendor-tool.lock</c>，与既有 <c>Global\AOOSTAR.DeviceAccess</c> <b>并列</b>，不替代它。
 /// </summary>
 /// <remarks>

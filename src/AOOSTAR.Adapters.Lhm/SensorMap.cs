@@ -36,9 +36,7 @@ public sealed record LhmSensorSnapshot(
     int? ControlIndex,
     string? HardwareInstanceId = null);
 
-/// <summary>
-/// LHM label → 标准 ID 的纯映射层（SDS §4.1 映射表）。
-/// </summary>
+/// <summary>LHM label → 标准 ID 的纯映射层（SDS §4.1 映射表）。</summary>
 /// <remarks>
 /// <para>
 /// <b>零 LHM 依赖、零 IO、零时钟</b>：时间戳由调用方给，因此同一份快照 + 同一时刻必然产出同一结果。
@@ -57,7 +55,7 @@ public sealed record LhmSensorSnapshot(
 /// 因此同名重复（如多个 <c>Core #1</c>）不会撞键，两次 Map 同一快照的 ID 集合完全一致。</item>
 /// </list>
 /// <para>
-/// <b>两种匹配语义必须共存</b>（SDS §3.2）：<see cref="PickByName"/> 是 <c>Contains</c>，旧 id 依赖它的
+/// <b>两种匹配语义必须共存</b>：<see cref="PickByName"/> 是 <c>Contains</c>，旧 id 依赖它的
 /// 回退（<c>Package→Tctl</c>、<c>D3D</c>、<c>Dedicated/Memory</c>）；新增 id 一律走
 /// <see cref="PickByExactName"/>，因为 <c>Cores (Average)</c> 与 <c>Core #1</c> 在 Contains 下会错配到
 /// <c>Cores (Average Effective)</c> 与 <c>Core #10</c>。把旧 id 统一改成精确匹配会静默打断关键温度回退，
@@ -202,9 +200,7 @@ public sealed partial class SensorMap
         Power,
     }
 
-    /// <summary>
-    /// 逐核读数：<c>cpu.core.{n}.clock</c> / <c>.clock.effective</c> / <c>.power</c>（SDS §3.2）。
-    /// </summary>
+    /// <summary>逐核读数：<c>cpu.core.{n}.clock</c> / <c>.clock.effective</c> / <c>.power</c>。</summary>
     /// <remarks>
     /// <b>不走 <see cref="Numbered"/></b>：那套编号是「名字里的尾号优先、冲突改号」，
     /// 用在逐核上会让 <c>Core #1</c> 撞车后变成 <c>#5</c>，页面显示的核号与物理核号脱节。
@@ -233,7 +229,7 @@ public sealed partial class SensorMap
     /// <remarks>
     /// <para>
     /// <b>为什么按数值排序</b>：字符串序会把 <c>core.10</c> 排在 <c>core.2</c> 前面，
-    /// CPU 页的核表就会显示 1、10、11、12、2……（SDS §3.2）。
+    /// CPU 页的核表就会显示 1、10、11、12、2……。
     /// </para>
     /// <para>
     /// <b>同号重复保留首条</b>：LHM 偶尔把同一通道暴露两遍。先到的是
@@ -270,9 +266,7 @@ public sealed partial class SensorMap
             .ToList();
     }
 
-    /// <summary>
-    /// 从逐核传感器名里取 (核号, 家族)。整串匹配，别名集合为 <c>Core #N</c> / <c>CPU Core #N</c>（Intel 侧）。
-    /// </summary>
+    /// <summary>从逐核传感器名里取 (核号, 家族)。整串匹配，别名集合为 <c>Core #N</c> / <c>CPU Core #N</c>（Intel 侧）。</summary>
     /// <remarks>
     /// 必须整串匹配：<c>Contains("Core #1")</c> 会命中 <c>Core #10</c>（SDS §3.2 变异用例 ⑥）。
     /// </remarks>
@@ -336,11 +330,9 @@ public sealed partial class SensorMap
         }
     }
 
-    /// <summary>
-    /// 板载传感器的来源硬件：<b>SuperIO 优先，Motherboard 兜底</b>。
-    /// </summary>
+    /// <summary>板载传感器的来源硬件：<b>SuperIO 优先，Motherboard 兜底</b>。</summary>
     /// <remarks>
-    /// 实测（SDS §4.1）：SuperIO 的温度与 Control 传感器挂在 Motherboard 的子硬件上，
+    /// 实测：SuperIO 的温度与 Control 传感器挂在 Motherboard 的子硬件上，
     /// 只开 Motherboard+Controller 时它们根本不出现。因此两者都在时若都取，会把同一批通道算两遍；
     /// 而 SuperIO 缺失（不认识的芯片）时 Motherboard 上的 EC 温度又是唯一来源，所以保留兜底。
     /// </remarks>
@@ -559,9 +551,7 @@ public sealed partial class SensorMap
 
     // ── GPU ───────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// 遍历<b>全部</b> GPU 硬件，按硬件名摘要键产出占用/显存/温度/功率（SDS §3.2）。
-    /// </summary>
+    /// <summary>遍历<b>全部</b> GPU 硬件，按硬件名摘要键产出占用/显存/温度/功率。</summary>
     /// <remarks>
     /// <para>
     /// <b>不再只挑首选卡</b>：外接卡是用户明确要看的（缺陷 #3），只映射一张卡会让 7600M
@@ -711,13 +701,11 @@ public sealed partial class SensorMap
         result.Add(new SensorReading(new SensorId(id), kind, value, unit, at, state, error, sourceName));
     }
 
-    /// <summary>
-    /// 旧协议 id（无摘要键）：<c>gpu.load.d3d</c> / <c>gpu.memory.used</c>，仍指向主显。
-    /// </summary>
+    /// <summary>旧协议 id（无摘要键）：<c>gpu.load.d3d</c> / <c>gpu.memory.used</c>，仍指向主显。</summary>
     /// <remarks>
     /// <b>必须保持 <see cref="PickByName"/> 的 Contains 语义</b>：<c>gpu.load.d3d</c> 靠 <c>D3D</c>
     /// 命中 <c>D3D 3D</c>，<c>gpu.memory.used</c> 靠 <c>Dedicated</c> 命中
-    /// <c>D3D Dedicated Memory Used</c>。改成精确匹配会让旧 UI 的两张卡同时掉数据（SDS §3.2）。
+    /// <c>D3D Dedicated Memory Used</c>。改成精确匹配会让旧 UI 的两张卡同时掉数据。
     /// </remarks>
     private static void MapLegacyGpu(
         IReadOnlyList<LhmSensorSnapshot> snapshot,
@@ -740,12 +728,10 @@ public sealed partial class SensorMap
         Emit(result, used, "gpu.memory.used", SensorKind.Memory, UnitMegabyte, memory, at);
     }
 
-    /// <summary>
-    /// 生成一块 GPU 的稳定键：硬件名规范化后的 FNV-1a 32 位小写 hex；键已存在时追加 <c>-2</c>/<c>-3</c>。
-    /// </summary>
+    /// <summary>生成一块 GPU 的稳定键：硬件名规范化后的 FNV-1a 32 位小写 hex；键已存在时追加 <c>-2</c>/<c>-3</c>。</summary>
     /// <remarks>
     /// <b>不用序号</b>：序号是枚举顺序，插拔外接卡会让后面的卡整体前移，于是这张卡的读数
-    /// 会挂到那张卡的卡片上（SDS §3.2）。名字摘要只随名字变，拔卡不会让别的卡改键。
+    /// 会挂到那张卡的卡片上。名字摘要只随名字变，拔卡不会让别的卡改键。
     /// 后缀用于「同一块卡被 LHM 暴露两次」：没有它，<see cref="Emit"/> 的去重会把第二张直接丢掉。
     /// </remarks>
     private static string GpuKey(string hardwareName, HashSet<string> issuedKeys)
@@ -832,14 +818,12 @@ public sealed partial class SensorMap
 
     // ── 通用工具 ───────────────────────────────────────────────────────────────────────────
 
-    /// <summary>
-    /// 按名字里的关键词取一条，关键词按 <b>先后顺序</b> 定优先级（前面的优先）。
-    /// </summary>
+    /// <summary>按名字里的关键词取一条，关键词按 <b>先后顺序</b> 定优先级（前面的优先）。</summary>
     /// <remarks>
     /// <b>Contains 语义是既定契约的一部分，不要为了「更精确」改掉它</b>：旧 id 全都依赖它
     /// （<c>Package</c> 缺失时靠 <c>Tctl</c> 兜底、<c>D3D</c> 命中 <c>D3D 3D</c>、
     /// <c>Dedicated</c> 命中 <c>D3D Dedicated Memory Used</c>）。新 id 请用
-    /// <see cref="PickByExactName"/>（SDS §3.2）。
+    /// <see cref="PickByExactName"/>。
     /// </remarks>
     private static LhmSensorSnapshot? PickByName(IEnumerable<LhmSensorSnapshot> sensors, params string[] tokens)
     {
@@ -859,12 +843,10 @@ public sealed partial class SensorMap
         return null;
     }
 
-    /// <summary>
-    /// 按名字<b>完全相等</b>取一条，名字按先后顺序定优先级（用于别名集合，例如 Intel 的 <c>CPU Core #N</c>）。
-    /// </summary>
+    /// <summary>按名字<b>完全相等</b>取一条，名字按先后顺序定优先级（用于别名集合，例如 Intel 的 <c>CPU Core #N</c>）。</summary>
     /// <remarks>
     /// <b>只有新 id 可以用它</b>：<c>Cores (Average)</c> 与 <c>Core #1</c> 在 Contains 下会错配到
-    /// <c>Cores (Average Effective)</c> 与 <c>Core #10</c>，那是本轮两个真实缺陷（SDS §3.2）。
+    /// <c>Cores (Average Effective)</c> 与 <c>Core #10</c>，那是本轮两个真实缺陷。
     /// </remarks>
     private static LhmSensorSnapshot? PickByExactName(IEnumerable<LhmSensorSnapshot> sensors, params string[] names)
     {

@@ -19,9 +19,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 开发通道闸门（SDS §4.4.6，<b>只在 Debug 构建有实现</b>）。
-/// </summary>
+/// <summary>开发通道闸门（SDS §4.4.6，<b>只在 Debug 构建有实现</b>）。</summary>
 /// <remarks>
 /// <para>
 /// 声明成接口是为了让"生产构建里根本没有这个实现类"成为结构事实：
@@ -86,8 +84,8 @@ public sealed record RequestDispatcherOptions
 /// <summary>
 /// 20 个 op 的分派器（SDS §4.4.4；<c>power.read</c> 为 v1.2.9 #108 新增，<c>power.probe</c> 为 B3a-1 新增，
 /// <c>fan.takeover</c> 为本批新增，
-/// <c>power.preset</c> 为 M10-2（SDS v1.2 §8.9）新增，<c>gpu.rescan</c> 为 GPU 主动刷新批次新增，
-/// <c>smart.detail</c> 为内置 CrystalDiskInfo 批次（SDS §3.1）新增）。
+/// <c>power.preset</c> 为 M10-2新增，<c>gpu.rescan</c> 为 GPU 主动刷新批次新增，
+/// <c>smart.detail</c> 为内置 CrystalDiskInfo 批次新增）。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -134,7 +132,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
     /// <summary><c>fan.curve</c> 参数数组的<b>分配</b>上限（语义上限 3–8 由 <see cref="FanCurve.TryCreate"/> 判）。</summary>
     private const int MaxCurvePointsAccepted = 64;
 
-    /// <summary>用户曲线首点的温度上限（℃）：低负载段必须有一个可落的最低档（SDS #111）。</summary>
+    /// <summary>用户曲线首点的温度上限（℃）：低负载段必须有一个可落的最低档。</summary>
     private const double MaxFirstPointTempC = 30.0;
 
     /// <summary>用户曲线末点的温度（℃）：必须存在且为 100 %（SDS §7.4 散热保护条款）。</summary>
@@ -454,9 +452,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         };
     }
 
-    /// <summary>
-    /// 连接结束（断开 / 超时 / 违规）时的清理：<b>立即释放租约</b>（SDS §4.6，不等 TTL）。
-    /// </summary>
+    /// <summary>连接结束（断开 / 超时 / 违规）时的清理：<b>立即释放租约</b>（SDS §4.6，不等 TTL）。</summary>
     /// <param name="connection">结束的连接。</param>
     /// <param name="ct">取消（<b>不用于</b>释放本身，见 remarks）。</param>
     /// <remarks>
@@ -686,9 +682,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
                 _time.GetUtcNow()),
             Disconnect: false);
 
-    /// <summary>
-    /// <c>gpu.rescan</c>：重开一次驱动枚举，并回"重扫后有几张卡 / 树里有多少硬件"。
-    /// </summary>
+    /// <summary><c>gpu.rescan</c>：重开一次驱动枚举，并回"重扫后有几张卡 / 树里有多少硬件"。</summary>
     /// <remarks>
     /// <para>
     /// <b>审计口径：attempt + 结果两条</b>，形状与写类 op 相同，但契约表里 <c>WritesHardware=false</c>
@@ -842,9 +836,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
                 _time.GetUtcNow()),
             Disconnect: false);
 
-    /// <summary>
-    /// <c>state.get</c>。<b>必须</b>用 <see cref="StateStore.ProjectFor"/>（M4-A 移交项）。
-    /// </summary>
+    /// <summary><c>state.get</c>。<b>必须</b>用 <see cref="StateStore.ProjectFor"/>（M4-A 移交项）。</summary>
     /// <remarks>
     /// 用 <see cref="StateStore.Snapshot"/> 时 <c>lease.holder</c> 恒为 <c>"self"</c>，
     /// 于是<b>第二个</b> UI 会读到自己持有租约、试图写、然后被 <c>LeaseNotHeld</c> 拒绝——
@@ -908,9 +900,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
 
     // ---------------------------------------------------------------- 写 op
 
-    /// <summary>
-    /// <c>fan.set</c>（SDS §4.4.4）。
-    /// </summary>
+    /// <summary><c>fan.set</c>。</summary>
     /// <remarks>
     /// 租约 / 凭证 / 安全模式由入口的契约表驱动闸门判过（<see cref="TryCheckWriteGate"/>）；
     /// 这里只剩"状态版本 → 通道 → 审计 → 回退中 → 队列"五步，顺序即 SDS §4.2 的约定。
@@ -1084,9 +1074,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         return new DispatchOutcome(response, Disconnect: false);
     }
 
-    /// <summary>
-    /// <c>fan.takeover</c>：请服务端进入手动控制（<b>只改控制状态，不写硬件</b>）。
-    /// </summary>
+    /// <summary><c>fan.takeover</c>：请服务端进入手动控制（<b>只改控制状态，不写硬件</b>）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么需要它</b>：<see cref="HandleFanSetAsync"/> 要求
@@ -1233,15 +1221,13 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         ["performance"] = "aggressive",
     };
 
-    /// <summary>
-    /// <c>fan.preset</c>：应用出厂风扇曲线预设（安静/平衡/性能），经既有 1 Hz 路径持续重写。
-    /// </summary>
+    /// <summary><c>fan.preset</c>：应用出厂风扇曲线预设（安静/平衡/性能），经既有 1 Hz 路径持续重写。</summary>
     /// <remarks>
     /// <para>
     /// <b>落地分两半</b>：首拍把当前关键温度代入预设曲线、经既有写队列立即下发一次
     /// （拿真实的 applied/readback，UI 当场有反馈）；随后把曲线装入
     /// <see cref="AOOSTAR.Application.Control.FanCurvePump"/> 的既有 1 Hz 节拍——实测固件会在
-    /// 数秒内夺回单次写入，1 Hz 持续重写才是锁存稳定的来源（SDS #106），这不是重复劳动而是产品语义。
+    /// 数秒内夺回单次写入，1 Hz 持续重写才是锁存稳定的来源，这不是重复劳动而是产品语义。
     /// </para>
     /// <para>
     /// <b>为什么需要租约 + 已 Manual</b>：预设的持续重写复用
@@ -1389,13 +1375,11 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
             Disconnect: false);
     }
 
-    /// <summary>
-    /// <c>fan.curve</c>：应用<b>用户自定义</b>曲线（SDS #111），经既有 1 Hz 路径持续重写。
-    /// </summary>
+    /// <summary><c>fan.curve</c>：应用<b>用户自定义</b>曲线，经既有 1 Hz 路径持续重写。</summary>
     /// <remarks>
     /// <para>
     /// <b>落地方式与 <c>fan.preset</c> 逐字一致</b>（首拍立即写 + 装入 1 Hz 泵）：实测固件会在数秒内
-    /// 夺回单次写入，1 Hz 持续重写才是锁存稳定的来源（SDS #106）。区别只有一处——曲线来自客户端，
+    /// 夺回单次写入，1 Hz 持续重写才是锁存稳定的来源。区别只有一处——曲线来自客户端，
     /// 因此校验必须在<b>任何写入之前</b>完成。
     /// </para>
     /// <para>
@@ -1772,9 +1756,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
                 _time.GetUtcNow()),
             Disconnect: false);
 
-    /// <summary>
-    /// <c>power.read</c>：读当前功耗限制（<b>只读</b>，SDS v1.2.9 #108）。
-    /// </summary>
+    /// <summary><c>power.read</c>：读当前功耗限制（<b>只读</b>，SDS v1.2.9 #108）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么读不经四道门 / 写锁 / <see cref="AOOSTAR.Application.Power.PowerLimitService"/></b>：
@@ -1795,7 +1777,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
     /// <para>
     /// <b>本 op 当前没有读侧限流</b>（返工 P1-4）：生产消费者（UI 的签名客户端）尚未交付，
     /// 限流规则无法在真实节奏下验证，做了也只能靠单测自说自话。本轮只登记不做，随
-    /// <c>UI-CLIENT</c> 批次实现（SDS #108）。当前暴露面由连接层兜底：每条请求都要过
+    /// <c>UI-CLIENT</c> 批次实现。当前暴露面由连接层兜底：每条请求都要过
     /// <c>seq</c> 严格递增与已认证会话，1 Hz 也是 UI 自己的节拍，不是客户端可任意放大的速率。
     /// </para>
     /// </remarks>
@@ -1830,9 +1812,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
             Disconnect: false);
     }
 
-    /// <summary>
-    /// <c>power.probe</c>：探测本机真实可写功率区间（<b>只读</b>，B3a-1）。
-    /// </summary>
+    /// <summary><c>power.probe</c>：探测本机真实可写功率区间（<b>只读</b>，B3a-1）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么单独一个 op 而不是并进 <c>power.read</c></b>：<c>power.read</c> 是 1 Hz 采样通道，
@@ -1882,9 +1862,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
             Disconnect: false);
     }
 
-    /// <summary>
-    /// <c>smart.detail</c>：读一块盘的内置 CrystalDiskInfo 明细（<b>只读</b>，SDS §3.1 / §3.2）。
-    /// </summary>
+    /// <summary><c>smart.detail</c>：读一块盘的内置 CrystalDiskInfo 明细（<b>只读</b>，SDS §3.1 / §3.2）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么审计在端口里而不是这里</b>：本 op 的审计要带"耗时 / exe 版本 / SN 是否命中"，
@@ -2128,9 +2106,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         return new DispatchOutcome(response, Disconnect: false);
     }
 
-    /// <summary>
-    /// <c>power.preset</c>：应用功耗档位 / 改开机自动恢复偏好（SDS v1.2 §8.9）。
-    /// </summary>
+    /// <summary><c>power.preset</c>：应用功耗档位 / 改开机自动恢复偏好。</summary>
     /// <remarks>
     /// <para>
     /// <b>处理顺序与 <c>power.apply</c> 逐层对齐</b>（每层拒绝都不产生设备 IO）：
@@ -2330,7 +2306,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
     /// 比较的是<b>摘要</b>（见 <see cref="ILeaseCredentialSource"/>），凭证本体不出临界区。</item>
     /// </list>
     /// <para>
-    /// <b>为什么安全模式也在这里判</b>：崩溃熔断后的服务是"只读安全模式"（SDS §5.4）。
+    /// <b>为什么安全模式也在这里判</b>：崩溃熔断后的服务是"只读安全模式"。
     /// 那个状态下硬件可能正处于未知状态，任何写都必须拒绝——包括"用户手动想设一个值"。
     /// </para>
     /// <para>
@@ -2567,17 +2543,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         return args;
     }
 
-    /// <summary>
-    /// 统一的拒绝出口：类别 → 错误码（<see cref="ProtocolErrors.Map"/>，B2 的单一来源）+ 审计。
-    /// </summary>
-    /// <remarks>
-    /// <b>预认证阶段的审计限速</b>（M4-B 修订 A3）：拒绝本身必须留痕（现场"连不上"时，
-    /// 唯一能回答"被谁拒的、因为什么"的就是这条），但审计是<b>防篡改哈希链</b>——
-    /// 未认证的对端可以按"每条消息一次"的频率往里灌记录，把真正有用的事件淹掉。
-    /// 因此未握手时只记<b>第一条</b>，其余只计数，连接结束时补一条
-    /// <c>pre-auth-rejections-suppressed:count=N</c>（见 <see cref="SessionEndedAsync"/>）。
-    /// 握手之后照旧逐条记：那时的对端已经证明过身份，无法匿名刷。
-    /// </remarks>
+    /// <summary>统一的拒绝出口：类别 → 错误码（<see cref="ProtocolErrors.Map"/>，B2 的单一来源）+ 审计。</summary>
     private DispatchOutcome Reject(IpcConnection connection, string id, string? op, RequestRejection rejection, bool disconnect, string note)
     {
         var code = ProtocolErrors.Map(rejection);

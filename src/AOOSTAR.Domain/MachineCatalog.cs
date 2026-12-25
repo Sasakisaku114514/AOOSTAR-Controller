@@ -67,33 +67,7 @@ public sealed record MachineOption(string Token, string DisplayName, IReadOnlyLi
     }
 }
 
-/// <summary>
-/// 机型与 CPU 的内置目录（M14.1，唯一事实源；《机型一览》Sheet1 的代码侧落点）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么是静态只读目录而不是配置文件</b>：M14 的裁定延续——机型面变化必然伴随代码发布
-/// （新机型要新验证），拆成配置文件只会多出一个没人同步的真相源。
-/// </para>
-/// <para>
-/// <b>为什么 <c>auto</c> 不在 <see cref="All"/> 里</b>：auto 是偏好态（"按检测走"），不是一台机器；
-/// 它只出现在 token 全集（<see cref="AllMachineTokens"/>，安装脚本白名单对账用）与
-/// <see cref="CpusFor"/> 的聚合语义里。
-/// </para>
-/// <para>
-/// <b>为什么 GEM12 ProMax / GEM12+ Pro 不进目录</b>：用户裁决——不支持机型完全不出现，
-/// 界面上连置灰项都不给。
-/// </para>
-/// <para>
-/// <b>2026-11-25 去机型锁</b>：用户要求"全面适配机型、不再锁机型"，除 <c>7735U</c>
-/// （功耗档与 370 那套不同，套用会把 28 W 级机器推到 45 W+）外，目录内 CPU 全部改为可选。
-/// <b>2026-12-03 更新</b>：7735U 已改为可选，功耗走专属三档（15/20/25 等保守预设）。发布说明记录了逐档写入和读回。
-/// <c>PowerDefaults</c> 根据 CPU 型号串自动识别。
-/// <b>可选 ≠ 可写</b>：能不能写入仍由 <c>capability.json</c> 的 feature 档 +
-/// <c>SmuFamilyGate</c>（CPUID 族/型号/机型串/BIOS）在运行时判定，
-/// 识别失败或运行条件不满足时保持只读，UI 在功率页或风扇页提示原因。
-/// </para>
-/// </remarks>
+/// <summary>安装器与控制中心共用的机型目录。选择机型不授予写入权限，写入仍按实机身份和运行状态判定。</summary>
 public static class MachineCatalog
 {
     /// <summary>「自动」的 token（偏好态首项，不属于任何一台机器）。</summary>
@@ -228,23 +202,9 @@ public static class MachineCatalog
         _ => TryGetMachine(model, out var machine) ? machine.Cpus : [],
     };
 
-    /// <summary>
-    /// 按检测串识别 CPU token（关键词 = 全部 CPU token 聚合）。
-    /// </summary>
+    /// <summary>按检测串识别 CPU token（关键词 = 全部 CPU token 聚合）。</summary>
     /// <param name="detectedName">硬件报告串（CPU 名等；可为 <c>null</c>）。</param>
     /// <returns>命中的 token；匹配不到返回空串（= 未识别），<b>不返回 <c>other</c></b>。</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么"没识别出来"与"其他"是两个值</b>：<c>other</c> 是"用户声明的不在清单里的型号"
-    /// （一个有主的意愿），空串是"没识别出来"（一个事实的缺失）。让检测返回 <c>other</c>
-    /// 会把"程序没认出来"伪装成"用户选了其他"。
-    /// </para>
-    /// <para>
-    /// <b>为什么关键词按长度降序匹配</b>：token 之间存在前缀包含（<c>pro8845hs</c> 含
-    /// <c>8845hs</c>）——先短后长会把 Pro 8845HS 认成普通 8845HS；长 token 先判，
-    /// 更具体的名字永远优先。
-    /// </para>
-    /// </remarks>
     public static string DetectCpu(string? detectedName)
     {
         var normalized = DetectionText.Normalize(detectedName);
@@ -394,8 +354,7 @@ internal sealed class MacoBranch : IDeviceBranch
         new("macol", "MACO-L",
         [
             new MachineCpu("6850h", "6850H", CpuFitState.Available, null),
-            // 2026-12-03 用户裁决：改为可选。功耗走 7735U 专属三档（15/20/25 等保守预设）。
-            // PowerDefaults 按 CPU 身份匹配，SKU 未命中时可按 CPUID 和型号串匹配。
+            // 7735U 使用专属低功耗预设。
             new MachineCpu("7735u", "7735U", CpuFitState.Available, null),
             new MachineCpu("h255", "H255", CpuFitState.Available, null),
             new MachineCpu("hx470", "HX470", CpuFitState.Available, null),

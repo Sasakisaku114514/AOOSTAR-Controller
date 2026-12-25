@@ -2,15 +2,13 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 进入手动控制的结果（<see cref="IManualEntryRequestor.EnterAsync"/> 的返回值）。
-/// </summary>
+/// <summary>进入手动控制的结果（<see cref="IManualEntryRequestor.EnterAsync"/> 的返回值）。</summary>
 /// <param name="Code">结果码；成功恒为 <see cref="ErrorCode.Ok"/>。</param>
 /// <param name="Channel">成功后服务端实际受控的通道（LHM <c>ControlIndex</c>）；失败为 <c>null</c>。</param>
 /// <param name="Reason">
 /// 固定词表的短原因（<c>entered</c> / <c>timeout</c> / <c>channel-mismatch</c> /
 /// <c>queue-full</c> / <c>stopped</c> / <c>cancelled</c>），只用于审计与日志。
-/// <b>不得</b>携带任何客户端输入：它会原样进审计链（SDS §8）。
+/// <b>不得</b>携带任何客户端输入：它会原样进审计链。
 /// </param>
 /// <param name="AdmissionReason">
 /// 状态机准入拒绝的原始串（<c>missing:temps,confirm,lease,capability,blocked</c>，
@@ -48,9 +46,7 @@ public sealed record ManualEntryResult(ErrorCode Code, int? Channel, string Reas
     public bool Succeeded => Code == ErrorCode.Ok && Channel is not null;
 }
 
-/// <summary>
-/// "请让服务端进入手动控制"的入口（<c>fan.takeover</c> 的唯一依赖）。
-/// </summary>
+/// <summary>"请让服务端进入手动控制"的入口（<c>fan.takeover</c> 的唯一依赖）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要这个端口</b>：<c>fan.set</c> 只接受"服务端此刻正受手动控制的那个通道"
@@ -60,16 +56,14 @@ public sealed record ManualEntryResult(ErrorCode Code, int? Channel, string Reas
 /// 本端口就是那个缺失的投递者。
 /// </para>
 /// <para>
-/// <b>为什么不直接让分派器持有 <c>ControlWorker</c></b>：冻结核心（SDS M4）不允许协议层
+/// <b>为什么不直接让分派器持有 <c>ControlWorker</c></b>：冻结核心不允许协议层
 /// 直接驱动控制循环；把"投递 + 等待状态迁移"收成一个端口后，分派器只依赖
 /// "给我一个通道或者告诉我为什么不行"，而轮询超时这类实现细节留在组合根。
 /// </para>
 /// </remarks>
 public interface IManualEntryRequestor
 {
-    /// <summary>
-    /// 请求进入手动控制，并等待状态机真正转到 Manual。
-    /// </summary>
+    /// <summary>请求进入手动控制，并等待状态机真正转到 Manual。</summary>
     /// <param name="channel">
     /// 调用方要求受控的通道；<c>null</c> = 由服务端自己挑一个可写通道
     /// （状态机按"第一个带转速反馈的通道"选，SDS §3.3 规则 4）。
@@ -81,9 +75,7 @@ public interface IManualEntryRequestor
     ValueTask<ManualEntryResult> EnterAsync(int? channel, CancellationToken ct);
 }
 
-/// <summary>
-/// 控制类 op 失败响应 <c>data.reason</c> 的<b>固定词表</b>（SDS §4.4.4）。
-/// </summary>
+/// <summary>控制类 op 失败响应 <c>data.reason</c> 的<b>固定词表</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么存在这个类</b>：失败原因最终要回显给用户（"接管失败：温度无效"）。

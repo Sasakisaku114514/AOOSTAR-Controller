@@ -7,9 +7,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.Services;
 
-/// <summary>
-/// 逃生口：托盘图标 + 全局热键 <c>Ctrl+Alt+F12</c>（SDS §5.7 #73.6）。
-/// </summary>
+/// <summary>逃生口：托盘图标 + 全局热键 <c>Ctrl+Alt+F12</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么它是安全关键而不是"锦上添花"</b>：切拓扑会把画面移到另一块屏，
@@ -244,25 +242,9 @@ public sealed class TrayAndHotkey : IDisposable
     /// 托盘提示文字（SDS §4.1 的 <c>TouchText</c> 路径）：每次现取，切语言后调用
     /// <see cref="RefreshText"/> 就能让 <c>SzTip</c> 跟着变。
     /// </summary>
-    /// <remarks>
-    /// <b>为什么不缓存第一次的结果</b>：缓存之后切语言要"记得清缓存"，而托盘是原生窗口、
-    /// 没有任何绑定能替我们清；现取一次 <c>Dictionary</c> 查找比一个会忘记失效的字段可靠。
-    /// </remarks>
     private static string TouchText => LocalizerHost.Current.Get("S.Tray.Tip");
 
-    /// <summary>
-    /// 重建托盘提示文字（B0-3：切语言后由壳层调用）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么要 <c>NIM_MODIFY</c></b>：<c>SzTip</c> 只在 <c>NIM_ADD</c> 时写入。
-    /// 不调这一次，鼠标悬停在托盘上仍是上一门语言的提示，而界面上其它地方已经变了。
-    /// </para>
-    /// <para>
-    /// <b>只改提示文字</b>：<c>UFlags</c> 置 <c>NIF_TIP</c>，图标/回调消息保持原样——
-    /// 带 <c>NIF_ICON</c> 却没有有效的 <c>HIcon</c> 会把图标换成空白。
-    /// </para>
-    /// </remarks>
+    /// <summary>重建托盘提示文字（B0-3：切语言后由壳层调用）。</summary>
     public void RefreshText()
     {
         if (_disposed || !TrayAvailable || _hwnd == IntPtr.Zero)
@@ -447,17 +429,7 @@ public sealed class TrayAndHotkey : IDisposable
         }
     }
 
-    /// <summary>
-    /// 托盘「恢复上次显示配置」：走<b>保留锁定</b>的入口（SDS §5.8 互锁第 2 条）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么不是 <c>RestoreLastConfigAsync</c></b>：快照按定义是"扩展之前"的配置，
-    /// 恢复它必然抹掉"内置 + 外接"，而控制中心此刻就在内置屏上——用不带锁的入口，
-    /// 用户点一次托盘恢复就把自己从锁定模式里踢了出来，还得再进设置页点回「扩展」。
-    /// 互锁第 2 条把托盘与热键、设置页并列，三者必须走同一个入口。
-    /// <c>internal</c> 而不是 <c>private</c>：它的调用点（原生菜单回调）在用例里起不来，
-    /// 而"到底调了哪个入口"只能靠一个真 <see cref="DisplaySessionService"/> 加桩平台来证明。
-    /// </remarks>
+    /// <summary>托盘「恢复上次显示配置」：走<b>保留锁定</b>的入口（SDS §5.8 互锁第 2 条）。</summary>
     internal void RestoreLastConfig()
     {
         // 同步取结果：服务返回的是已完成的 Task（内部无 IO 等待），不会阻塞消息泵。

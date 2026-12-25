@@ -47,21 +47,7 @@ public static class LocalizationLanguage
     /// <summary>支持的语言（顺序 = 设置页下拉框的顺序）。</summary>
     public static IReadOnlyList<string> Supported { get; } = [Chinese, English, ChineseTraditional, Japanese, German, Russian];
 
-    /// <summary>
-    /// 验收/诊断用的语言覆盖变量（M11-P0 D7）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>它不在产品优先级链上</b>：链是 <c>ui-prefs → HKLM InstallLanguage → 系统 → zh-Hans</c>
-    /// （2026-12-03 补回 HKLM 一级）。这个变量与
-    /// <c>selftest=</c> / <c>ipcprobe=</c> / <c>uicap=</c> 同性质——都是给验收用的进程级开关。
-    /// 存在的理由：M11 各批的验收是"en 下无中文"，没有它就只能靠人眼看截图。
-    /// </para>
-    /// <para>
-    /// <b>认不出就当作没设</b>：环境变量可能被别的程序或用户环境误设，一次误设让 UI 起不来
-    /// 是最坏的失败形态；静默忽略则退回到正常的链，用户看不出异常。
-    /// </para>
-    /// </remarks>
+    /// <summary>验收/诊断用的语言覆盖变量（M11-P0 D7）。</summary>
     public const string OverrideVariable = "AOOSTAR_UI_LANG";
 
 

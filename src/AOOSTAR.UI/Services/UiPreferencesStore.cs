@@ -6,14 +6,7 @@ using AOOSTAR.UI.Services.Diagnostics;
 
 namespace AOOSTAR.UI.Services;
 
-/// <summary>
-/// 启动时风扇接管的用户偏好（<c>%LOCALAPPDATA%\AOOSTARController\ui-prefs.json</c> 的 <c>fanTakeover</c>）。
-/// </summary>
-/// <remarks>
-/// <b>为什么是三态而不是布尔</b>：布尔只能表达"自动接管 / 不接管"，但"不接管"有两种完全不同的
-/// 用户意图——"每次都问我"和"永远别碰我的风扇"。合成一个 <c>false</c> 之后，用户点了「仅监控」
-/// 就再也看不到询问，界面上也没有任何地方能把它改回来（设置页三选一正是靠这个区分才有意义）。
-/// </remarks>
+/// <summary>启动时风扇接管的用户偏好（<c>%LOCALAPPDATA%\AOOSTARController\ui-prefs.json</c> 的 <c>fanTakeover</c>）。</summary>
 public enum FanTakeoverPreference
 {
     /// <summary>启动时弹同意层询问（默认）。</summary>
@@ -26,9 +19,7 @@ public enum FanTakeoverPreference
     Never = 2,
 }
 
-/// <summary>
-/// 内置屏上次成功摆放的矩形（<c>builtInRect</c>，SDS §4.4 / §5.5）。
-/// </summary>
+/// <summary>内置屏上次成功摆放的矩形（<c>builtInRect</c>，SDS §4.4 / §5.5）。</summary>
 /// <remarks>
 /// <para>
 /// <b>它是"内置屏显式缓存的唯一介质"</b>：内置屏被「仅外接」关掉之后，平台侧读不到它的坐标，
@@ -49,9 +40,7 @@ public enum FanTakeoverPreference
 /// <param name="H">高（物理像素）。</param>
 public readonly record struct UiBuiltInRect(string Gdi, int X, int Y, int W, int H);
 
-/// <summary>
-/// 扩展态下内置屏相对主屏锚的偏移（<c>displayLayoutOffset</c>，B1.5-d）。
-/// </summary>
+/// <summary>扩展态下内置屏相对主屏锚的偏移（<c>displayLayoutOffset</c>，B1.5-d）。</summary>
 /// <remarks>
 /// <para>
 /// <b>offset 相对主屏而不是"外接恒在 (0,0)"</b>（§3.5 约束变更）：「设为主屏」落地后，
@@ -63,9 +52,7 @@ public readonly record struct UiBuiltInRect(string Gdi, int X, int Y, int W, int
 /// <param name="Y">桌面坐标 Y 偏移（物理像素，相对主屏锚原点）。</param>
 public readonly record struct UiDisplayLayoutOffset(int X, int Y);
 
-/// <summary>
-/// 悬浮框贴的是工作区的哪一条竖边（M13-C）。
-/// </summary>
+/// <summary>悬浮框贴的是工作区的哪一条竖边。</summary>
 /// <remarks>
 /// <b>只有左右两条</b>：5 寸横屏/竖屏两种形态下，上下贴边都会把读数压到任务栏或屏幕标题带附近；
 /// 左右竖条才是"随时能点开、又不挡内容"的那一条。存枚举而不是坐标，
@@ -80,9 +67,7 @@ public enum FloatingEdge
     Right = 1,
 }
 
-/// <summary>
-/// 监控刷新频率的三个可选档位（SDS E3 / 决策 P1-4）：0.5 / 1 / 2 Hz。
-/// </summary>
+/// <summary>监控刷新频率的三个可选档位（SDS E3 / 决策 P1-4）：0.5 / 1 / 2 Hz。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么把"Hz"落成毫秒</b>：<c>DispatcherTimer.Interval</c> 与 <c>PeriodicTimer</c> 都吃
@@ -152,24 +137,15 @@ public interface IUiPreferencesStore
     /// <param name="value"><c>false</c> = 用户勾了"以后不再提示"。</param>
     void SaveConfirmOnClose(bool value);
 
-    /// <summary>
-    /// 读界面语言（B0-3）。<c>null</c> = 用户没选过（走"系统语言 → 中文"的优先级链）。
-    /// </summary>
+    /// <summary>读界面语言。<c>null</c> = 用户没选过（走"系统语言 → 中文"的优先级链）。</summary>
     /// <returns>语言标记（如 <c>zh-Hans</c>/<c>en</c>）；文件缺失、字段缺失或读取失败一律 <c>null</c>。</returns>
-    /// <remarks>
-    /// <b>为什么缺失返回 <c>null</c> 而不是默认中文</b>：两者语义不同——<c>null</c> 是"还没选过，
-    /// 请按系统语言决定"，而 <c>zh-Hans</c> 是"用户明确选了中文"。读不清时若返回中文，
-    /// 英文系统上的用户第一次打开就是中文，且再也没有机会被系统语言纠正。
-    /// </remarks>
     string? ReadLanguage();
 
     /// <summary>写界面语言（失败静默，只记 <see cref="UiLog"/>）；必须带回其余字段。</summary>
     /// <param name="language">语言标记；<c>null</c>/空串表示删掉该字段（回到"跟随系统"）。</param>
     void SaveLanguage(string? language);
 
-    /// <summary>
-    /// 读内置屏上次成功摆放的矩形（SDS §4.4 / §5.5）。
-    /// </summary>
+    /// <summary>读内置屏上次成功摆放的矩形。</summary>
     /// <returns>
     /// 矩形；文件缺失、字段缺失、结构不符或宽高非正一律 <c>null</c>（= 没有可用的缓存）。
     /// </returns>
@@ -183,9 +159,7 @@ public interface IUiPreferencesStore
     /// <param name="rect">要落盘的矩形。</param>
     void SaveBuiltInRect(UiBuiltInRect? rect);
 
-    /// <summary>
-    /// 读扩展态布局偏移（B1.5-d，相对主屏锚的 <c>int</c> x/y）。
-    /// </summary>
+    /// <summary>读扩展态布局偏移（B1.5-d，相对主屏锚的 <c>int</c> x/y）。</summary>
     /// <returns>
     /// 偏移；文件缺失、字段缺失、结构不符一律 <c>null</c>（= 用户从未保存过自定义布局，
     /// 启动扩展走左/右预设）。
@@ -200,9 +174,7 @@ public interface IUiPreferencesStore
     /// <param name="offset">要落盘的偏移。</param>
     void SaveDisplayLayoutOffset(UiDisplayLayoutOffset? offset);
 
-    /// <summary>
-    /// 读监控刷新间隔（毫秒，SDS E3 / D3）。
-    /// </summary>
+    /// <summary>读监控刷新间隔（毫秒，SDS E3 / D3）。</summary>
     /// <returns>
     /// 三档之一（<see cref="UiRefreshIntervals"/>）；文件缺失、字段缺失、取值不在三档内一律回
     /// <see cref="UiRefreshIntervals.NormalMs"/>。
@@ -235,18 +207,11 @@ public interface IUiPreferencesStore
     /// </remarks>
     MachineModel ReadMachineModel();
 
-    /// <summary>
-    /// 读机型偏好的来源三态（M14：软件内显式选择与否决定安装器值能否被采用）。
-    /// </summary>
+    /// <summary>读机型偏好的来源三态（M14：软件内显式选择与否决定安装器值能否被采用）。</summary>
     /// <returns>
     /// 三态之一；文件缺失、字段缺失（旧文件）或取值无法识别一律回
     /// <see cref="MachineModelSource.Unset"/>（= 从未在软件内选过）。
     /// </returns>
-    /// <remarks>
-    /// <b>为什么缺省是 Unset 而不是 ExplicitAuto</b>：Unset 是"安装器值可以被采用"的唯一许可。
-    /// 读不懂时猜成 ExplicitAuto，装机人写下的机型会在用户第一次打开设置页前就静默失效；
-    /// 猜成 Explicit 更糟——它把"程序没记过"伪装成"用户选过具体型号"。
-    /// </remarks>
     MachineModelSource ReadMachineModelSource();
 
     /// <summary>
@@ -270,18 +235,10 @@ public interface IUiPreferencesStore
     /// </remarks>
     string ReadCpuModel();
 
-    /// <summary>
-    /// 写整机机型档案（机型 + 来源 + CPU，<b>一次整份写回</b>；失败静默，只记 <see cref="UiLog"/>）。
-    /// </summary>
+    /// <summary>写整机机型档案（机型 + 来源 + CPU，<b>一次整份写回</b>；失败静默，只记 <see cref="UiLog"/>）。</summary>
     /// <param name="model">机型意愿。</param>
     /// <param name="source">来源三态（<see cref="MachineModelSource.Unset"/> 不是合法写入值）。</param>
     /// <param name="cpuToken">CPU token（空串 = 自动/未识别）。</param>
-    /// <remarks>
-    /// <b>为什么是"一次整份写回"而不提供单值入口</b>：三个值分开写会在中途失败时留下
-    /// "型号已改、来源没改"的半状态，而来源决定是否采信安装器值——半状态的后果是
-    /// 下次启动机型自己变。删除单值的 <c>SaveMachineModel</c> 是同一裁定：留着它就会有人
-    /// 用它写出半状态。
-    /// </remarks>
     void SaveMachineProfile(MachineModel model, MachineModelSource source, string? cpuToken);
 
     bool TrySaveMachineProfile(MachineModel model, MachineModelSource source, string? cpuToken)
@@ -291,9 +248,7 @@ public interface IUiPreferencesStore
             string.Equals(ReadCpuModel(), cpuToken ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// 读"仅外接时显示悬浮框"开关（M13-C）。
-    /// </summary>
+    /// <summary>读"仅外接时显示悬浮框"开关。</summary>
     /// <returns>文件缺失、字段缺失或读取失败一律 <c>true</c>（默认显示）。</returns>
     /// <remarks>
     /// <b>默认必须是开</b>：主窗口隐藏后悬浮框是用户唯一的入口。默认关掉等于"仅外接"形态下
@@ -338,7 +293,7 @@ public interface IUiPreferencesStore
     void SaveFloatingTopRatio(double ratio);
 
     /// <summary>
-    /// 读"报错时哔啵啵"开关（M15）。
+    /// 读"报错时哔啵啵"开关。
     /// </summary>
     /// <returns>文件缺失、字段缺失或读取失败一律 <c>true</c>（默认朗读）。</returns>
     /// <remarks>
@@ -391,14 +346,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     /// <summary>风扇接管偏好在 JSON 里的字段名（与设计规格一一对应，改名等于改格式）。</summary>
     public const string FanTakeoverField = "fanTakeover";
 
-    /// <summary>
-    /// "关闭前是否确认"在 JSON 里的字段名（B6 新增）。
-    /// </summary>
-    /// <remarks>
-    /// <b>可选字段</b>：旧版本写出的文件里没有它，读到时一律按 <c>true</c>（提示）处理，
-    /// 因此只加字段、不升 <see cref="CurrentVersion"/>——升版本会让旧读取端多一个"版本不认识"的失败态，
-    /// 而这个字段对它们本来就该被忽略。
-    /// </remarks>
+    /// <summary>"关闭前是否确认"在 JSON 里的字段名（B6 新增）。</summary>
     public const string ConfirmOnCloseField = "confirmOnClose";
 
     /// <summary>
@@ -411,17 +359,13 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     /// </remarks>
     public const string CompactModeField = "compactMode";
 
-    /// <summary>
-    /// 界面语言在 JSON 里的字段名（B0-3）。
-    /// </summary>
+    /// <summary>界面语言在 JSON 里的字段名。</summary>
     /// <remarks>
     /// <b>可选字段</b>：缺失 = "没选过"，读取端走优先级链，因此同样不升 <see cref="CurrentVersion"/>。
     /// </remarks>
     public const string LanguageField = "language";
 
-    /// <summary>
-    /// 内置屏矩形在 JSON 里的字段名（B1.5，SDS §4.4）。
-    /// </summary>
+    /// <summary>内置屏矩形在 JSON 里的字段名（B1.5，SDS §4.4）。</summary>
     /// <remarks>
     /// <b>可选字段</b>：缺失 = 没缓存过（落点交给活动拓扑），因此同样不升 <see cref="CurrentVersion"/>。
     /// </remarks>
@@ -442,9 +386,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     /// <summary><c>builtInRect.h</c>。</summary>
     public const string BuiltInRectHField = "h";
 
-    /// <summary>
-    /// 扩展态布局偏移在 JSON 里的字段名（B1.5-d）。
-    /// </summary>
+    /// <summary>扩展态布局偏移在 JSON 里的字段名（B1.5-d）。</summary>
     /// <remarks>
     /// <b>可选字段</b>：缺失 = 没保存过（启动扩展走左/右预设），与 <see cref="BuiltInRectField"/>
     /// 同一条理由，不升 <see cref="CurrentVersion"/>。
@@ -457,9 +399,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     /// <summary><c>displayLayoutOffset.y</c>。</summary>
     public const string DisplayLayoutOffsetYField = "y";
 
-    /// <summary>
-    /// 监控刷新间隔在 JSON 里的字段名（SDS E3 / D3，单位毫秒）。
-    /// </summary>
+    /// <summary>监控刷新间隔在 JSON 里的字段名（SDS E3 / D3，单位毫秒）。</summary>
     /// <remarks>
     /// <b>可选字段</b>：旧文件没有它 → 1 Hz（既有行为），因此不升 <see cref="CurrentVersion"/>。
     /// </remarks>
@@ -476,7 +416,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     public const string MachineModelField = "machineModel";
 
     /// <summary>
-    /// 机型来源三态在 JSON 里的字段名（M14）。
+    /// 机型来源三态在 JSON 里的字段名。
     /// </summary>
     /// <remarks>
     /// <b>可选字段</b>：旧文件没有它 → <see cref="MachineModelSource.Unset"/>（= 从未选过，
@@ -492,15 +432,13 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     /// </remarks>
     public const string CpuModelField = "cpuModel";
 
-    /// <summary>
-    /// 悬浮框开关在 JSON 里的字段名（M13-C）。
-    /// </summary>
+    /// <summary>悬浮框开关在 JSON 里的字段名。</summary>
     /// <remarks>
     /// <b>可选字段</b>：旧文件没有它 → <c>true</c>（默认显示），因此不升 <see cref="CurrentVersion"/>。
     /// </remarks>
     public const string FloatingWidgetEnabledField = "floatingWidgetEnabled";
 
-    /// <summary>悬浮框所在显示器 GDI 名（M13-C）。</summary>
+    /// <summary>悬浮框所在显示器 GDI 名。</summary>
     public const string FloatingMonitorField = "floatingMonitor";
 
     /// <summary>悬浮框贴边方向（M13-C，<c>left|right</c>）。</summary>
@@ -510,7 +448,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     public const string FloatingTopRatioField = "floatingTopRatio";
 
     /// <summary>
-    /// "报错时哔啵啵"开关在 JSON 里的字段名（M15）。
+    /// "报错时哔啵啵"开关在 JSON 里的字段名。
     /// </summary>
     /// <remarks>
     /// <b>可选字段</b>：旧文件没有它 → <c>true</c>（默认朗读），因此不升 <see cref="CurrentVersion"/>。
@@ -594,16 +532,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     public void Save(FanTakeoverPreference preference) =>
         SavePrefs(ReadPrefs() with { FanTakeover = preference });
 
-    /// <summary>
-    /// 整份偏好的快照。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么要有这个类型</b>：文件是整份重写的，而写入端只有一份固定的键列表。
-    /// 之前每个 <c>Save*</c> 都自己"读其余字段再写"，于是每加一个字段就要改三处——
-    /// B0-3 刚用这个套路修好 <c>language</c>，却把同样的坑留给了 §4.4 里已排期的
-    /// <c>builtInRect</c>（B1.5 一加，三个入口都会静默丢它）。
-    /// 改成"一次读全 → <c>with</c> 改一个字段 → 整份写回"后，新增字段只动这里与 Read/Write 两处。
-    /// </remarks>
+    /// <summary>整份偏好的快照。</summary>
     public readonly record struct UiPrefs(
         FanTakeoverPreference FanTakeover,
         bool ConfirmOnClose,
@@ -623,7 +552,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     /// <summary>读出整份偏好（缺字段/坏文件按各自的默认值补齐，不抛）。</summary>
     /// <remarks>
     /// <para>
-    /// <b>机型与 CPU 在组装处统一做读迁移与成对校验</b>（SDS §2/§3）：三个单值 Read* 各自只做
+    /// <b>机型与 CPU 在组装处统一做读迁移与成对校验</b>：三个单值 Read* 各自只做
     /// "读得懂就行"，而 hx370 旧值的迁移要连 CPU 维度一起折算（机型 Hx370 → G-FLIP-AMD 且
     /// CpuModel 空时补 hx370），成对校验（CPU 不在机型清单 → 清空）也要两个值凑齐才能判——
     /// 都只能放在这份快照的组装处，经 <see cref="MachineModelMigration.Normalize"/> 一个入口完成。
@@ -1152,9 +1081,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
         }
     }
 
-    /// <summary>
-    /// CPU token 的落盘形态：去空白 + 转小写；空白或与机型不成对（不在该机型清单里）的值折成空串。
-    /// </summary>
+    /// <summary>CPU token 的落盘形态：去空白 + 转小写；空白或与机型不成对（不在该机型清单里）的值折成空串。</summary>
     /// <param name="model">同一次写入的机型意愿（成对校验的另一半）。</param>
     /// <param name="cpuToken">调用方给的 token。</param>
     /// <returns>清单内的小写 token，或空串（= 自动/未指定）。</returns>
@@ -1415,24 +1342,7 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
         return true;
     }
 
-    /// <summary>
-    /// 整份落盘（所有字段总是一起写）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么用 <see cref="Utf8JsonWriter"/> 而不是字符串拼接</b>（B0-3 落实 SDS §4.4）：
-    /// 手拼不会转义。即将落盘的 <c>builtInRect.gdi</c> 形如 <c>\\.\DISPLAY1</c>，直接拼进去就是
-    /// 非法 JSON（<c>\.</c> 不是合法转义）→ 下次 <see cref="Read"/> 走 <c>JsonDocument.Parse</c> 抛异常
-    /// → catch 回默认值 → <b>语言与确认偏好一起被"重置"</b>。这类损坏只在"存过 GDI 名"的机器上出现，
-    /// 本地开发永远复现不了。writer 负责转义，同时保留"键名是常量、不交给序列化器的命名策略"这一点。
-    /// </para>
-    /// <para>
-    /// <b>字段顺序固定</b>：<c>version / fanTakeover / confirmOnClose / language / builtInRect /
-    /// displayLayoutOffset / refreshIntervalMs / machineModel / machineModelSource / cpuModel /
-    /// floatingWidgetEnabled / floatingMonitor / floatingEdge / floatingTopRatio / bibiBoboSpeech</c>。
-    /// 文件是人工排障时会看的东西，顺序稳定才好 diff。
-    /// </para>
-    /// </remarks>
+    /// <summary>整份落盘（所有字段总是一起写）。</summary>
     private void Write(
         FanTakeoverPreference preference,
         bool confirmOnClose,

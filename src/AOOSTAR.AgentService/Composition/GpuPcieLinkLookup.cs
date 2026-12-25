@@ -3,9 +3,7 @@ using Microsoft.Win32;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 把"显卡名"映射到它的 PCIe 链路文本（<c>PCIe 4.0 x16</c> / <c>PCIe 4.0 x8 @ x16 4.0</c>）。
-/// </summary>
+/// <summary>把"显卡名"映射到它的 PCIe 链路文本（<c>PCIe 4.0 x16</c> / <c>PCIe 4.0 x8 @ x16 4.0</c>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么要一张表</b>：传感器层的显卡是"名字"，而 PnP 属性要"设备实例 ID"。枚举一次

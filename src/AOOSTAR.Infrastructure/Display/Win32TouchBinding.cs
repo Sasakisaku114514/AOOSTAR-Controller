@@ -5,9 +5,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Display;
 
-/// <summary>
-/// 触控映射 API 的解析结果（SDS §5.7 #77.1 / #77.2）。
-/// </summary>
+/// <summary>触控映射 API 的解析结果。</summary>
 /// <param name="Available">按名导出可取得且（若可取序号）地址一致。</param>
 /// <param name="Missing">按名取不到导出。</param>
 /// <param name="Mismatch">序号 2532 解引用后与按名导出<b>不等</b>。</param>
@@ -22,9 +20,7 @@ public readonly record struct TouchMappingApi(
     IntPtr ByOrdinal,
     string Diagnostic);
 
-/// <summary>
-/// 触控绑定（SDS §5.7 #76 / #77 / #78）的实现层：枚举指针设备、写映射、<b>读回</b>。
-/// </summary>
+/// <summary>触控绑定的实现层：枚举指针设备、写映射、<b>读回</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>成功判定只有一条路：重新枚举 + 比显示器 GDI 名</b>（#77.7）。裸 syscall 没有 BOOL 归一化，
@@ -56,9 +52,7 @@ public sealed class Win32TouchBinding
     /// <summary><c>HWND_BROADCAST</c>。</summary>
     private static readonly IntPtr HwndBroadcast = new(0xFFFF);
 
-    /// <summary>
-    /// 枚举当前会话里的全部 TOUCH 指针设备。
-    /// </summary>
+    /// <summary>枚举当前会话里的全部 TOUCH 指针设备。</summary>
     /// <param name="displays">
     /// 用于把设备映射到的 GDI 名翻成显示器设备路径的列表（SDS §5.7：<b>不新增接口方法</b>，
     /// 直接用 <c>ReadState().AllTargets</c> 现算 gdi→path 映射）。
@@ -70,7 +64,7 @@ public sealed class Win32TouchBinding
     /// </para>
     /// <para>
     /// <b>为什么要把 path 填进视图</b>：设备自己只交出 <c>HMONITOR</c>，GDI 名是从它上面读出来的，
-    /// 而 GDI 名会在切换主屏后重排（SDS §5.7）。path 由这里的映射补齐后，
+    /// 而 GDI 名会在切换主屏后重排。path 由这里的映射补齐后，
     /// 应用层的判定与读回校验才有同一套身份可比。
     /// </para>
     /// </remarks>
@@ -225,9 +219,7 @@ public sealed class Win32TouchBinding
             $"byName=0x{byName.ToInt64():X} resolved=0x{slot.ToInt64():X} equal={(equal ? "true" : "false")}");
     }
 
-    /// <summary>
-    /// 把 <paramref name="devices"/> 逐个映射到 <paramref name="targetMonitor"/>，然后读回判定。
-    /// </summary>
+    /// <summary>把 <paramref name="devices"/> 逐个映射到 <paramref name="targetMonitor"/>，然后读回判定。</summary>
     /// <param name="devices">设备<b>子集</b>（应用层算好，默认 = 物理 HID）。</param>
     /// <param name="targetMonitor">目标显示器的 <c>HMONITOR</c>（调用前现取；绑定 API 只吃它）。</param>
     /// <param name="target">目标显示器（读回按 <b>path</b> 比对身份，GDI 名只作证据）。</param>
@@ -237,7 +229,7 @@ public sealed class Win32TouchBinding
     /// <b>不谎报部分成功</b>（#77.8）：任一条读回不符即 <c>Ok=false</c>，证据逐条列出 ✓/✗。
     /// </para>
     /// <para>
-    /// <b>读回为什么也要走 path</b>（SDS §5.7）：句柄 → GDI 名是系统给的，但"GDI 名指向哪块屏"
+    /// <b>读回为什么也要走 path</b>：句柄 → GDI 名是系统给的，但"GDI 名指向哪块屏"
     /// 会随拓扑重排。只比名字时，"绑到了刚变成同一号名的另一块屏"与"绑对了"读起来一模一样。
     /// 这里把读回的 GDI 名翻成 path 再与目标屏的 path 比；判据本身复用
     /// <see cref="TouchBindingMatcher.IsBoundTo"/>，避免端口与应用层各有一套。

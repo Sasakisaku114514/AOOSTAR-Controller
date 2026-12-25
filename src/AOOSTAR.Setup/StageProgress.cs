@@ -30,9 +30,7 @@ internal static class StageProgress
     /// <summary>进度条上限：最后几步（回滚清理）不占进度，到 97% 为止。</summary>
     internal const int MaxPercent = 97;
 
-    /// <summary>
-    /// 下一个进度值：<b>只升不降</b>，并钳在 <c>[0, 97]</c>。
-    /// </summary>
+    /// <summary>下一个进度值：<b>只升不降</b>，并钳在 <c>[0, 97]</c>。</summary>
     /// <remarks>
     /// <b>为什么不用"已见最大序号 × 97 / 总数"</b>：脚本里 <c>T</c> 的调用分布在函数体内，
     /// 行号顺序不等于执行顺序，总数也会随分支变化；按序号折算会在第 27 步就封顶 97%

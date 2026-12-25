@@ -1,8 +1,6 @@
 namespace AOOSTAR.Adapters.Smu.PawnIo;
 
-/// <summary>
-/// <c>raw-send</c> 的准入判定：写闸、值域、通道与 opcode 匹配，三者缺一不可。
-/// </summary>
+/// <summary><c>raw-send</c> 的准入判定：写闸、值域、通道与 opcode 匹配，三者缺一不可。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么把这些规则抽出来</b>：它们原来是 <c>PowerGate.Program</c> 里散落的 if。

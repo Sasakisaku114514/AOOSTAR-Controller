@@ -3,7 +3,7 @@ using AOOSTAR.Domain;
 namespace AOOSTAR.Application.Lease;
 
 /// <summary>
-/// 控制权凭证（SDS §4.6）。持有者拿到它才能下发写命令；续租与释放都凭它做双重校验
+/// 控制权凭证。持有者拿到它才能下发写命令；续租与释放都凭它做双重校验
 /// （<c>sessionId</c> + <c>token</c>，M4-A 约束 4）。
 /// </summary>
 /// <param name="Value">不可猜测的随机串（16 B base64）。<b>不得</b>用会话号或时间戳派生。</param>
@@ -12,7 +12,7 @@ namespace AOOSTAR.Application.Lease;
 public sealed record LeaseToken(string Value, int SessionId, DateTimeOffset ExpiresAt);
 
 /// <summary>
-/// 租约操作结果（SDS §4.6）。<see cref="Code"/> 为 <see cref="ErrorCode.Ok"/> 之外的任何值时，
+/// 租约操作结果。<see cref="Code"/> 为 <see cref="ErrorCode.Ok"/> 之外的任何值时，
 /// 其余字段只作诊断，<b>不得</b>据此认为已持有租约。
 /// </summary>
 /// <param name="Code">结果码。</param>
@@ -54,13 +54,13 @@ public sealed record LeaseResult(
         $"HolderSessionId = {HolderSessionId}, Token = {(Token is null ? "null" : "<redacted>")} }}";
 }
 
-/// <summary>释放原因（SDS §4.6）。写进审计，用于回答"控制权为什么掉了"。</summary>
+/// <summary>释放原因。写进审计，用于回答"控制权为什么掉了"。</summary>
 public enum ReleaseReason
 {
-    /// <summary>用户显式退出 / 关窗（SDS §6.7）。</summary>
+    /// <summary>用户显式退出 / 关窗。</summary>
     UserExplicit = 0,
 
-    /// <summary>管道异常断开——<b>立即释放，不等 TTL</b>（SDS §4.6 / §6.7）。</summary>
+    /// <summary>管道异常断开——<b>立即释放，不等 TTL</b>。</summary>
     PipeBroken = 1,
 
     /// <summary>会话注销（<c>WTS_SESSION_LOGOFF</c>）。</summary>
@@ -76,9 +76,7 @@ public enum ReleaseReason
     Shutdown = 5,
 }
 
-/// <summary>
-/// 租约服务契约（SDS §4.6 的接口形状）。
-/// </summary>
+/// <summary>租约服务契约（SDS §4.6 的接口形状）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么定义在应用层而不是领域层</b>：SDS §3 的领域模型里没有租约的实体与不变量
@@ -96,14 +94,12 @@ public enum ReleaseReason
 /// </remarks>
 public interface ILeaseService
 {
-    /// <summary>
-    /// 申请租约。
-    /// </summary>
+    /// <summary>申请租约。</summary>
     /// <param name="sessionId">调用方会话号。</param>
     /// <param name="force">是否强制抢占（面板"强制接管"）。</param>
     /// <param name="userConfirmed">
     /// 用户是否已在 UI 上二次确认。<c>force = true</c> 而它为 <c>false</c> 时<b>必须拒绝</b>
-    /// 并留审计（SDS §4.6）。
+    /// 并留审计。
     /// </param>
     /// <param name="ct">取消。</param>
     Task<LeaseResult> AcquireAsync(int sessionId, bool force, bool userConfirmed, CancellationToken ct);
@@ -115,9 +111,7 @@ public interface ILeaseService
     Task ReleaseAsync(LeaseToken token, ReleaseReason reason, CancellationToken ct);
 }
 
-/// <summary>
-/// 租约协议参数（SDS §4.6）。
-/// </summary>
+/// <summary>租约协议参数。</summary>
 /// <param name="Ttl">租约存活时长，默认 15 s。</param>
 /// <param name="RenewInterval">UI 侧续租间隔，默认 5 s（= TTL 的 1/3，容忍两次丢包）。</param>
 /// <param name="MaxConsecutiveRenewFailures">
@@ -125,7 +119,7 @@ public interface ILeaseService
 /// </param>
 /// <remarks>
 /// <para>
-/// <b>为什么不放进 <see cref="SafetyPolicy"/></b>：<c>SafetyPolicy</c>（SDS §3.3）装的是
+/// <b>为什么不放进 <see cref="SafetyPolicy"/></b>：<c>SafetyPolicy</c>装的是
 /// <b>安全阈值</b>——关键温度窗口、写失败阈值、读回容差，它们的取值直接决定"什么时候必须回退"。
 /// 租约的 TTL 与续租间隔是<b>协议参数</b>：它决定"多长时间没心跳算掉线"，
 /// 与热安全无关（丢租的后果由 <c>LeaseLostEvent</c> → 回退这条安全链路承担，而不是由这个数值承担）。

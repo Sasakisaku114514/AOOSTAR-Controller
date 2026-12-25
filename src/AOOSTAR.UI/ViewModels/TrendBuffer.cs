@@ -1,8 +1,6 @@
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 趋势图的定长采样缓冲：只保留最近 <c>capacity</c> 拍，按"旧 → 新"输出快照。
-/// </summary>
+/// <summary>趋势图的定长采样缓冲：只保留最近 <c>capacity</c> 拍，按"旧 → 新"输出快照。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不在控件里裁剪</b>：<c>TrendChart</c> 只吃一份快照，窗口口径由数据源决定

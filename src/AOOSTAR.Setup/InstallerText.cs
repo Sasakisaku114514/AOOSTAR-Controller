@@ -158,7 +158,7 @@ internal static class InstallerText
 
     /// <summary>
     /// 查表（含 chrome 兜底），返回**未替换占位符**的模板。失败页据此判断"有 key 才结构化渲染"，
-    /// 否则回退到 ps1 的原文输出（SDS §3.4）——这里必须和 <see cref="T"/> 用同一套解析，
+    /// 否则回退到 ps1 的原文输出——这里必须和 <see cref="T"/> 用同一套解析，
     /// 否则会出现"结构化判断说没有、渲染时却有字"的错位。
     /// </summary>
     /// <param name="key">键名。</param>

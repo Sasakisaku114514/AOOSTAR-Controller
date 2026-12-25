@@ -7,9 +7,7 @@ namespace AOOSTAR.Infrastructure.Capability;
 /// <param name="Max">上界（含）。</param>
 public sealed record BiosRange(BiosVersion Min, BiosVersion Max);
 
-/// <summary>
-/// 单条 <c>match</c>（SDS §4.5）。
-/// </summary>
+/// <summary>单条 <c>match</c>。</summary>
 /// <param name="Sku">整机 SKU，精确匹配且忽略大小写。</param>
 /// <param name="Bios">BIOS 区间。</param>
 /// <param name="OsMin">Windows 版本号下限（含），如 <c>10.0.26300</c>。</param>
@@ -17,11 +15,6 @@ public sealed record BiosRange(BiosVersion Min, BiosVersion Max);
 /// <param name="Sac">SAC 允许值数组（如 <c>[0,1]</c>）。</param>
 /// <param name="MissingDimensions">配置里没写的维度名；非空 → 该条目<b>永不命中</b>（见 <see cref="Matches"/>）。</param>
 /// <param name="Invalid">解析期发现该 match 不可信（非法区间/非法数组/已废弃维度）——同样<b>永不命中</b>。</param>
-/// <remarks>
-/// <b>M5 起只有五个维度</b>（SDS §5.5 #66）：SuperIO 型号只能在全开 <c>Computer</c>（实测 9805 ms）
-/// 后才读得到，而 capability 加载必须早于 provider 全开，二者结构性冲突——
-/// <c>superIO</c> 因此移出 <c>match</c>，改为 <c>DetectorId.SuperIOPresent</c> 的 detection 复核（只能收紧）。
-/// </remarks>
 public sealed record MatchSpec(
     string? Sku,
     BiosRange? Bios,
@@ -35,9 +28,7 @@ public sealed record MatchSpec(
     public static IReadOnlyList<string> AllDimensions { get; } =
         Array.AsReadOnly(new[] { "sku", "bios", "os", "hvci", "sac" });
 
-    /// <summary>
-    /// 该条目是否适用于当前机器。
-    /// </summary>
+    /// <summary>该条目是否适用于当前机器。</summary>
     /// <remarks>
     /// <para>
     /// <b>缺省维度 = 不命中</b>（SDS §4.5 规则 3 的关键裁决）：<c>capability.json</c> 是手写配置，
@@ -161,18 +152,12 @@ public sealed record MatchSpec(
     }
 }
 
-/// <summary>
-/// 当前机器的匹配上下文。由组合根（M4）从 WMI / 注册表探测结果组装，本层不读硬件。
-/// </summary>
+/// <summary>当前机器的匹配上下文。由组合根从 WMI / 注册表探测结果组装，本层不读硬件。</summary>
 /// <param name="Sku">整机 SKU。</param>
 /// <param name="Bios">BIOS 版本。</param>
 /// <param name="OsVersion">Windows 版本号。</param>
 /// <param name="Hvci">HVCI 状态（0/1；AuditMode 等暧昧态归 null，见 SDS §5.5 #67）。</param>
 /// <param name="Sac">SAC 状态（0/1；Evaluation 等暧昧态归 null）。</param>
-/// <remarks>
-/// <b>M5 起不再有 <c>SuperIO</c></b>（SDS §5.5 #66）：型号只在 provider 全开后可读，
-/// 不能作为加载时的 match 维度；SuperIO 的验证移入 <see cref="DetectorId.SuperIOPresent"/> 复核。
-/// </remarks>
 public sealed record MatchContext(
     string? Sku,
     BiosVersion? Bios,
@@ -230,7 +215,7 @@ public sealed record CapabilityDocument(
     CapabilityTrustAnchors Trust)
 {
     /// <summary>
-    /// 当前加载器认识的唯一版本（SDS §4.5）。
+    /// 当前加载器认识的唯一版本。
     /// <b>不认识就不放行</b>：不是"尽力而为地按旧格式读"，而是全部 <c>Unsupported</c>。
     /// </summary>
     public const int SupportedSchemaVersion = 2;
@@ -287,10 +272,10 @@ public static class CapabilityDiagnosticCodes
     /// <summary>detached CMS 验签失败（或签名缺失）。</summary>
     public const string SignatureRejected = "capability.signature-rejected";
 
-    /// <summary>安装器锚缺失/为空（未安装、便携运行）→ 全部 Unsupported（SDS §4.4.6）。</summary>
+    /// <summary>安装器锚缺失/为空（未安装、便携运行）→ 全部 Unsupported。</summary>
     public const string TrustAnchorMissing = "capability.trust-anchor-missing";
 
-    /// <summary>文档 <c>trust</c> 段与安装器锚不一致 → 拒绝加载（SDS §4.4.6）。</summary>
+    /// <summary>文档 <c>trust</c> 段与安装器锚不一致 → 拒绝加载。</summary>
     public const string TrustAnchorMismatch = "capability.trust-anchor-mismatch";
 
     /// <summary>配置里写了未知的 detector ID。</summary>

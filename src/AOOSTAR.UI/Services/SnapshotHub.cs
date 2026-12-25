@@ -2,9 +2,7 @@
 
 namespace AOOSTAR.UI.Services;
 
-/// <summary>
-/// 最近一次成功快照的单一广播点（M13-C）。
-/// </summary>
+/// <summary>最近一次成功快照的单一广播点。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要它</b>：<c>ReadAsync</c> 是"发一条 <c>sense.read</c> 请求"，<b>不是</b>缓存。

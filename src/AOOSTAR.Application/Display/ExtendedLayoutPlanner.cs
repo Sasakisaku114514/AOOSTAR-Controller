@@ -7,9 +7,7 @@ namespace AOOSTAR.Application.Display;
 /// <param name="Bounds">该屏当前整屏物理矩形（宽高必须为正，否则规划拒绝）。</param>
 public sealed record LayoutScreen(string GdiDeviceName, DisplayRect Bounds);
 
-/// <summary>
-/// 泛化摆位规划（B1.5-d §3.1 P3-1）：<b>纯函数、零 IO、零 Win32</b>。
-/// </summary>
+/// <summary>泛化摆位规划（B1.5-d §3.1 P3-1）：<b>纯函数、零 IO、零 Win32</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么收拢成一份</b>：此前摆位逻辑只有"外接恒 (0,0) + 内置在左/右"一种
@@ -159,9 +157,7 @@ public static class ExtendedLayoutPlanner
         return true;
     }
 
-    /// <summary>
-    /// 左/右预设换算成「非锚屏相对锚的 offset」（B1.5-d §3.5 第 6 条：<b>相对主屏</b>定义）。
-    /// </summary>
+    /// <summary>左/右预设换算成「非锚屏相对锚的 offset」（B1.5-d §3.5 第 6 条：<b>相对主屏</b>定义）。</summary>
     /// <param name="layout">预设方向（内置在外接的左/右）。</param>
     /// <param name="builtInIsAnchor">锚（预期主屏）是否为内置屏。</param>
     /// <param name="builtInBounds">内置屏当前矩形（宽度用于算"内置在左"的负偏移）。</param>
@@ -169,17 +165,6 @@ public static class ExtendedLayoutPlanner
     /// <param name="offset">换算结果；失败时无效。</param>
     /// <param name="error">拒绝原因（宽度读不到时给出是哪块屏）。</param>
     /// <returns>是否换算成功。</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么换算与矩形有关</b>：预设的语义是"内置在外接的左/右"，落成坐标需要另一块的宽度。
-    /// 内置不在原点时同样以读回矩形计算（§3.5 第 6 条）——宽度来自系统报告的整屏物理像素，
-    /// 与桌面坐标同单位。
-    /// </para>
-    /// <para>
-    /// <b>锚是内置时方向取反</b>：预设描述的是内置与外接的<b>相对关系</b>，锚换成内置后，
-    /// "内置在右"意味着外接在内置的左侧（负偏移），而不是把内置搬到右侧。
-    /// </para>
-    /// </remarks>
     public static bool TryConvertPreset(
         ExtendedLayout layout,
         bool builtInIsAnchor,

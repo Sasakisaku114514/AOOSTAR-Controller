@@ -2,9 +2,7 @@ using AOOSTAR.Application.Display;
 
 namespace AOOSTAR.UI.Services;
 
-/// <summary>
-/// 会话环境采集：<c>SM_REMOTESESSION</c> / <c>GetDpiForWindow</c> / 窗口物理矩形。
-/// </summary>
+/// <summary>会话环境采集：<c>SM_REMOTESESSION</c> / <c>GetDpiForWindow</c> / 窗口物理矩形。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么单独一层</b>：应用层拿不到系统度量（<c>AOOSTAR.Application</c> 是 <c>net10.0</c>，
@@ -15,7 +13,7 @@ namespace AOOSTAR.UI.Services;
 /// </para>
 /// <para>
 /// <b>全部返回 bool 而不是抛异常</b>：<c>Loaded</c> 时刻句柄可能还没建好、
-/// <c>GetDpiForWindow</c> 在 395 上实测返回过 0（SDS #73.9）。这些是时序事实而非缺陷，
+/// <c>GetDpiForWindow</c> 在 395 上实测返回过 0。这些是时序事实而非缺陷，
 /// 调用方据此"这一拍不算缩放"即可；抛出来会打断窗口的第一帧。
 /// </para>
 /// </remarks>
@@ -24,7 +22,7 @@ public static class SessionEnvironment
     /// <summary>DPI 的基准（96 = 100%）。</summary>
     public const double BaseDpi = 96.0;
 
-    /// <summary>窗口最小化时 <c>GetWindowRect</c> 的哨兵坐标（SDS #73.7）。</summary>
+    /// <summary>窗口最小化时 <c>GetWindowRect</c> 的哨兵坐标。</summary>
     public const int MinimizedSentinel = -32000;
 
     /// <summary>
@@ -66,7 +64,7 @@ public static class SessionEnvironment
     /// <param name="hwnd">窗口句柄。</param>
     /// <param name="dpiScale">成功时为 <c>dpi/96</c>；失败时为 0。</param>
     /// <remarks>
-    /// <b>这里是"物理 = 设计 × renderScale × dpi"里那个 dpi 的唯一来源</b>（SDS §2.1）。
+    /// <b>这里是"物理 = 设计 × renderScale × dpi"里那个 dpi 的唯一来源</b>。
     /// 返回 0 的两种情形都真实出现过：句柄为 0（窗口还没建），
     /// 以及 <c>Loaded</c> 时刻取到 0（395 实测）。两种都必须由调用方"这一拍跳过"，
     /// 不能拿 0 去除（<see cref="UiScaleScope.TryApply"/> 会返回 <c>false</c>）。
@@ -105,9 +103,7 @@ public static class SessionEnvironment
         return false;
     }
 
-    /// <summary>
-    /// 读窗口的物理宽高（缩放契约的输入，SDS §2.1：<c>renderScale = min(1, 物理宽/1920)/dpi</c>）。
-    /// </summary>
+    /// <summary>读窗口的物理宽高（缩放契约的输入，SDS §2.1：<c>renderScale = min(1, 物理宽/1920)/dpi</c>）。</summary>
     /// <remarks>
     /// <b>口径</b>：这里返回的是 <c>GetWindowRect</c> 的<b>物理像素</b>，<b>不做任何 DIP 换算</b>——
     /// 换算（<c>物理 = 设计 × renderScale × dpi</c>）只在 <see cref="UiScaleScope"/> 里做一次。
@@ -127,17 +123,7 @@ public static class SessionEnvironment
         return false;
     }
 
-    /// <summary>
-    /// 读窗口客户区的物理宽高（窗口化排障态用）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么需要它</b>：全屏壳是 <c>WindowStyle=None</c>，窗口矩形与客户区相等；
-    /// 但 <c>--windowed</c> 排障态有标题栏与边框，用窗口矩形算内容高会把状态条挤出客户区
-    /// （表现为"窗口化之后状态条看不见"）。全屏态的判据仍按 SDS #75.1 用窗口物理宽。
-    /// <para>
-    /// <b>口径</b>：同样是<b>物理像素</b>，不在这里做 DIP 换算（见 <see cref="TryGetPhysicalSize"/>）。
-    /// </para>
-    /// </remarks>
+    /// <summary>读窗口客户区的物理宽高（窗口化排障态用）。</summary>
     public static bool TryGetClientSize(IntPtr hwnd, out int width, out int height)
     {
         if (hwnd != IntPtr.Zero && NativeUi.GetClientRect(hwnd, out var rect) && rect.Right > 0 && rect.Bottom > 0)
@@ -152,21 +138,12 @@ public static class SessionEnvironment
         return false;
     }
 
-    /// <summary>
-    /// 窗口当前是否挂在某块显示器上（<c>MonitorFromWindow(MONITOR_DEFAULTTONULL) != NULL</c>）。
-    /// </summary>
+    /// <summary>窗口当前是否挂在某块显示器上（<c>MonitorFromWindow(MONITOR_DEFAULTTONULL) != NULL</c>）。</summary>
     /// <remarks>
     /// 用 <c>MONITOR_DEFAULTTONULL</c> 而不是 <c>DEFAULTTOPRIMARY</c>：后者在窗口脱屏时
     /// 会<b>返回主屏句柄</b>，"是否脱屏"这个判断就永远为假（SDS #73.7 明确写死前者）。
     /// </remarks>
-    /// <summary>
-    /// 窗口底部条带的中心点是否仍命中本窗口。
-    /// </summary>
-    /// <remarks>
-    /// 全屏矩形对了 ≠ 盖住了任务栏：任务栏同样是 Topmost 带，z 序会被它反超
-    /// （370 实机验收实测：矩形全对但 <c>WindowFromPoint</c> 命中的是任务栏）。
-    /// 所以 2 s 自检里要用"点一下"来验，点不中就重新压 Topmost。
-    /// </remarks>
+    /// <summary>窗口底部条带的中心点是否仍命中本窗口。</summary>
     public static bool WindowCoversBottomStrip(IntPtr hwnd)
     {
         if (!TryGetWindowRect(hwnd, out var rect))
@@ -185,9 +162,7 @@ public static class SessionEnvironment
     public static bool IsAttachedToAnyMonitor(IntPtr hwnd) =>
         hwnd != IntPtr.Zero && NativeUi.MonitorFromWindow(hwnd, NativeUi.MonitorDefaultToNull) != IntPtr.Zero;
 
-    /// <summary>
-    /// 窗口是否"值得做归属判定"（<c>IsWindowVisible && !IsIconic</c> 且矩形不是最小化哨兵）。
-    /// </summary>
+    /// <summary>窗口是否"值得做归属判定"（<c>IsWindowVisible && !IsIconic</c> 且矩形不是最小化哨兵）。</summary>
     /// <remarks>
     /// <b>这三条前置是必需的</b>：用户按 Win+D 或最小化时窗口本来就不在任何显示器上，
     /// 2 s 自检若不加这层过滤，会每分钟 30 次把用户自己最小化的窗口"迁回来"，

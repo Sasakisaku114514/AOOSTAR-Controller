@@ -2,9 +2,7 @@ using System.Globalization;
 
 namespace AOOSTAR.UI.Services.Localization;
 
-/// <summary>
-/// 数值格式的唯一入口（UI 2.0 §4.1，B0-3）。
-/// </summary>
+/// <summary>数值格式的唯一入口（UI 2.0 §4.1，B0-3）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须走 Culture</b>：<c>fr-FR</c> 的小数点是 <c>,</c>、<c>de-DE</c> 的小数点是 <c>,</c>、

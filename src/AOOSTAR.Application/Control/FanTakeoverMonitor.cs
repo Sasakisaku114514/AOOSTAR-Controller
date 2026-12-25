@@ -271,9 +271,7 @@ public sealed class FanTakeoverMonitor : IAsyncDisposable
         await StopAsync().ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// 执行一拍（公开给测试与诊断直驱；生产由内部 1 Hz 节拍调用）。
-    /// </summary>
+    /// <summary>执行一拍（公开给测试与诊断直驱；生产由内部 1 Hz 节拍调用）。</summary>
     /// <remarks>
     /// 顺序：① capability → ② 状态必须 Manual → ③ 冷却 → ④ 探测模式 → ⑤ 联合证据（实发值 + 通道
     /// + 读回偏离）→ ⑥ 计数 / 投递（投递前复查状态）。

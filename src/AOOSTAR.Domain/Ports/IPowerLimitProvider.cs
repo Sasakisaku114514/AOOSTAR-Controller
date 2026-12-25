@@ -2,12 +2,10 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Domain.Ports;
 
-/// <summary>要下发的功耗上限（SDS §4.3）。<c>null</c> = 该项不改动。</summary>
+/// <summary>要下发的功耗上限。<c>null</c> = 该项不改动。</summary>
 public sealed record PowerLimitTarget(double? StapmW, double? PptFastW, double? PptSlowW);
 
-/// <summary>
-/// 功耗通道探测结果（SDS §4.3）。
-/// </summary>
+/// <summary>功耗通道探测结果。</summary>
 /// <param name="IsWritable">
 /// 是否可写。P0-R3 门禁通过前恒为 <c>false</c>；<c>false</c> 时
 /// <paramref name="MinW"/>/<paramref name="MaxW"/> 必须为 <c>null</c>——不可写却报范围，
@@ -21,7 +19,7 @@ public sealed record PowerLimitInfo(bool IsWritable, double? MinW, double? MaxW,
     public double? SustainedMaxW { get; init; }
 }
 
-/// <summary>一次功耗快照（SDS §4.3）。</summary>
+/// <summary>一次功耗快照。</summary>
 /// <param name="StapmW">STAPM 值；读不到为 <c>null</c>（不得用 0 兜底）。</param>
 /// <param name="PptFastW">PPT fast 值。</param>
 /// <param name="PptSlowW">PPT slow 值。</param>
@@ -40,9 +38,7 @@ public sealed record PowerVerification(Guid Id, string Status, string? Component
     public const string Unavailable = "unavailable";
 }
 
-/// <summary>
-/// 一次功耗写入的结果（SDS §4.3）。
-/// </summary>
+/// <summary>一次功耗写入的结果。</summary>
 /// <param name="Code">结果码。<see cref="ErrorCode.NotSupported"/> = 通道未验证，未发生任何写入。</param>
 /// <param name="Readback1s">写入后约 1 s 的读回（<b>上限分量 PPT-fast</b>，与 UI/协议的单值口径一致）。</param>
 /// <param name="Readback10s">写入后约 10 s 的读回（上限分量）。</param>
@@ -60,9 +56,7 @@ public sealed record PowerApplyResult(
     public Guid? VerificationId { get; init; }
 }
 
-/// <summary>
-/// 功耗限制端口（SDS §4.3）。
-/// </summary>
+/// <summary>功耗限制端口。</summary>
 /// <remarks>
 /// <para>
 /// <b>分期约定</b>：G0 前 <see cref="ProbeAsync"/> 返回 <c>IsWritable=false</c>、
@@ -72,7 +66,7 @@ public sealed record PowerApplyResult(
 /// </para>
 /// <para>
 /// <b>耗时量级</b>：<see cref="ApplyAsync"/> 整体可能持续约 61 s（1 s / 10 s / 60 s 三次读回），
-/// 但每次占用设备访问门都 ≤200 ms，读回按 <c>Sample</c> 优先级独立调度、不持门等待（SDS §4.3）。
+/// 但每次占用设备访问门都 ≤200 ms，读回按 <c>Sample</c> 优先级独立调度、不持门等待。
 /// 调用方在等待期间必须照常续租。
 /// </para>
 /// <para>
@@ -92,7 +86,7 @@ public interface IPowerLimitProvider
 
     /// <summary>
     /// 应用功耗上限：写前快照 → 范围校验 → 单消息 500 ms 超时写入 → 三次读回
-    /// → 负载天花板对比 → 固件回写检测（SDS §4.3）。
+    /// → 负载天花板对比 → 固件回写检测。
     /// </summary>
     /// <remarks>
     /// 不可写时返回 <see cref="ErrorCode.NotSupported"/>，且三个读回与
@@ -102,9 +96,7 @@ public interface IPowerLimitProvider
     /// <exception cref="OperationCanceledException">取消。</exception>
     Task<PowerApplyResult> ApplyAsync(PowerLimitTarget target, CancellationToken ct);
 
-    /// <summary>
-    /// 应用功耗上限，并指定写后校验档（见 <see cref="PowerVerifyProfile"/>）。
-    /// </summary>
+    /// <summary>应用功耗上限，并指定写后校验档（见 <see cref="PowerVerifyProfile"/>）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么是重载而不是可选参数</b>：本仓库接口层不用默认参数——默认参数在实现方各自消失，

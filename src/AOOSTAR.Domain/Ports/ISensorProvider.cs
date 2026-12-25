@@ -1,7 +1,7 @@
 namespace AOOSTAR.Domain.Ports;
 
 /// <summary>
-/// 传感器源的健康度（SDS §4.1）。它描述的是<b>数据源</b>的可用性，
+/// 传感器源的健康度。它描述的是<b>数据源</b>的可用性，
 /// 不是单个传感器的读数质量——后者由 <see cref="SensorReading.State"/> 表达。
 /// </summary>
 public enum ProviderHealth
@@ -15,7 +15,7 @@ public enum ProviderHealth
     /// <summary>可读，但有部分传感器持续取不到值（丢一个传感器不该让整源判死）。</summary>
     Degraded = 2,
 
-    /// <summary>驱动/设备不可用：读路径只能返回空值，宿主应据此转只读降级（SDS §6.1）。</summary>
+    /// <summary>驱动/设备不可用：读路径只能返回空值，宿主应据此转只读降级。</summary>
     Unavailable = 3,
 }
 
@@ -31,9 +31,7 @@ public static class ProviderHealthExtensions
         health is ProviderHealth.Healthy or ProviderHealth.Degraded;
 }
 
-/// <summary>
-/// 传感器源端口（SDS §4.1）。
-/// </summary>
+/// <summary>传感器源端口。</summary>
 /// <remarks>
 /// <para>
 /// <b>错误传播约定（本端口的核心契约）</b>：运行期失败<b>不抛异常</b>，一律折叠成
@@ -56,9 +54,7 @@ public static class ProviderHealthExtensions
 /// </remarks>
 public interface ISensorProvider : IAsyncDisposable
 {
-    /// <summary>
-    /// 稳定短名，用于日志与审计（<c>mock</c> / <c>lhm</c>）。不得含用户、机器或路径信息（SDS §8 脱敏）。
-    /// </summary>
+    /// <summary>稳定短名，用于日志与审计（<c>mock</c> / <c>lhm</c>）。不得含用户、机器或路径信息（SDS §8 脱敏）。</summary>
     string ProviderName { get; }
 
     /// <summary>当前健康度。读属性不得抛异常、不得做 IO。</summary>
@@ -79,9 +75,7 @@ public interface ISensorProvider : IAsyncDisposable
     /// <exception cref="ObjectDisposedException">已释放。</exception>
     Task InitializeAsync(CancellationToken ct);
 
-    /// <summary>
-    /// 读取一帧全部读数。
-    /// </summary>
+    /// <summary>读取一帧全部读数。</summary>
     /// <remarks>
     /// <list type="number">
     /// <item>返回的 <b>ID 集合必须稳定</b>：读数好坏、驱动是否丢失都不改变集合，只改变每条的
@@ -93,7 +87,7 @@ public interface ISensorProvider : IAsyncDisposable
     /// <item><c>NaN</c>/<c>Infinity</c> 必须在适配器边界收敛为 <c>null</c>：NaN 一旦流到曲线计算，
     /// <c>Math.Clamp(NaN)</c> 会原样返回 NaN 并直达硬件（SDS §3.3 规则 4）。</item>
     /// <item>不得返回 <see cref="CapabilityState.PendingGate"/>：那是能力层状态，泄漏到读数是调用方缺陷
-    /// （SDS §1.4）。</item>
+    /// 。</item>
     /// </list>
     /// </remarks>
     /// <exception cref="OperationCanceledException">取消。</exception>
@@ -101,7 +95,7 @@ public interface ISensorProvider : IAsyncDisposable
     Task<IReadOnlyList<SensorReading>> ReadAsync(CancellationToken ct);
 
     /// <summary>
-    /// 唤醒 / 驱动恢复后重建句柄（SDS §6.4）。语义与 <see cref="InitializeAsync"/> 一致，但可以
+    /// 唤醒 / 驱动恢复后重建句柄。语义与 <see cref="InitializeAsync"/> 一致，但可以
     /// 假设内部状态已脏（句柄可能失效），必须整体重建而不是增量修补。
     /// <para>成功返回后 <see cref="ReadAsync"/> 必须立刻可读——调用方不会在唤醒路径再等一轮采样。</para>
     /// </summary>

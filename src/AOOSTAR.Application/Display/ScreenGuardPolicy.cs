@@ -12,9 +12,7 @@ namespace AOOSTAR.Application.Display;
 /// </remarks>
 public readonly record struct DisplayPoint(int X, int Y);
 
-/// <summary>
-/// 一个候选窗口的只读投影（SDS §5.6 纯函数层的<b>唯一</b>输入）。
-/// </summary>
+/// <summary>一个候选窗口的只读投影（SDS §5.6 纯函数层的<b>唯一</b>输入）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么把 Win32 查询结果拆成这么多个 bool 再传进来</b>：判定规则要能在 395 上全分支单测，
@@ -52,18 +50,14 @@ public readonly record struct GuardWindow(
     bool IsToolWindow,
     bool IsSameProcess);
 
-/// <summary>
-/// 一次搬运的留痕（<see cref="ScreenGuardPolicy.IsInCoolDown"/> 的输入，SDS §5.6「冷却与终态」）。
-/// </summary>
+/// <summary>一次搬运的留痕（<see cref="ScreenGuardPolicy.IsInCoolDown"/> 的输入，SDS §5.6「冷却与终态」）。</summary>
 /// <param name="Handle">被搬的窗口句柄。</param>
 /// <param name="Landing">当时的落点。冷却按 <c>(hwnd, 落点)</c> 而不是只按 <c>hwnd</c>：
 /// 用户把窗口拖到<b>另一个</b>角落时应当立刻处理，不能因为"这个句柄刚搬过"就放任它压在内置屏上。</param>
 /// <param name="AtTicks">搬运时刻（100 ns 计数，见 <see cref="ScreenGuardPolicy.CoolDownTicks"/>）。</param>
 public readonly record struct GuardCooldown(nint Handle, DisplayPoint Landing, long AtTicks);
 
-/// <summary>
-/// L3 净空守护的判定规则（SDS §5.6 / §5.10，<b>纯函数</b>，395 可全分支单测）。
-/// </summary>
+/// <summary>L3 净空守护的判定规则（SDS §5.6 / §5.10，<b>纯函数</b>，395 可全分支单测）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么单拎一层出来</b>：执行层（<c>src/AOOSTAR.UI/Services/ScreenGuard.cs</c>，<b>尚未实现</b>）
@@ -72,7 +66,7 @@ public readonly record struct GuardCooldown(nint Handle, DisplayPoint Landing, l
 /// 因此本类<b>只算不做</b>：不读全局状态、不碰 Win32、不发消息。
 /// </para>
 /// <para>
-/// <b>探针与执行层同源</b>（SDS §5.10）：<c>tools/AOOSTAR.DisplayGuardProbe</c> 直接调用本类，
+/// <b>探针与执行层同源</b>：<c>tools/AOOSTAR.DisplayGuardProbe</c> 直接调用本类，
 /// 不允许复制一份白名单——两份实现漂移时，探针说"干净"而应用仍在搬，是最坏的一种"证据"。
 /// </para>
 /// <para>
@@ -103,26 +97,9 @@ public static class ScreenGuardPolicy
     public const int StackLayers = 8;
 
     /// <summary>冷却时长（5 s），单位与 <see cref="GuardCooldown.AtTicks"/> 相同的 100 ns 计数。</summary>
-    /// <remarks>
-    /// <para>
-    /// 5 s 是 SDS §5.6 钉死的值：短于一次"用户把窗口拖回来 + 松手 + 再看一眼"的往返，
-    /// 长了则用户拖回后要干等，观感是"这程序把我窗口锁死了"。
-    /// </para>
-    /// <para>
-    /// <b>时间单位必须由调用方统一</b>：<see cref="IsInCoolDown"/> 只做减法，不知道 <c>nowTicks</c> 从哪来。
-    /// 执行层（未实现）须统一用 <see cref="DateTime.UtcNow"/> 的 <c>Ticks</c>，或用 <c>Stopwatch</c> 的
-    /// <c>ElapsedTicks / Stopwatch.Frequency × TimeSpan.TicksPerSecond</c> 换算到同一单位；
-    /// <b>不要</b>混用 <c>Environment.TickCount64</c>（毫秒），也<b>不要</b>把
-    /// <see cref="TimeProvider.GetTimestamp"/> 的返回值直接当 Ticks 用——它的单位是
-    /// <c>TimeProvider.TimestampFrequency</c>（不是 10^7/s），与本常量差 1–3 个数量级，
-    /// 冷却会静默变成几毫秒或几天。
-    /// </para>
-    /// </remarks>
     public const long CoolDownTicks = 5 * TimeSpan.TicksPerSecond;
 
-    /// <summary>
-    /// 永不搬运的窗口类名（11 项，应用与探针同源，SDS §5.6）。
-    /// </summary>
+    /// <summary>永不搬运的窗口类名（11 项，应用与探针同源，SDS §5.6）。</summary>
     /// <remarks>
     /// <para>
     /// <b>逐项理由（每一项都是实机踩出来的，删任何一条都会复现一个具体故障）</b>：
@@ -174,17 +151,10 @@ public static class ScreenGuardPolicy
 
     /// <summary>该类名是否在白名单里（永不该被搬）。</summary>
     /// <param name="className">窗口类名；空/未知一律按<b>不在白名单</b>处理（宁可多拦一次，不漏拦）。</param>
-    /// <remarks>
-    /// <b>空类名为什么不算白名单</b>：<c>GetClassName</c> 失败时返回 0 字符，此时窗口的类名是"未知"
-    /// 而不是"某个被豁免的类"。把它当白名单会让一次读失败变成"这个窗口永远不搬"，
-    /// 而读失败的原因通常是窗口正在销毁——那种窗口本来也不会被 <see cref="ShouldConsider"/> 选中。
-    /// </remarks>
     public static bool IsWhitelisted(string className) =>
         !string.IsNullOrEmpty(className) && WhitelistedClassNames.Contains(className);
 
-    /// <summary>
-    /// 这个窗口是否<b>需要</b>被搬离内置屏（SDS §5.6 的分层判据）。
-    /// </summary>
+    /// <summary>这个窗口是否<b>需要</b>被搬离内置屏（SDS §5.6 的分层判据）。</summary>
     /// <remarks>
     /// <para>
     /// 判据顺序即排除顺序：<b>拖动中 → 顶层 → 可见 → 非最小化 → 非最大化 → 非本进程 → 非白名单
@@ -289,9 +259,7 @@ public static class ScreenGuardPolicy
     /// </remarks>
     public static bool Intersects(DisplayRect a, DisplayRect b) => a.IntersectsWith(b);
 
-    /// <summary>
-    /// 算一个窗口在外接屏上的落点（SDS §5.6「落点」，BL-3）。
-    /// </summary>
+    /// <summary>算一个窗口在外接屏上的落点（SDS §5.6「落点」，BL-3）。</summary>
     /// <remarks>
     /// <para>
     /// <b>一律由外接屏算，禁止"内置右边界 + 16"</b>：旧写法拿内置屏的右边界推落点，

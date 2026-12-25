@@ -3,9 +3,7 @@ using AOOSTAR.Application.Protocol;
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>
-/// 失败即结论的 IPC 通道（UI 侧对 <c>AOOSTAR.Agent.v1</c> 的唯一抽象）。
-/// </summary>
+/// <summary>失败即结论的 IPC 通道（UI 侧对 <c>AOOSTAR.Agent.v1</c> 的唯一抽象）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是"返回结果"而不是"抛异常"</b>：页面每秒取一拍，连接没起来是<b>稳态</b>而不是异常状态。

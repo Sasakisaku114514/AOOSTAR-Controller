@@ -5,9 +5,7 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Infrastructure.Power;
 
-/// <summary>
-/// 档位偏好的机器级存储（SDS v1.2 §8.6）：<c>%ProgramData%\AOOSTARController\power-preset.json</c>。
-/// </summary>
+/// <summary>档位偏好的机器级存储：<c>%ProgramData%\AOOSTARController\power-preset.json</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是机器级</b>：功耗是硬件状态，一台机器一份；开机自动恢复由服务（SYSTEM）执行，
@@ -202,14 +200,7 @@ public sealed class PowerPresetStore : IPowerPresetStore
         }
     }
 
-    /// <summary>
-    /// 解析并校验 <c>custom</c> 对象（§2.2）：三分量齐全、有限、&gt; 0、<c>STAPM ≤ SLOW ≤ FAST</c>。
-    /// </summary>
-    /// <remarks>
-    /// <b>不设绝对上下限</b>：可写窗口由机型硬夹决定（当前 30–70 W），读侧再写一套区间会变成两套真相——
-    /// 1 W 的记录能过读侧却被门拒，看起来像"恢复了但失败"；未来大功率机型还会被误判成记录非法。
-    /// 越界值交给门拒绝，这里只挡"物理上讲不通"的值。
-    /// </remarks>
+    /// <summary>解析并校验 <c>custom</c> 对象（§2.2）：三分量齐全、有限、&gt; 0、<c>STAPM ≤ SLOW ≤ FAST</c>。</summary>
     private static bool TryReadCustom(JsonElement element, out PowerLimitTriple triple)
     {
         triple = default;

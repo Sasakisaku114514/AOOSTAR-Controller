@@ -1,8 +1,6 @@
 namespace AOOSTAR.Infrastructure.Devices;
 
-/// <summary>
-/// 设备操作优先级（SDS §5.1）。<b>数值小者先执行</b>。
-/// </summary>
+/// <summary>设备操作优先级。<b>数值小者先执行</b>。</summary>
 /// <remarks>
 /// 顺序不是审美偏好：回退（0）必须能插到所有采样/写入之前，否则最高优先级的
 /// 温度失效回退会排在 8 条用户写命令之后，§10「30 s 内达成安全状态」必然失效。
@@ -20,7 +18,7 @@ public enum DeviceOpPriority
 }
 
 /// <summary>
-/// 设备访问门（SDS §5.1）：把「采样 / 写入 / 回退」串行化到<b>同一个专用线程</b>上，
+/// 设备访问门：把「采样 / 写入 / 回退」串行化到<b>同一个专用线程</b>上，
 /// 保证任何时刻只有一个 op 触碰 LHM / PawnIO 对象。
 /// </summary>
 /// <remarks>
@@ -28,7 +26,7 @@ public enum DeviceOpPriority
 /// 契约要点：
 /// <list type="bullet">
 /// <item>op 一律在门自己的线程上执行，调用方线程只等待结果。</item>
-/// <item>硬超时的计时起点按优先级不同（SDS §5.1）：
+/// <item>硬超时的计时起点按优先级不同：
 /// <see cref="DeviceOpPriority.Sample"/> / <see cref="DeviceOpPriority.Write"/> 从<b>提交</b>起算 200 ms（排队计入）；
 /// <see cref="DeviceOpPriority.Fallback"/> 的 500 ms 从<b>开始执行</b>起算，另设 5 s 排队总上限。
 /// 两者都保证调用方拿到的等待时间有上界。</item>
@@ -74,9 +72,7 @@ public interface IDeviceAccessGate : IDisposable
     /// <exception cref="InvalidOperationException">在 op 内部重入调用。</exception>
     Task<T> RunAsync<T>(DeviceOpPriority priority, Func<CancellationToken, T> op, CancellationToken ct);
 
-    /// <summary>
-    /// 排到<b>同一条串行队列</b>上执行，但<b>不挂任何硬超时</b>（SDS §5.1「无预算通道」）。
-    /// </summary>
+    /// <summary>排到<b>同一条串行队列</b>上执行，但<b>不挂任何硬超时</b>（SDS §5.1「无预算通道」）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么需要它</b>：<c>Computer.Open()</c>（加载 PawnIO 驱动、枚举 55 个硬件对象）本来就可能跑

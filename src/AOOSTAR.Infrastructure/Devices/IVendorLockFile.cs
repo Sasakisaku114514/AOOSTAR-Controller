@@ -23,13 +23,7 @@ internal interface IVendorLockFile
     void Close();
 }
 
-/// <summary>
-/// <see cref="IVendorLockFile"/> 的生产实现：真实文件句柄（<c>FileShare.None</c> + <c>DeleteOnClose</c>）。
-/// </summary>
-/// <remarks>
-/// 行为与拆分前的 <c>VendorToolLock.TryOpenLockFile/CloseLockFile</c> 逐条一致——这次重构只搬运，
-/// 不改锁语义：共享冲突与 delete-pending 都按"被占用"处理（返回 false），关流失败由调用方判读。
-/// </remarks>
+/// <summary><see cref="IVendorLockFile"/> 的生产实现：真实文件句柄（<c>FileShare.None</c> + <c>DeleteOnClose</c>）。</summary>
 internal sealed class Win32LockFile : IVendorLockFile
 {
     private readonly object _sync = new();

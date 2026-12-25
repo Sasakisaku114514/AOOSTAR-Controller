@@ -1,8 +1,6 @@
 namespace AOOSTAR.Adapters.Lhm;
 
-/// <summary>
-/// 采样期「哪些硬件被打断」的只读留痕（M9.1 批 A4）。
-/// </summary>
+/// <summary>采样期「哪些硬件被打断」的只读留痕（M9.1 批 A4）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不写审计链</b>：本程序集没有引用 audit 接口（<c>Adapters.Lhm</c> 只依赖 Domain/Infrastructure），

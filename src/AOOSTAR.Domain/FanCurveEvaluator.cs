@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain;
 
-/// <summary>
-/// 风扇曲线求值器（SDS §7.1 / §7.2，修订 #97）：<b>有状态</b>的曲线选择器。
-/// </summary>
+/// <summary>风扇曲线求值器（SDS §7.1 / §7.2，修订 #97）：<b>有状态</b>的曲线选择器。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么单独成类，而不是给 <see cref="FanCurve"/> 加求值方法</b>：<see cref="FanCurve"/> 是
@@ -25,7 +23,7 @@ namespace AOOSTAR.Domain;
 /// 「给定温度 → 期望占空比」的确定性用例覆盖，一旦引入时间就变成不可复现的状态机。
 /// </para>
 /// <para>
-/// <b>最低启动占空比只在输出端生效</b>（SDS §7.2）：<c>duty = max(duty, minStartupPercent)</c>，
+/// <b>最低启动占空比只在输出端生效</b>：<c>duty = max(duty, minStartupPercent)</c>，
 /// 再夹到 [1,100]。它<b>不进</b> <see cref="FanLimits"/>：那会让 <see cref="FanCurve.Validate"/>
 /// 报「占空比超出限值范围 [20,100]」，把「界面策略」说成「设备限值」，语义被污染，
 /// 而且改这个数值会连带改变点集是否合法的判定。实测最低有效占空比 15 % 固化在
@@ -134,9 +132,7 @@ public sealed class FanCurveEvaluator
     /// <summary>当前所处档位索引（对应 <see cref="FanCurve.Points"/>）；<c>-1</c> = 尚未求值或刚复位。</summary>
     public int LastBandIndex => _lastBandIndex;
 
-    /// <summary>
-    /// 求值一拍：给定温度，返回应当下发的占空比（已抬到最低启动值并夹到 [1,100]）。
-    /// </summary>
+    /// <summary>求值一拍：给定温度，返回应当下发的占空比（已抬到最低启动值并夹到 [1,100]）。</summary>
     /// <remarks>
     /// <para>
     /// <b>升档立即、降档滞回</b>：温度越过上边界立刻升档（散热优先——延迟加档等于放任过热）；

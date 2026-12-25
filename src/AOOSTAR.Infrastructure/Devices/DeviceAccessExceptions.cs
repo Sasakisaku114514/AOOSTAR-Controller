@@ -3,7 +3,7 @@ using AOOSTAR.Domain;
 namespace AOOSTAR.Infrastructure.Devices;
 
 /// <summary>
-/// 设备不可用路径上的异常，携带 IPC 错误码（SDS §3.1）。
+/// 设备不可用路径上的异常，携带 IPC 错误码。
 /// 调用方按 <see cref="Code"/> 判定，不要去匹配消息文本。
 /// </summary>
 public class DeviceAccessException : Exception
@@ -20,9 +20,7 @@ public class DeviceAccessException : Exception
     public ErrorCode Code { get; }
 }
 
-/// <summary>
-/// 排队中的 op 被 <see cref="DeviceOpPriority.Fallback"/> 抢占，<b>未执行</b>。
-/// </summary>
+/// <summary>排队中的 op 被 <see cref="DeviceOpPriority.Fallback"/> 抢占，<b>未执行</b>。</summary>
 /// <remarks>
 /// <para>
 /// 为什么必须显式抛而不是静默丢弃：调用方的写命令会 <c>await</c> 这个 Task，

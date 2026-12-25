@@ -5,9 +5,7 @@ using AOOSTAR.Infrastructure.Security;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 能力配置加载的生产实现（SDS §6.1 第 2 步、§4.5、§4.4.6）。
-/// </summary>
+/// <summary>能力配置加载的生产实现（SDS §6.1 第 2 步、§4.5、§4.4.6）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么「读不出来」不是错误而是降级</b>：<c>capability.json</c> 缺失 / 验签失败 / 锚缺失

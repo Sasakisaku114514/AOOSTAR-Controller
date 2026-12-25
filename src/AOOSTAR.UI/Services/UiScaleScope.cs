@@ -4,12 +4,10 @@ using System.Windows.Media;
 
 namespace AOOSTAR.UI.Services;
 
-/// <summary>
-/// 缩放作用域：设计坐标恒定 1920×1080，按 <c>renderScale = min(1, 物理宽/1920) / dpiScale</c> 挂变换（SDS §2.8 行 1）。
-/// </summary>
+/// <summary>缩放作用域：设计坐标恒定 1920×1080，按 <c>renderScale = min(1, 物理宽/1920) / dpiScale</c> 挂变换（SDS §2.8 行 1）。</summary>
 /// <remarks>
 /// <para>
-/// <b>唯一真相</b>（SDS §2.1/§2.8）：
+/// <b>唯一真相</b>：
 /// <c>renderScale = min(1.0, 窗口物理宽 / 1920.0) / dpiScale</c>，
 /// 根容器宽高<b>恒为</b> 1920/1080（设计单位，不随 DPI、不随物理宽变），
 /// 于是"设计单位 → 物理像素"的净比 = <c>renderScale × dpiScale = min(1, 物理宽/1920)</c>——

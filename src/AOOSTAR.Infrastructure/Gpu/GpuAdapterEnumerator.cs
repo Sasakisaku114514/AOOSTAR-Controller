@@ -20,9 +20,7 @@ internal readonly record struct RawGpuAdapter(
     // 2026-12-03：DXGI DedicatedVideoMemory（字节）。0 = 取不到（虚拟/软件适配器）。
     long DedicatedVideoMemoryBytes = 0);
 
-/// <summary>
-/// GPU 适配器枚举器（SDS #110）：D3DKMT 枚举全部适配器，DXGI 补软件标志与主显归属。
-/// </summary>
+/// <summary>GPU 适配器枚举器：D3DKMT 枚举全部适配器，DXGI 补软件标志与主显归属。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么两个枚举源配合</b>：<c>D3DKMTEnumAdapters2</c> 是无 COM 的平面 C API，

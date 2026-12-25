@@ -25,9 +25,7 @@ public interface IGpuThermalSource
     IReadOnlyList<GpuThermalSample> Read();
 }
 
-/// <summary>
-/// 经 WDDM（D3DKMT）读显卡温度/功耗/风扇。任务管理器的 GPU 温度走的就是这条内核接口。
-/// </summary>
+/// <summary>经 WDDM（D3DKMT）读显卡温度/功耗/风扇。任务管理器的 GPU 温度走的就是这条内核接口。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不用 ADL / ADLX</b>（370 实测）：<c>atiadlxx.dll</c> 能枚举 10 个适配器，但

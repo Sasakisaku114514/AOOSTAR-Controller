@@ -2,9 +2,7 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 分派器读功耗所需的三个只读依赖（SDS v1.2.9 #108）。
-/// </summary>
+/// <summary>分派器读功耗所需的三个只读依赖。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么单独打成一个只读绑定，而不是复用 <see cref="AOOSTAR.Application.Power.IPowerApplyGate"/></b>：

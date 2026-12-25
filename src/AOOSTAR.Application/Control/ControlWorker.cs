@@ -7,9 +7,7 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Application.Control;
 
-/// <summary>
-/// <c>fan.set</c> 的应用层结果（SDS §4.4.4：<c>applied / readback / stateVersion</c>）。
-/// </summary>
+/// <summary><c>fan.set</c> 的应用层结果（SDS §4.4.4：<c>applied / readback / stateVersion</c>）。</summary>
 /// <param name="Code">结果码，由协议层原样映射到响应的 <c>code</c>。</param>
 /// <param name="AppliedPercent">
 /// 实际下发的占空比（可能是适配器限斜率 / 量化后的值）。<b>调用方必须以它作为下一拍基线</b>，
@@ -24,9 +22,7 @@ public sealed record ManualTargetResult(
     double? ReadbackPercent,
     long StateVersion);
 
-/// <summary>
-/// <see cref="ControlWorker.PostAsync"/> 的投递结果（M4 修订 B1）。
-/// </summary>
+/// <summary><see cref="ControlWorker.PostAsync"/> 的投递结果（M4 修订 B1）。</summary>
 /// <remarks>
 /// <b>为什么不是一个 bool</b>：M4-B 要把"队满"映射成 <see cref="ErrorCode.RateLimited"/>、
 /// "已停止"映射成 <see cref="ErrorCode.ControlUnavailable"/>，两者对一个布尔值都是
@@ -58,7 +54,7 @@ public enum ControlPostResult
 /// </para>
 /// <para>
 /// <b>为什么单线程</b>：<see cref="ControlCoordinator"/> 明确"只允许单线程调用，内部无锁"
-/// （SDS §3.6 I2）。给它加锁不如给它一个队列：加锁只能保证不撕裂，不能保证
+/// 。给它加锁不如给它一个队列：加锁只能保证不撕裂，不能保证
 /// "温度失效事件一定在读回失败事件之前被处理"这类顺序语义，而顺序恰恰是安全链路的意义所在。
 /// </para>
 /// <para>
@@ -81,7 +77,7 @@ public enum ControlPostResult
 /// </para>
 /// <para>
 /// <b>回退期间为什么快速失败而不是排队</b>：回退走设备的 <c>Fallback</c> 优先级，
-/// 会清空写队列并软抢占在飞写（SDS §5.1）。此时排队的写<b>注定会被丢弃</b>，
+/// 会清空写队列并软抢占在飞写。此时排队的写<b>注定会被丢弃</b>，
 /// 让 IPC 线程等一个必然失败的结果，只会把"风扇没变"变成"界面卡住"。
 /// 直接返回 <see cref="ErrorCode.ControlUnavailable"/> 让 UI 立刻重取状态。
 /// </para>
@@ -195,7 +191,7 @@ public sealed class ControlWorker : IAsyncDisposable
     /// 传一个布尔值等于把"配置初值"当成"运行期事实"；而给个默认 <c>true</c>
     /// 会让"M4-A 用常量 AllValid 组装上下文"这个坑重新出现。
     /// </param>
-    /// <param name="audit">审计钩子（M4-C 接审计链）。文案只含固定串与枚举名，不含用户输入（SDS §8）。</param>
+    /// <param name="audit">审计钩子（M4-C 接审计链）。文案只含固定串与枚举名，不含用户输入。</param>
     public ControlWorker(
         ControlCoordinator coordinator,
         IFallbackExecutor fallback,
@@ -257,15 +253,7 @@ public sealed class ControlWorker : IAsyncDisposable
         });
     }
 
-    /// <summary>
-    /// 每次 <c>Handle</c> 之后（含内部回灌的 <see cref="FallbackFailedEvent"/>）的回调。
-    /// </summary>
-    /// <remarks>
-    /// 诊断与测试用的观察点：M4-C 可据此把事件流写进结构化日志；测试用它断言
-    /// "回退成功时没有 <see cref="FallbackFailedEvent"/> 被投递"这类<b>事件序列</b>性质
-    /// （<see cref="ControlCoordinator"/> 是 sealed，无法用 spy 替换）。
-    /// <b>回调内不得再投递事件</b>（会造成重入），也不得抛异常（会打断副作用序列）。
-    /// </remarks>
+    /// <summary>每次 <c>Handle</c> 之后（含内部回灌的 <see cref="FallbackFailedEvent"/>）的回调。</summary>
     public Action<ControlEvent, StateChange>? AfterHandle { get; set; }
 
     /// <summary>当前控制状态（跨线程可读）。</summary>
@@ -284,12 +272,10 @@ public sealed class ControlWorker : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// 最近一次 <see cref="SetManualTargetAsync"/> 实际下发的占空比；从未下发过为 <c>null</c>。
-    /// </summary>
+    /// <summary>最近一次 <see cref="SetManualTargetAsync"/> 实际下发的占空比；从未下发过为 <c>null</c>。</summary>
     /// <remarks>
     /// <para>
-    /// <b>F-4 联合证据的只读事实源</b>（SDS #107）：通道模式报 <see cref="FanControlModes.Default"/>
+    /// <b>F-4 联合证据的只读事实源</b>：通道模式报 <see cref="FanControlModes.Default"/>
     /// 时，只有"读回值与本成员记录的实发值偏离"才说明我们 manual 期间写的值被固件覆盖了。
     /// 单凭模式在 370 够用（manual 期间模式恒 Unknown），但<b>聚合</b>模式在多通道机器上会误报：
     /// 受控通道 Unknown + 未受控通道 Default → 聚合恒 Default。而误报的后果很重：
@@ -298,7 +284,7 @@ public sealed class ControlWorker : IAsyncDisposable
     /// 状态宣称"固件已控制"，硬件却停在最后一个下发值上，曲线泵又被状态闸挡住不再重写。
     /// </para>
     /// <para>
-    /// <b>本批为独立 tag（SDS #107）</b>：本成员是冻结核心的<b>只读</b>扩展（连同既有的
+    /// <b>本批为独立 tag</b>：本成员是冻结核心的<b>只读</b>扩展（连同既有的
     /// <see cref="ManualChannel"/> 构成联合证据的两半），不改任何控制流、状态迁移或写路径语义，
     /// 只是把一个已经算出来、此前被丢弃的值暴露出来。
     /// </para>
@@ -438,9 +424,7 @@ public sealed class ControlWorker : IAsyncDisposable
         await idle.WaitAsync(timeout, _time, ct).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// 下发手动占空比（<c>fan.set</c> 的应用层入口，SDS §6.2）。
-    /// </summary>
+    /// <summary>下发手动占空比（<c>fan.set</c> 的应用层入口，SDS §6.2）。</summary>
     /// <remarks>
     /// <para>
     /// <b>限斜率不做在这里</b>：SDS §3.4 与 <see cref="IFanControlProvider.SetDutyAsync"/> 的契约
@@ -592,9 +576,7 @@ public sealed class ControlWorker : IAsyncDisposable
         return ControlPostResult.Accepted;
     }
 
-    /// <summary>
-    /// 是否安全事件：<b>除了两个用户请求，其余全部是</b>。
-    /// </summary>
+    /// <summary>是否安全事件：<b>除了两个用户请求，其余全部是</b>。</summary>
     /// <remarks>
     /// 判据是"丢了它会不会让控制器停在错误状态上"：丢掉用户请求只是用户再点一次；
     /// 丢掉温度失效/回退失败/看门狗/挂起唤醒/固件接管/写失败，任何一种都会让状态机
@@ -781,7 +763,7 @@ public sealed class ControlWorker : IAsyncDisposable
     }
 
     /// <summary>
-    /// 执行回退（SDS §6.3）：成功<b>不投事件</b>（状态机已经迁移到 Locked/Auto），
+    /// 执行回退：成功<b>不投事件</b>（状态机已经迁移到 Locked/Auto），
     /// 失败投一次 <see cref="FallbackFailedEvent"/>，由下一次 <c>Handle</c> 把
     /// <c>ManualEntryBlocked</c> 置位（Locked 行的唯一入口，SDS §3.6 矩阵）。
     /// </summary>
@@ -830,9 +812,7 @@ public sealed class ControlWorker : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// 进入 Manual 的副作用（SDS §6.2 / §3.3 规则 3）：选一个可写通道并读基线。
-    /// </summary>
+    /// <summary>进入 Manual 的副作用（SDS §6.2 / §3.3 规则 3）：选一个可写通道并读基线。</summary>
     /// <remarks>
     /// 首帧下发由<b>调用方</b>决定（M1 裁决 3：状态机不承载"读基线"职责，本类只负责准备基线）。
     /// 基线读回为 <c>null</c> 是<b>合法</b>的：SDS §3.4 明确"读回为 null 时按请求值下发，

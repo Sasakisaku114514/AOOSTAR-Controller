@@ -5,41 +5,16 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Domain.Power;
 
-/// <summary>
-/// 一个 SKU（+ 固件版本 + CPUID 型号）的功耗白名单：硬夹与三档预设（SDS §8.2）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么不持久化、也不从硬件读</b>：这份表是<b>我方对"哪些值可以写"的承诺</b>，
-/// 只能随产品发布，不能由现场进程改写（否则一次误配置就能写出 90 W）。
-/// 因此它是编译期常量目录 <see cref="Catalog"/>，运行时只做只读查找。
-/// </para>
-/// <para>
-/// <b>BIOS 为什么参与匹配</b>：SMU 的基线随 BIOS 版本变化，"能不能写、写进去是不是这个数"
-/// 必须按<b>实测过的固件版本</b>认。未实测的 BIOS 版本一律解析失败 → 上层只读，
-/// 与 SDS #96「未实测一律 NotSupported」同一条纪律。
-/// 该字段用 <c>init</c> 属性承载而不是位置参数，是为了保持规格给定的四参数构造形状。
-/// </para>
-/// </remarks>
+/// <summary>按主板、处理器和可选的 BIOS 条件匹配功耗上下限及预设。</summary>
 public sealed record PowerDefaults
 {
-    /// <summary>硬夹下界默认值（W）。三档所有分量都不得低于它。</summary>
-    /// <remarks>
-    /// <b>单一来源</b>：<c>SmuPowerLimitProvider.HardMinW</c> 与 <see cref="Catalog"/> 都引用本常量，
-    /// 不在别处重复字面量。M10-1 曾放宽到 15（静音档 15/20/18 要能过）；M10-4 三档单值化后
-    /// 最低分量回到 30（安静 STAPM），硬夹随之收回 30——自定义输入的下界与它恰齐
-    /// （<see cref="WithinClamp"/> 用 <c>&gt;=</c> 放行边界值）。
-    /// </remarks>
+    /// <summary>通用预设的下限（W），特殊机型使用各自的上下限。</summary>
     public const double DefaultHardMinW = 30.0;
 
-    /// <summary>硬夹上界默认值（W，SDS §8.2）。三档所有分量都不得高于它。</summary>
+    /// <summary>通用预设的上限（W）。</summary>
     public const double DefaultHardMaxW = 70.0;
 
-    /// <summary>创建一条白名单并自检（配置错误在装配期就炸，不留到写硬件时）。</summary>
-    /// <exception cref="ArgumentException">
-    /// SKU 为空、硬夹非法、预设为空，或有预设分量越出硬夹——越夹的目录行永远写不进去，
-    /// 留着只会让 UI 画出三个点了就报错的按钮。
-    /// </exception>
+    /// <exception cref="ArgumentException">型号为空、功率区间无效、预设缺失或超出区间。</exception>
     public PowerDefaults(string skuPattern, double hardMinW, double hardMaxW, IReadOnlyList<PowerPreset> presets)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(skuPattern);
@@ -138,40 +113,7 @@ public sealed record PowerDefaults
         new PowerPreset(PowerModeKind.Performance, "性能", 25.0, 28.0, 35.0) { BandOverride = (22.0, 38.0) },
     };
 
-    /// <summary>
-    /// 白名单目录（SDS §8.2 / #103 / A-8）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>新增 SKU <u>必须</u>先在 370（SYSTEM 权限）实测 CPU 身份、BIOS 串与三档封顶</b>，否则不得加入本目录。
-    /// 这不是流程洁癖：目录行是"我方为这台机器的散热与保修负责"的凭据，一行未实测的配置
-    /// 就等于放行一次没人验证过的 SMU 写入，而写入是不可回滚地改变硬件功耗状态的动作。
-    /// </para>
-    /// <para>
-    /// <b>为什么只剩 <c>G-FLIP</c> 一条</b>：首版还带一条 <c>HCAIMAX-MI2 / BIOS 1.03</c>，
-    /// 它的三档值是按 395 抄来的、<b>从未在 370 上验证过</b>（#103：395 禁止任何真实 SMU 写试验，
-    /// 结论不可迁移到 370）。留着它 = 放行未验证写入，故删除；395 若将来要支持，
-    /// 只能按同一纪律重新实测后再加行。
-    /// </para>
-    /// <para>
-    /// <b>SKU pattern 为什么是 <c>G-FLIP</c> 而不是 <c>TianBei G-FLIP</c></b>：370 实测
-    /// <c>Win32_BaseBoard.Product</c> 就是 <c>G-FLIP</c>（Manufacturer 在另一个属性里，不参与拼接）。
-    /// 拼上前缀会让匹配永远 miss → 功耗页永久只读，而这种"看起来配了白名单却完全不可用"
-    /// 的故障在日志里只表现为"未知 SKU"。
-    /// </para>
-    /// <para>
-    /// <b>顺序即优先级</b>（首个命中即返回）：将来加入形如 <c>G-FLIP Pro</c> 的行时，
-    /// 必须把更长的模式排在前面，否则 <c>G-FLIP</c> 会先截胡。
-    /// </para>
-    /// </remarks>
-    /// <summary>
-    /// 三档共用的预设实例（值见 <see cref="PowerPreset"/> 常量，来源为厂商书面口径 + 370 实测）。
-    /// </summary>
-    /// <remarks>
-    /// <b>必须声明在 <see cref="Catalog"/> 之前</b>：静态属性初始化器<b>按声明顺序</b>执行，
-    /// 写在后面会让 <see cref="Catalog"/> 构造时读到 <c>null</c>（首版就是这样：编译期 nullable 先报，
-    /// 修成非空后运行期才炸）。这类顺序依赖在静态初始化里无编译期保护，只能靠位置表达。
-    /// </remarks>
+    // 静态初始化按声明顺序执行，通用预设须先于 Catalog 构建。
     private static IReadOnlyList<PowerPreset> SharedPresets { get; } = new[]
     {
         PowerPreset.Quiet,
@@ -209,7 +151,7 @@ public sealed record PowerDefaults
             CpuFamily = 0x1A, CpuModel = 0x70, CpuNamePattern = "Ryzen AI Max+ 395",
             BiosPattern = "1.02", SustainedMaxW = 120,
         },
-        // 370 实测：Win32_BaseBoard.Product = "G-FLIP"，BIOS 1.28（见 docs/impl/m7-hw-baseline.md）。
+        // G-FLIP HX 370 的实测组合限定为 BIOS 1.28。
         new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
         {
             BiosPattern = "1.28",
@@ -217,10 +159,7 @@ public sealed record PowerDefaults
             CpuModel = 0x24,
         },
 
-        // 2026-12-04 用户裁决：HX470 是 Zen5，MACO 系列放开 Zen5 的 BIOS 1.28 锁。
-        // 370 的 G-FLIP+BIOS1.28 实测行保留在上（精确匹配优先），本行只放行 MACO SKU 的 Zen5。
-        // 不放宽 G-FLIP 的 BIOS 约束——那是 370 唯一实测组合，锁住是安全证据。
-
+        // MACO 的 Zen 5 配置单独匹配，不影响 G-FLIP 的 BIOS 限制。
         new("MACO", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
 
         {
@@ -234,25 +173,14 @@ public sealed record PowerDefaults
         },
 
 
-        // ── Zen4 APU（2026-11-25 用户裁决：全面适配，逐台实测后续修正）───────────────
-        // 为什么能共用 370 的三档参数：功耗墙三件套的 SMU 消息号在同一 case 组
-        // （RyzenAdj lib/api.c：Phoenix/Hawk Point/Rembrandt/Cezanne/Strix 同为 0x14/0x15/0x16，
-        // STAPM 失败回退 PSMU 0x31），产品侧常量与之一致。
-        // 为什么不锁 BIOS：这些机型的 BIOS 版本各异且尚未逐台实测，硬凑一个值等于编造证据；
-        // 安全性由 SmuPowerLimitProvider 的"写后读回 + 不一致回滚 + 封印"兜底。
-        // 7735U 不共用这三档：它是 28 W 级，套 45/54/65 会推爆（改由上方 7735U 专属行处理）。
-        // 2026-12-04 用户裁决：G-FLIP 的 Zen4 按 8945HS 适配即可——
-        // 只保留 204 真机实测的 Hawk Point 0x19/0x75，按资料推的 Phoenix 0x19/0x74 不再单独放行。
-        // 真机若是 Phoenix 会 fail-closed 只读（安全降级），不猜未实测的 CPUID。
+        // G-FLIP Zen 4 只匹配实测的 Hawk Point，不能从相近的 Phoenix 推断支持。
         new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
         {
             BiosPattern = string.Empty,
             CpuFamily = 0x19,
             CpuModel = 0x75,   // Hawk Point（204 = Ryzen 9 PRO 8945HS 实测）
         },
-        // 2026-12-03：7735U 专属行，必须排在通用 Rembrandt(0x44) 之前（首个命中即返回）。
-        // 28 W 级的三档 15/20/25、20/25/28、25/28/35 最初按保守值设定。发布说明记录了逐档写入和读回。
-        // 初始 SKU/CPUID 使用 G-FLIP/0x19/0x44。SKU 未命中时可按 CPUID 和型号串匹配专属行。
+        // 7735U 和 6850H 同属 0x44，须优先匹配 7735U 的低功耗预设。
         new("G-FLIP", HardMin7735U, HardMax7735U, Presets7735U)
         {
             BiosPattern = string.Empty,
@@ -260,11 +188,7 @@ public sealed record PowerDefaults
             CpuModel = 0x44,
             CpuNamePattern = "7735U",
         },
-        // 2026-12-04 用户裁决：MACO 系列按表格全面适配。
-        // Zen3+ = 6850H/7735U（上方专属行），其余 CPU 按 Zen4/Zen5 家族放行，
-        // H255 / Pro8845HS / Pro8945HS 走 Zen4（Phoenix 0x74 / Hawk Point 0x75）。
-        // 不写死型号串：表格只给型号名、未给这些 CPU 的 CPUID 证据，故按家族 model 放行，
-        // 安全性由写后读回 + 回滚 + 封印兜底（与 G-FLIP Zen4 行同口径）。
+        // MACO Zen 4 按 CPUID 匹配。写入后须回读，异常时回滚并封锁写入。
         new("MACO", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
         {
             BiosPattern = string.Empty,

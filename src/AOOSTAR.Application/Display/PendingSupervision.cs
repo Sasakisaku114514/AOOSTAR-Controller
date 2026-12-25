@@ -1,7 +1,7 @@
 namespace AOOSTAR.Application.Display;
 
 /// <summary>
-/// 看门狗对一份<b>已过期且未提交</b>的 pending 的处置计划（B3b-1）。
+/// 看门狗对一份<b>已过期且未提交</b>的 pending 的处置计划。
 /// </summary>
 /// <param name="Kind">pending 的种类（决定用哪份回滚依据）。</param>
 /// <param name="Action">写进操作日志的动作名（沿用既有键，见 <see cref="DisplaySessionService"/>）。</param>
@@ -19,9 +19,7 @@ public readonly record struct PendingSupervisionPlan(
     bool RestoreMode,
     bool RebindTouchAfterSuccess);
 
-/// <summary>
-/// "过期 pending 该怎么处理"的<b>唯一判据</b>（B3b-1；SDS #80.12）。
-/// </summary>
+/// <summary>"过期 pending 该怎么处理"的<b>唯一判据</b>（B3b-1；SDS #80.12）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么抽成纯函数</b>：这条分支决定的是"拿哪份回滚依据去动屏幕"。它的两种错误形态

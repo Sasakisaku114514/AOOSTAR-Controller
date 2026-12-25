@@ -1,7 +1,7 @@
 namespace AOOSTAR.Domain;
 
 /// <summary>
-/// 温升速率急停策略（SDS §3.4）：在 <see cref="Window"/> 内温升速率大于
+/// 温升速率急停策略：在 <see cref="Window"/> 内温升速率大于
 /// <see cref="DegreesPerSecond"/> → 无视曲线，直接把占空比抬到 <see cref="EscalateToPercent"/>
 /// （仍受 <see cref="FanLimits.MaxStepPerSecond"/> 限斜率约束）。
 /// </summary>

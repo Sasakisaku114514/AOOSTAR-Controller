@@ -5,7 +5,7 @@ using AOOSTAR.Infrastructure.Devices;
 namespace AOOSTAR.Adapters.Lhm;
 
 /// <summary>
-/// 基于 LibreHardwareMonitor 的传感器源（SDS §4.1、§5.6）。<b>薄壳</b>：
+/// 基于 LibreHardwareMonitor 的传感器源。<b>薄壳</b>：
 /// 句柄交给 <see cref="ILhmDeviceSession"/>，映射交给 <see cref="SensorMap"/>，这里只做健康度与降级。
 /// </summary>
 /// <remarks>
@@ -65,7 +65,7 @@ public sealed class LhmSensorProvider : ISensorProvider
 
     /// <summary>
     /// 宿主装配点使用的构造：<b>显式要求调用方在同一处给出门与会话</b>，让「所有 LHM 调用必须经门」
-    /// 在装配代码上可见（SDS §4.1）。门由会话持有，本类不重复使用它，也不释放它。
+    /// 在装配代码上可见。门由会话持有，本类不重复使用它，也不释放它。
     /// </summary>
     public LhmSensorProvider(
         IDeviceAccessGate gate,

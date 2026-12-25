@@ -24,38 +24,14 @@ public enum PowerModeKind
     Manual = 3,
 }
 
-/// <summary>
-/// 一档功耗预设：STAPM / PPT-slow / PPT-fast 三个值（SDS §8.2）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>数值来源是用户裁决，<u>不得</u>由代码推算</b>（2026-11-04 M10-4 修订）：
-/// 三档取 M10 grill 的裁决值（安静 30/35/40、平衡 40/45/54、性能 45/54/65，构造序 STAPM/SLOW/FAST），
-/// 上限对应 BIOS 最高三档（40 / 54 / 65 W）。UI 与协议只露单值（Fast 值即"上限"），
-/// 三元组是服务端实现细节。
-/// 因此这些常量是<b>证据</b>而不是估算：任何"顺便按 ±% 调一调"的改动都会让 P-1 失真。
-/// </para>
-/// <para>
-/// <b>为什么三参数要单调（<c>STAPM ≤ PPT-slow ≤ PPT-fast</c>）</b>：SMU 的三个限制是分层包络——
-/// STAPM 是长时间平均，PPT-slow 是数十秒窗口，PPT-fast 是毫秒级尖峰。倒挂（例如 STAPM &gt; PPT-fast）
-/// 在固件里是未定义行为：有的 BIOS 会静默取较小值，有的会在写第三项时直接拒绝，
-/// 于是我们留下一个「写了一半」的功耗状态。<b>在构造期炸掉</b>比在硬件上发现便宜得多。
-/// </para>
-/// <para>
-/// <b>为什么用显式构造器而不是位置记录</b>：位置记录的主构造器没有方法体，挂不进不变量断言；
-/// 本仓库的 <see cref="FanLimits"/> 也是同一写法（构造期校验，非法即 <see cref="ArgumentException"/>）。
-/// 成员名与顺序与规格一致，<see cref="Deconstruct"/> 保留以便解构。
-/// </para>
-/// </remarks>
+/// <summary>功率预设须满足 STAPM ≤ PPT-slow ≤ PPT-fast。界面显示快速 PPT 上限，写入时使用对应机型的完整三元组。</summary>
 public sealed record PowerPreset
 {
     // 数值来源（2026-11-04 M10-4 起）：M10 grill 用户裁决（上限 性能 65 / 平衡 54 / 安静 40，
     // = BIOS 最高档），构造序 (STAPM, SLOW, FAST)：安静 30/35/40、平衡 40/45/54、性能 45/54/65。
     // UI/协议只露单值（Fast 值即"上限"）；三元组是服务端实现细节。
 
-    /// <summary>
-    /// 上浮温度闸阈值（℃，SDS v1.2 §8.8.2）：目标高于当前值且封装温度严格大于该值时拒绝写入。
-    /// </summary>
+    /// <summary>上浮温度闸阈值（℃，SDS v1.2 §8.8.2）：目标高于当前值且封装温度严格大于该值时拒绝写入。</summary>
     /// <remarks>
     /// <b>单一来源</b>（Service 与测试都引用它，不写字面量）：判据是 <c>&gt;</c>——
     /// 恰好 85.0 ℃ 放行、85.1 ℃ 拒绝；改成 <c>&gt;=</c> 会让边界档差一拍，由 P4 用例钉死。
@@ -181,9 +157,7 @@ public sealed record PowerPreset
         _ => null,
     };
 
-    /// <summary>
-    /// 档位带：该档允许的分量取值范围（闭区间）。<see cref="PowerModeKind.Manual"/> 无带。
-    /// </summary>
+    /// <summary>档位带：该档允许的分量取值范围（闭区间）。<see cref="PowerModeKind.Manual"/> 无带。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么带放在 <see cref="PowerPreset"/> 而不是 <see cref="PowerDefaults"/></b>：带是档位自身的属性，

@@ -3,9 +3,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// "请把风扇控制权交还固件"的投递入口（<c>fan.default</c> 写成功后的状态收敛）。
-/// </summary>
+/// <summary>"请把风扇控制权交还固件"的投递入口（<c>fan.default</c> 写成功后的状态收敛）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要这个端口</b>：M9 之前的 <c>fan.default</c> 只写固件默认值，状态机仍停在 Manual

@@ -6,9 +6,7 @@ using AOOSTAR.Infrastructure.Heartbeat;
 
 namespace AOOSTAR.Guardian;
 
-/// <summary>
-/// Guardian 进程入口（M5 计划 §2.2 交付物 10；SDS §5.5）。
-/// </summary>
+/// <summary>Guardian 进程入口（M5 计划 §2.2 交付物 10；SDS §5.5）。</summary>
 /// <remarks>
 /// <para>
 /// <b>双模与服务同构</b>：控制台模式是一等公民（目标机没有 .NET 运行时，USB/远程调试与

@@ -3,9 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 最小可用的 <see cref="INotifyPropertyChanged"/> 实现。
-/// </summary>
+/// <summary>最小可用的 <see cref="INotifyPropertyChanged"/> 实现。</summary>
 /// <remarks>
 /// <para>
 /// 手写而不是引 <c>CommunityToolkit.Mvvm</c>：本轮只用到"改字段 + 通知"这一件事，

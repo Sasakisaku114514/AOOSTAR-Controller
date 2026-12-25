@@ -12,7 +12,7 @@ public readonly record struct SensorId(string Canonical)
 
 /// <summary>
 /// 单次读数。<see cref="Value"/> 为 <c>null</c> 表示「无值」，
-/// <b>任何路径都不得把它折成 0</b>（SDS §3.5）。
+/// <b>任何路径都不得把它折成 0</b>。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,7 +21,7 @@ public readonly record struct SensorId(string Canonical)
 /// </para>
 /// <para>
 /// <b>它必须是必填位置参数，不能做成可选 <c>init</c> 属性</b>：可选属性在任何新增构造点都会
-/// 静默取到 <c>null</c>，归因链断掉而编译器一声不吭（SDS §2.1）。放最后是为了让既有 7 个参数
+/// 静默取到 <c>null</c>，归因链断掉而编译器一声不吭。放最后是为了让既有 7 个参数
 /// 的顺序保持不变，改造点只需要追加一个实参。
 /// </para>
 /// <para>

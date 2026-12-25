@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain.Power;
 
-/// <summary>
-/// 档位偏好的持久化记录（SDS v1.2 §8.6：<c>%ProgramData%\AOOSTARController\power-preset.json</c>）。
-/// </summary>
+/// <summary>档位偏好的持久化记录（SDS v1.2 §8.6：<c>%ProgramData%\AOOSTARController\power-preset.json</c>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>它存的是偏好，不是限值</b>（§4 冲突表对 <c>#90</c> 的裁决）：三个功耗限值永远不落盘，
@@ -44,9 +42,7 @@ public sealed record PowerPresetRecord(
     DateTimeOffset UpdatedAt,
     PowerLimitTriple? Custom = null);
 
-/// <summary>
-/// 偏好文件读取结论的四态（2026-11-06 自定义恢复设计 · 审核 P2-3 / P2-5 落地）。
-/// </summary>
+/// <summary>偏好文件读取结论的四态（2026-11-06 自定义恢复设计 · 审核 P2-3 / P2-5 落地）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不能只有"有记录 / 没记录"</b>：写路径是"读 → 拼 → 写"，读失败若折成"没记录"，
@@ -82,9 +78,7 @@ public enum PowerPresetReadStatus
 /// <param name="Record">读到的记录；非 <see cref="PowerPresetReadStatus.Ok"/> 时恒为 <c>null</c>。</param>
 public readonly record struct PowerPresetReadResult(PowerPresetReadStatus Status, PowerPresetRecord? Record);
 
-/// <summary>
-/// 档位偏好存储端口（SDS v1.2 §8.6）：Domain 定义、Infrastructure 实现（Application 不写盘，计划 v0.3 P1-5）。
-/// </summary>
+/// <summary>档位偏好存储端口：Domain 定义、Infrastructure 实现（Application 不写盘，计划 v0.3 P1-5）。</summary>
 /// <remarks>
 /// <b>三个方法都不抛</b>：偏好文件损坏/写失败只影响"下次开机自动恢复到哪一档"，
 /// 把它升级成异常会让一次无关紧要的读写失败打断写硬件的主流程。

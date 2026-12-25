@@ -3,9 +3,7 @@ using AOOSTAR.Infrastructure.Heartbeat;
 
 namespace AOOSTAR.Guardian;
 
-/// <summary>
-/// 一拍存活判定的三个信号（SDS §5.5 决议 5：<b>严格合取</b>）。
-/// </summary>
+/// <summary>一拍存活判定的三个信号（SDS §5.5 决议 5：<b>严格合取</b>）。</summary>
 /// <param name="AliveMutexPresent">服务的 Alive 互斥体（<c>Global\AOOSTAR.AgentService.Alive</c>）当前是否存在。</param>
 /// <param name="HeartbeatFresh">心跳快照是否新鲜（<c>IsFresh(now, GuardianPolicy.StaleTimeout)</c>）。</param>
 /// <param name="SeqMonotonic">心跳 seq 相对上一拍是否严格递增。</param>
@@ -21,12 +19,10 @@ public sealed record LivenessResult(bool AliveMutexPresent, bool HeartbeatFresh,
     public bool IsAlive => AliveMutexPresent && HeartbeatFresh && SeqMonotonic;
 }
 
-/// <summary>
-/// 存活判定器（M5 计划 §2.2 交付物 5）：每拍读一次心跳快照 + 探测一次 Alive 互斥体，产出 <see cref="LivenessResult"/>。
-/// </summary>
+/// <summary>存活判定器（M5 计划 §2.2 交付物 5）：每拍读一次心跳快照 + 探测一次 Alive 互斥体，产出 <see cref="LivenessResult"/>。</summary>
 /// <remarks>
 /// <para>
-/// <b>同一份快照</b>（SDS §5.5）：新鲜度与 seq 单调都基于 <b>一次</b> <c>Read()</c> 的结果——
+/// <b>同一份快照</b>：新鲜度与 seq 单调都基于 <b>一次</b> <c>Read()</c> 的结果——
 /// 若两次读盘，两次读之间插进来的写入会得出「新鲜但 seq 不递增」的自相矛盾结论。
 /// 本类把「读一次、判两件事」固化成结构：调用方没有分别取数的入口。
 /// </para>

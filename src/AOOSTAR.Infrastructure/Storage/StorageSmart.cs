@@ -145,9 +145,7 @@ public enum SmartHealthKind
     Bad = 3,
 }
 
-/// <summary>
-/// 本地物理盘 SMART 探测（M11-G 之后的存储页补全）。
-/// </summary>
+/// <summary>本地物理盘 SMART 探测（M11-G 之后的存储页补全）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么在 UI 侧直接读</b>：SMART 是"这台机器上的盘"的只读属性，不需要服务端协调；

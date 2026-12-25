@@ -17,9 +17,7 @@ public readonly record struct DetectorResult(bool Available, string Detail)
     public string SafeDetail => Detail ?? string.Empty;
 }
 
-/// <summary>
-/// 单个能力探测器（SDS §4.5 规则 0：每个 <see cref="DetectorId"/> 对应一个实现）。
-/// </summary>
+/// <summary>单个能力探测器（SDS §4.5 规则 0：每个 <see cref="DetectorId"/> 对应一个实现）。</summary>
 /// <remarks>
 /// <b>实现必须是"只读探测"</b>：不得改变硬件状态、不得抛异常期望被上层"理解"。
 /// 探测器内部允许抛（驱动 IO 会抛），由 <see cref="CapabilityCatalog.Revalidate"/> 兜住并记为失败——
@@ -37,7 +35,7 @@ public interface IDetector
 /// <summary>按 <see cref="DetectorId"/> 取探测器的注册表。</summary>
 /// <remarks>
 /// 抽出来的理由与 <c>IAuditHeadStore</c> 一致：测试不依赖管理员权限与真实硬件。
-/// 生产实现（M3）在组合根里注册；测试注入假探测器。
+/// 生产实现在组合根里注册；测试注入假探测器。
 /// </remarks>
 public interface IDetectorRegistry
 {

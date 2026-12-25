@@ -4,9 +4,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 通过 <c>hello</c> 七步校验后得到的客户端身份（SDS §4.4.2）。
-/// </summary>
+/// <summary>通过 <c>hello</c> 七步校验后得到的客户端身份。</summary>
 /// <param name="ProcessId">客户端进程号（内核给出，不是请求体自报）。</param>
 /// <param name="ImagePath">规范化后的镜像路径（已解重解析点、已展开 8.3 短名）。</param>
 /// <param name="ProcessStartTimeUtc">进程创建时刻（与 PID 一起防复用）。</param>
@@ -28,9 +26,7 @@ public sealed record ClientIdentity(
     bool AuthenticodeVerified,
     bool IsElevated = false);
 
-/// <summary>
-/// 身份校验的结果。<b>带具体原因</b>，不是布尔。
-/// </summary>
+/// <summary>身份校验的结果。<b>带具体原因</b>，不是布尔。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不能只返回 <c>bool</c></b>：现场只有两种输入——审计日志与用户口述"连不上"。
@@ -58,9 +54,7 @@ public sealed record ClientIdentityResolution(bool Succeeded, ClientIdentity? Id
     public static ClientIdentityResolution Fail(string reason, int? win32Error = null) => new(false, null, reason, win32Error);
 }
 
-/// <summary>
-/// <c>hello</c> 的身份校验链（SDS §4.4.2）。
-/// </summary>
+/// <summary><c>hello</c> 的身份校验链。</summary>
 public interface IClientIdentityResolver
 {
     /// <summary>在管道句柄上完成七步校验。</summary>
@@ -70,9 +64,7 @@ public interface IClientIdentityResolver
     Task<ClientIdentityResolution> ResolveAsync(SafePipeHandle pipe, int expectedSessionId, CancellationToken ct);
 }
 
-/// <summary>
-/// 七步身份校验链（SDS §4.4.2）。<b>顺序即逻辑，任一步失败立即返回。</b>
-/// </summary>
+/// <summary>七步身份校验链。<b>顺序即逻辑，任一步失败立即返回。</b></summary>
 /// <remarks>
 /// <para>
 /// <b>七步与"为什么是这个顺序"</b>：
@@ -372,9 +364,7 @@ public sealed class ClientIdentityResolver : IClientIdentityResolver
             IsElevated: isElevated));
     }
 
-    /// <summary>
-    /// 取缓存或读盘计算。<b>LRU、有界</b>，键 = PID + 创建时间（SDS §4.4.2）。
-    /// </summary>
+    /// <summary>取缓存或读盘计算。<b>LRU、有界</b>，键 = PID + 创建时间。</summary>
     /// <remarks>
     /// 键里必须带创建时间：只用 PID 时，PID 被回收后新进程会命中旧哈希 ——
     /// 那等于"用上一个人的通行证进新门"。

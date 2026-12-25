@@ -2,9 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 显卡 PCIe 链路探测（Windows PnP 设备属性）。
-/// </summary>
+/// <summary>显卡 PCIe 链路探测（Windows PnP 设备属性）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不用厂商工具</b>：本仓不想为一张卡的链路速率引入 nvidia-smi / amd 工具依赖，

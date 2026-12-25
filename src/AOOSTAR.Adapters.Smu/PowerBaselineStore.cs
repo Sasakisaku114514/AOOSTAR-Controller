@@ -8,9 +8,7 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Adapters.Smu;
 
-/// <summary>
-/// 固件基线（SDS v1.2 §8.7.3）：<c>%ProgramData%\AOOSTARController\trust\power-baseline.json</c>。
-/// </summary>
+/// <summary>固件基线：<c>%ProgramData%\AOOSTARController\trust\power-baseline.json</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么独立子目录</b>：<c>%ProgramData%\AOOSTARController</c> 被 <c>VendorToolLock</c> 授权 <c>Users:Modify</c>，

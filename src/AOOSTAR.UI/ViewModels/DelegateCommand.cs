@@ -3,15 +3,13 @@ using AOOSTAR.UI.Services.Diagnostics;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 极简 <see cref="ICommand"/>：包一个 <c>Func&lt;Task&gt;</c> + 一个可执行判定。
-/// </summary>
+/// <summary>极简 <see cref="ICommand"/>：包一个 <c>Func&lt;Task&gt;</c> + 一个可执行判定。</summary>
 /// <remarks>
 /// <para>
 /// <b><c>Execute</c> 是 <c>async void</c>，但异常不会漏到 Dispatcher</b>：
 /// <c>ICommand.Execute</c> 的签名要求 <c>void</c>，异常一旦穿出去就是"点一下程序崩"。
 /// 因此这里接一个 <c>onError</c> 回调（设置页把它接到状态条：显示 <c>DisplayCode</c> + 文案）。
-/// 显示/触控服务按契约不抛异常（SDS #81.2），这条兜底针对的是 UI 自身的缺陷。
+/// 显示/触控服务按契约不抛异常，这条兜底针对的是 UI 自身的缺陷。
 /// </para>
 /// <para>
 /// <b>执行期间不可重入</b>：切拓扑会短暂改变桌面，连点两次会把"读回"与"下一次写入"交错，
@@ -87,9 +85,7 @@ public sealed class DelegateCommand : ICommand
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }
 
-/// <summary>
-/// 带 <c>CommandParameter</c> 的极简命令（B4-2：GPU 多卡列表里"点开这一张"）。
-/// </summary>
+/// <summary>带 <c>CommandParameter</c> 的极简命令（B4-2：GPU 多卡列表里"点开这一张"）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不给 <see cref="DelegateCommand"/> 加一个可空参数</b>：那个类的执行体是

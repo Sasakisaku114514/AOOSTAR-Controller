@@ -6,7 +6,7 @@ using System.Text.Json.Serialization.Metadata;
 namespace AOOSTAR.Application.Protocol;
 
 /// <summary>
-/// 协议序列化的<b>唯一</b>配置入口（SDS §4.4.3）。所有请求/响应都必须经过它，
+/// 协议序列化的<b>唯一</b>配置入口。所有请求/响应都必须经过它，
 /// 不允许在调用点临时 <c>new JsonSerializerOptions()</c>。
 /// </summary>
 /// <remarks>
@@ -137,23 +137,7 @@ public static class ProtocolJson
     }
 }
 
-/// <summary>
-/// 从 <c>args</c> 里按<b>严格类型</b>取字段。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么不用 <c>GetProperty(...).GetInt32()</c> 直接写</b>：那会在字段缺失/类型不符时抛
-/// <see cref="InvalidOperationException"/> 或 <see cref="KeyNotFoundException"/>，
-/// 而这两者都是"程序缺陷"的形态；参数不合法的正确形态是返回 <c>false</c> 让调用方回
-/// <c>ProtocolMismatch</c> / <c>OutOfRange</c>。
-/// </para>
-/// <para>
-/// <b>为什么不接受字符串形式的数字</b>：与 <see cref="JsonNumberHandling.Strict"/> 同一理由，
-/// 这里再挡一次是因为 <see cref="JsonElement.TryGetInt32"/> 对 <c>"5"</c> 也返回 false——
-/// 但它对 <c>5.0</c>（浮点字面量的整数）同样返回 false，所以"比 <see cref="int"/> 宽的整数"
-/// 会被显式拒绝而不是静默截断，这正是我们要的方向。
-/// </para>
-/// </remarks>
+/// <summary>从 <c>args</c> 里按<b>严格类型</b>取字段。</summary>
 public static class ArgsReader
 {
     /// <summary>取 <see cref="int"/>；缺失、类型不符或超范围 → <see langword="false"/>。</summary>
@@ -262,11 +246,6 @@ public static class ArgsReader
     }
 
     /// <summary>取可空 <see cref="bool"/>：缺失或 <c>null</c> → true 且 <c>null</c>（语义见 <see cref="TryGetOptionalInt32"/>）。</summary>
-    /// <remarks>
-    /// <c>power.apply</c> / <c>power.preset</c> 的 <c>userConfirmed</c>（默认 false）与
-    /// <c>autoApplyOnBoot</c>（null = 不改）都用"省略 = 缺省值"的语义（SDS v1.2 §8.9），
-    /// 不能要求客户端显式写 <c>false</c>。
-    /// </remarks>
     public static bool TryGetOptionalBoolean(JsonElement? args, string name, out bool? value)
     {
         value = null;

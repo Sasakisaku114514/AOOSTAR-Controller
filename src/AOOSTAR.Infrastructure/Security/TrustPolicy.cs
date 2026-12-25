@@ -1,8 +1,6 @@
 namespace AOOSTAR.Infrastructure.Security;
 
-/// <summary>
-/// 信任锚（SDS §4.4.6）：安装根、允许的证书指纹、允许的镜像哈希。
-/// </summary>
+/// <summary>信任锚：安装根、允许的证书指纹、允许的镜像哈希。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么路径判定不能直接 <c>StartsWith</c>：</b>
@@ -190,9 +188,7 @@ public sealed class TrustPolicy
         return true;
     }
 
-    /// <summary>
-    /// 把路径里的重解析点<b>逐级</b>解析到最终目标。不存在 → 原样返回（没有进程能从不存在的位置加载镜像）。
-    /// </summary>
+    /// <summary>把路径里的重解析点<b>逐级</b>解析到最终目标。不存在 → 原样返回（没有进程能从不存在的位置加载镜像）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不能只解析最后一段：</b>攻击者可以在安装目录里放一个 junction

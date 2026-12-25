@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain.Ports;
 
-/// <summary>
-/// 一个可控风扇通道（SDS §4.2）。
-/// </summary>
+/// <summary>一个可控风扇通道。</summary>
 /// <param name="ControlIndex">
 /// <b>恒为 LHM 的 ControlIndex</b>，不是 tach 序号。全系统只用这一个编号当键，
 /// 映射关系由 P0-R1 的映射表给出（SDS §4.2 约定）。
@@ -28,9 +26,7 @@ public sealed record FanChannel(
     int RawMin,
     int RawMax);
 
-/// <summary>
-/// 探测结果（SDS §4.2）。
-/// </summary>
+/// <summary>探测结果。</summary>
 /// <param name="IsWritable">
 /// 是否允许进入手动控制。<b>当且仅当至少一个通道的 <see cref="FanChannel.TachIndex"/> 非 null</b>。
 /// 这条不是「大概意思」，而是 SDS §3.3 规则 4 的可执行形式：没有转速反馈的通道集合等于空集合。
@@ -62,9 +58,7 @@ public sealed record FanControlInfo(
     double MaxPercent,
     IReadOnlyList<FanChannel> Channels);
 
-/// <summary>
-/// 一次占空比写入的结果（SDS §4.2）。
-/// </summary>
+/// <summary>一次占空比写入的结果。</summary>
 /// <param name="Code">
 /// 结果码。成功 ⇔ <see cref="ErrorCode.Ok"/>。写后读回偏差超出
 /// <see cref="SafetyPolicy.ReadbackTolerancePercent"/> → <see cref="ErrorCode.ReadbackMismatch"/>；
@@ -97,9 +91,7 @@ public static class FanControlModes
     public const string Unknown = "Unknown";
 }
 
-/// <summary>
-/// 风扇控制端口（SDS §4.2）。
-/// </summary>
+/// <summary>风扇控制端口。</summary>
 /// <remarks>
 /// <para>
 /// <b>错误传播约定</b>：运行期失败不抛异常，用 <see cref="ErrorCode"/> 返回；
@@ -138,9 +130,7 @@ public interface IFanControlProvider
     /// <exception cref="OperationCanceledException">取消。</exception>
     Task<FanControlInfo> ProbeAsync(CancellationToken ct);
 
-    /// <summary>
-    /// 写占空比并按容差判定（SDS §4.2 / §3.3 规则 2）。
-    /// </summary>
+    /// <summary>写占空比并按容差判定（SDS §4.2 / §3.3 规则 2）。</summary>
     /// <remarks>
     /// <para>
     /// <b>校验顺序是契约的一部分</b>：①通道是否存在 → ②参数是否合法（范围 / NaN）→
@@ -158,7 +148,7 @@ public interface IFanControlProvider
     /// 物理不可写 → <see cref="ErrorCode.ControlUnavailable"/>（或 <see cref="ErrorCode.NotSupported"/>）。
     /// <b>不得静默成功</b>——没有转速反馈的写入无法验证，放行等于把「没验证」伪装成「已验证」。</item>
     /// <item>
-    /// <b>限斜率（SDS §3.4）由适配器兜底</b>：控制环 1 Hz 固定节拍，故一次调用等价 1 s，
+    /// <b>限斜率由适配器兜底</b>：控制环 1 Hz 固定节拍，故一次调用等价 1 s，
     /// 下发值不得超过「当前实际值 ± <c>FanLimits.MaxStepPerSecond</c>」，不做时间累积
     /// （累积由应用层按真实间隔负责，这里再算一遍就是双重限速）。
     /// 被夹住<b>不是失败</b>：返回 <see cref="ErrorCode.Ok"/> 并把夹后的值放进
@@ -174,9 +164,7 @@ public interface IFanControlProvider
     /// <exception cref="OperationCanceledException">取消。</exception>
     Task<DutyWriteResult> SetDutyAsync(int controlIndex, double percent, CancellationToken ct);
 
-    /// <summary>
-    /// 读当前实际占空比（百分比，已量化）。
-    /// </summary>
+    /// <summary>读当前实际占空比（百分比，已量化）。</summary>
     /// <returns>
     /// 通道存在 → 返回硬件当前值；硬件此刻报不出值 → <c>null</c>（<b>不得</b>用 0 兜底）。
     /// 通道不存在 → <c>null</c>。
@@ -188,9 +176,7 @@ public interface IFanControlProvider
     /// <exception cref="OperationCanceledException">取消。</exception>
     Task<double?> ReadDutyAsync(int controlIndex, CancellationToken ct);
 
-    /// <summary>
-    /// 交还固件控制（安全回退的执行原语，SDS §6.3）。
-    /// </summary>
+    /// <summary>交还固件控制（安全回退的执行原语，SDS §6.3）。</summary>
     /// <param name="controlIndex"><c>null</c> = 全部通道。</param>
     /// <remarks>
     /// <list type="bullet">
@@ -204,9 +190,7 @@ public interface IFanControlProvider
     /// <exception cref="OperationCanceledException">取消。</exception>
     Task<ErrorCode> SetDefaultAsync(int? controlIndex, CancellationToken ct);
 
-    /// <summary>
-    /// 全部通道交还固件并释放资源（卸载 / 关机路径，SDS §5.4 / §6.4）。
-    /// </summary>
+    /// <summary>全部通道交还固件并释放资源（卸载 / 关机路径，SDS §5.4 / §6.4）。</summary>
     /// <remarks>
     /// 必须幂等：关机路径与卸载路径可能先后各调一次。重复调用返回 <see cref="ErrorCode.Ok"/>。
     /// </remarks>

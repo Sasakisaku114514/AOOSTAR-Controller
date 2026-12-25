@@ -6,9 +6,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 一条已建立（或正在握手）的客户端连接（SDS §4.4.2 / §4.4.3）。
-/// </summary>
+/// <summary>一条已建立（或正在握手）的客户端连接。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么把会话状态放在连接对象里而不是放在 <c>RequestDispatcher</c> 的字典里</b>：
@@ -55,15 +53,7 @@ public sealed class IpcConnection
     /// <summary>本连接的 <c>seq</c> 校验器（每连接一个）。</summary>
     public SeqValidator Sequence { get; }
 
-    /// <summary>
-    /// 握手完成之前被拒绝的次数（M4-B 修订 A3：预认证阶段的审计限速）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么要计数</b>：拒绝本身要留痕，但未认证的连接可以按"每条消息一次"的频率
-    /// 往审计链里灌记录——审计是<b>防篡改链</b>，它被灌满之后真正有用的事件就被淹没了。
-    /// 因此预认证阶段只记第一条与连接结束时的汇总计数；认证之后的拒绝照旧逐条记
-    /// （那时的对端已经证明过身份，无法匿名刷）。
-    /// </remarks>
+    /// <summary>握手完成之前被拒绝的次数（M4-B 修订 A3：预认证阶段的审计限速）。</summary>
     public int PreAuthRejections => Volatile.Read(ref _preAuthRejections);
 
     /// <summary>记一次预认证拒绝并返回累计次数。</summary>

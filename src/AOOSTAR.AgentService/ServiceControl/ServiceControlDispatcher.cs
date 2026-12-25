@@ -3,9 +3,7 @@ using AOOSTAR.AgentService.Host;
 
 namespace AOOSTAR.AgentService.ServiceControl;
 
-/// <summary>
-/// SCM 交互的 Win32 薄壳（<b>无可测逻辑</b>；所有状态判定都在 <see cref="HostStateMachine"/>）。
-/// </summary>
+/// <summary>SCM 交互的 Win32 薄壳（<b>无可测逻辑</b>；所有状态判定都在 <see cref="HostStateMachine"/>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不用 <see cref="System.ServiceProcess.ServiceBase"/></b>：它不暴露

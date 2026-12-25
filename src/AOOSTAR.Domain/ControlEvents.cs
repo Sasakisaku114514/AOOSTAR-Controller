@@ -1,7 +1,7 @@
 namespace AOOSTAR.Domain;
 
 /// <summary>
-/// 控制事件基类（SDS §3.6）。所有事件经 ControlWorker 单线程（<c>Channel&lt;ControlEvent&gt;</c>）
+/// 控制事件基类。所有事件经 ControlWorker 单线程（<c>Channel&lt;ControlEvent&gt;</c>）
 /// 串行消费；禁止 SamplingWorker / PipeServer / SuspendResumeHook 直接改状态。
 /// </summary>
 public abstract record ControlEvent(DateTimeOffset At);

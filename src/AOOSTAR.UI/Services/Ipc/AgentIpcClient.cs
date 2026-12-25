@@ -13,13 +13,11 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>
-/// <c>AOOSTAR.Agent.v1</c> 的客户端：连接 → <c>hello</c> → 带 <c>auth</c>/<c>seq</c> 收发 → 断线重连。
-/// </summary>
+/// <summary><c>AOOSTAR.Agent.v1</c> 的客户端：连接 → <c>hello</c> → 带 <c>auth</c>/<c>seq</c> 收发 → 断线重连。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么客户端要负责 <c>seq</c></b>：服务端把"序号回退或重复"直接判成 <c>Unauthorized</c> 并断连
-/// （SDS §4.4.3）。序号是<b>每连接</b>的，重连后必须从 1 重新开始——所以序号只能和流放在同一个对象里，
+/// 。序号是<b>每连接</b>的，重连后必须从 1 重新开始——所以序号只能和流放在同一个对象里，
 /// 分成两个类就一定会出现"换了流但序号还在涨"这种只在重连后才炸的故障。
 /// </para>
 /// <para>
@@ -39,7 +37,7 @@ namespace AOOSTAR.UI.Services.Ipc;
 /// </remarks>
 public sealed class AgentIpcClient : IAgentChannel, IAsyncDisposable
 {
-    /// <summary>单帧读超时（SDS §4.4.5）。</summary>
+    /// <summary>单帧读超时。</summary>
     public static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
@@ -638,7 +636,7 @@ internal interface IAgentServerIdentityValidator
 
 /// <summary>
 /// 用管道内核事实验证 hello：服务进程 PID、创建时间、Session 0 与 LocalSystem 身份必须同时匹配，
-/// 防止普通用户用同名管道伪装服务，以及 PID 回收后冒充原服务（SDS §4.4.5）。
+/// 防止普通用户用同名管道伪装服务，以及 PID 回收后冒充原服务。
 /// </summary>
 internal sealed class WindowsNamedPipeServerIdentityValidator : IAgentServerIdentityValidator
 {
@@ -764,9 +762,7 @@ internal sealed class WindowsNamedPipeServerIdentityValidator : IAgentServerIden
     private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
 }
 
-/// <summary>
-/// 管道**服务端**所在会话的探测器（内核事实，普通用户可查）。
-/// </summary>
+/// <summary>管道**服务端**所在会话的探测器（内核事实，普通用户可查）。</summary>
 /// <remarks>
 /// <b>为什么要单独一个端口</b>：<c>GetNamedPipeServerSessionId</c> 需要真实管道句柄，
 /// 单测里造不出来；把它抽出来才能对"会话必须为 0"这条判据做确定性断言。

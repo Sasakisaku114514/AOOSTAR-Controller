@@ -50,12 +50,6 @@ public sealed record FanCurveProfileLibrary(
     public const int CurrentVersion = 1;
 
     /// <summary>配置库容量上限：只在新增加时判定，读取不截断。</summary>
-    /// <remarks>
-    /// 20 份是"够用且还能一眼扫完"的量：5 寸屏的下拉列表超过一屏半就难以定位，
-    /// 而每条曲线只有 3–8 个点，容量限制的真实目的是防误触反复"另存为"把库塞满。
-    /// <b>读取不按上限截断</b>：手改/旧版本留下的 21 条应当原样呈现，
-    /// 由用户在界面上删掉多余的；读的时候悄悄丢一条，等于让用户的配置凭空消失。
-    /// </remarks>
     public const int MaxProfiles = 20;
 
     /// <summary>名称最大长度（按 Unicode 码位计，一个 emoji 算 1 个字符）。</summary>
@@ -133,9 +127,7 @@ public interface IFanCurveProfileStore
     FanCurveProfileWriteResult Delete(string id);
 }
 
-/// <summary>
-/// 配置库校验失败的原因：**字典键 + 参数**，不是渲染好的句子（M11-B1）。
-/// </summary>
+/// <summary>配置库校验失败的原因：**字典键 + 参数**，不是渲染好的句子。</summary>
 /// <remarks>
 /// <b>为什么不能直接返回中文</b>：校验发生在服务层，那里没有语言服务；把句子直接拼好，
 /// 界面切到英文之后这些提示仍然全是中文——而它们正是"保存失败"时用户唯一能看到的原因。
@@ -339,9 +331,7 @@ public sealed class JsonFileFanCurveProfileStore : IFanCurveProfileStore
 {
     private const string LogModule = "fan.profiles";
 
-    /// <summary>
-    /// 序列化选项：缩进 + 不转义中文。
-    /// </summary>
+    /// <summary>序列化选项：缩进 + 不转义中文。</summary>
     /// <remarks>
     /// <b>为什么不转义</b>：这份文件是给人排障/手工备份用的，<c>\u591c\u95f4</c> 这种形式
     /// 让"打开看一眼"失去意义。它只落在本机用户目录，不存在嵌入 HTML 的转义风险。

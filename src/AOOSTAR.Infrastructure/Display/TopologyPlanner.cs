@@ -4,9 +4,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Display;
 
-/// <summary>
-/// 拓扑规划要处理的两个"组"（SDS §5.7 #79.3）。
-/// </summary>
+/// <summary>拓扑规划要处理的两个"组"。</summary>
 public enum TopologyGroup
 {
     /// <summary>内部组：<c>targetAvailable==1 ∧ outputTechnology == INTERNAL</c>。</summary>
@@ -16,9 +14,7 @@ public enum TopologyGroup
     PhysicalExternal = 1,
 }
 
-/// <summary>
-/// 一条显示 path 的<b>轻量投影</b>（<see cref="TopologyPlanner"/> 的唯一输入模型）。
-/// </summary>
+/// <summary>一条显示 path 的<b>轻量投影</b>（<see cref="TopologyPlanner"/> 的唯一输入模型）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不用 <c>DISPLAYCONFIG_PATH_INFO</c> 直接当输入</b>：那个结构体属于 Win32，
@@ -95,22 +91,7 @@ public sealed record TopologyPlan(
     public bool Ok => Code == DisplayCode.Ok;
 }
 
-/// <summary>
-/// 拓扑规划（SDS §5.7 #79.3 / #79.4 / #79.5 / #79.6）：<b>纯函数，零 P/Invoke</b>。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么这些规则必须离开平台实现</b>：它们的失效方式都是"看起来成功"——
-/// 提交 5 条同 target 的配置时 <c>VALIDATE</c> 返回 0；source 共用时得到的是 clone 而不是 extend；
-/// 两个 idx 只置一个时返回 87 但错误码不指向根因。这类缺陷只能在"输入→输出"层面钉死，
-/// 而真机上根本无法构造（395 只有一块屏）。
-/// </para>
-/// <para>
-/// <b>唯一一份物理外接过滤器</b>（#79.3）：<see cref="IsPhysicalExternalGroupMember"/> 同时供
-/// `newPaths` 构造与 <c>DisplayState.HasPhysicalExternal</c> 使用。两处各写一遍，等于让
-/// "按钮说外接屏存在"与"提交时找不到外接屏"可以同时为真。
-/// </para>
-/// </remarks>
+/// <summary>拓扑规划：<b>纯函数，零 P/Invoke</b>。</summary>
 public static class TopologyPlanner
 {
     // ── flag 组合（#79.6，常量唯一来源，禁止在别处写魔法数） ────────────────
@@ -143,9 +124,7 @@ public static class TopologyPlanner
     public const uint InternalFallbackFlags =
         DisplayConfigNative.SdcTopologyInternal | DisplayConfigNative.SdcApply | DisplayConfigNative.SdcPathPersistIfRequired;
 
-    /// <summary>
-    /// 阶段 A「点亮扩展」：<c>TOPOLOGY_EXTEND | APPLY | PATH_PERSIST_IF_REQUIRED</c>（SDS §7.2）。
-    /// </summary>
+    /// <summary>阶段 A「点亮扩展」：<c>TOPOLOGY_EXTEND | APPLY | PATH_PERSIST_IF_REQUIRED</c>。</summary>
     /// <remarks>
     /// <b>刻意不带 <c>SAVE_TO_DATABASE</c></b>：落库只发生在六条读回校验全过之后的
     /// <see cref="ApplyPositionsPersistFlags"/> 那一次。这里带上的 <c>PATH_PERSIST_IF_REQUIRED</c>
@@ -155,9 +134,7 @@ public static class TopologyPlanner
     public const uint ExtendedTopologyFlags =
         DisplayConfigNative.SdcTopologyExtend | DisplayConfigNative.SdcApply | DisplayConfigNative.SdcPathPersistIfRequired;
 
-    /// <summary>
-    /// 阶段 B 第一档：<c>USE_SUPPLIED | APPLY</c>（不通融，SDS §7.2）。
-    /// </summary>
+    /// <summary>阶段 B 第一档：<c>USE_SUPPLIED | APPLY</c>（不通融，SDS §7.2）。</summary>
     /// <remarks>
     /// <b>不带 <c>ALLOW_CHANGES</c></b>：这一档的用途就是"精确摆位"，系统一旦被允许微调，
     /// 六条校验里"外接在 (0,0)"这条会变成随机结果。
@@ -169,9 +146,7 @@ public static class TopologyPlanner
     public const uint ApplyPositionsAllowChangesFlags =
         ApplyPositionsExactFlags | DisplayConfigNative.SdcAllowChanges;
 
-    /// <summary>
-    /// 阶段 B 落库档：<see cref="ApplyPositionsExactFlags"/> <c>| SAVE_TO_DATABASE</c>（SDS §7.2）。
-    /// </summary>
+    /// <summary>阶段 B 落库档：<see cref="ApplyPositionsExactFlags"/> <c>| SAVE_TO_DATABASE</c>。</summary>
     /// <remarks>
     /// <para>
     /// <b>只在 Exact 档成功时用</b>。落库那一次的 flag 必须与"刚刚成功的那一档"一致：
@@ -278,9 +253,7 @@ public static class TopologyPlanner
         && candidate.HasMonitorDevicePath
         && IsPhysicalExternalTechnology(candidate.OutputTechnology);
 
-    /// <summary>
-    /// 从"全部 target 视图"里挑出<b>物理外接组</b>的成员（<see cref="IsPhysicalExternalGroupMember"/> 是唯一判据）。
-    /// </summary>
+    /// <summary>从"全部 target 视图"里挑出<b>物理外接组</b>的成员（<see cref="IsPhysicalExternalGroupMember"/> 是唯一判据）。</summary>
     /// <param name="candidates">去重后的 path 候选（<c>QDC_ALL_PATHS</c> 的轻量投影）。</param>
     /// <param name="targets">跨层视图（含不活动的）。</param>
     /// <remarks>
@@ -449,20 +422,12 @@ public static class TopologyPlanner
             diagnostics);
     }
 
-    /// <summary>
-    /// 为<b>一组</b>被选 target 决定 sourceInfo（#79.4 的三级取值，含"不得共用 sourceId"）。
-    /// </summary>
+    /// <summary>为<b>一组</b>被选 target 决定 sourceInfo（#79.4 的三级取值，含"不得共用 sourceId"）。</summary>
     /// <param name="paths">全部 path 的轻量投影。</param>
     /// <param name="selectedTargetIds">被选 target 的编号（顺序即分配顺序）。</param>
     /// <param name="diagnostics">追加证据（逐级记录取到哪一条）。</param>
     /// <param name="assignments">每块 target 的 source 决策；失败时为空。</param>
     /// <returns>是否全部成功；任一 target 取不到 sourceInfo 即 false。</returns>
-    /// <remarks>
-    /// <b>为什么单独暴露这一层</b>：当前两种组都只选一块 target，"共用 sourceId"这条规则在
-    /// 端到端路径上不可达，而它恰恰是"两块屏变成 clone"的根因。把决策抽出来之后，
-    /// 这条规则可以被<b>直接</b>钉死（传两块 target 进去看拿到的 sourceId 是否不同），
-    /// 而不是等某个里程碑真的放开多外接再补测。
-    /// </remarks>
     public static bool TryDecideSources(
         IReadOnlyList<DisplayPathCandidate> paths,
         IReadOnlyList<uint> selectedTargetIds,
@@ -567,9 +532,7 @@ public static class TopologyPlanner
         return true;
     }
 
-    /// <summary>
-    /// 多块候选屏里选一块：<c>MONITORINFOF_PRIMARY</c> 优先，无主取面积最大，面积并列取下标最小。
-    /// </summary>
+    /// <summary>多块候选屏里选一块：<c>MONITORINFOF_PRIMARY</c> 优先，无主取面积最大，面积并列取下标最小。</summary>
     /// <remarks>
     /// <b>为什么不是"第一块"</b>：<c>QueryDisplayConfig</c> 的返回顺序不承诺与桌面主屏一致
     /// （395 上同一 target 的 5 条 path 的先后就与 source 编号有关）。用户期望"沿主屏那条链路继续用"，

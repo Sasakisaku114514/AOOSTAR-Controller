@@ -10,9 +10,7 @@ namespace AOOSTAR.Infrastructure.Capability;
 /// <param name="Diagnostics">解析、验签、匹配、校验产生的全部诊断。</param>
 public sealed record CapabilityLoadResult(CapabilityCatalog Catalog, IReadOnlyList<CapabilityDiagnostic> Diagnostics);
 
-/// <summary>
-/// 能力目录（SDS §4.5）：加载 <c>capability.json</c>、按优先级取值、运行时复核。
-/// </summary>
+/// <summary>能力目录：加载 <c>capability.json</c>、按优先级取值、运行时复核。</summary>
 /// <remarks>
 /// <para>
 /// <b>失败方向恒定</b>：验签失败、schema 不识别、JSON 不合法、探测失败——全部收敛成
@@ -316,9 +314,7 @@ public sealed class CapabilityCatalog
     /// <summary>便捷查询：只要状态。</summary>
     public CapabilityState GetState(string featureId) => Query(featureId).State;
 
-    /// <summary>
-    /// 运行时复核（SDS §4.5 规则 4）：对每个 <c>Supported</c>/<c>PendingGate</c> 项执行其 detection。
-    /// </summary>
+    /// <summary>运行时复核（SDS §4.5 规则 4）：对每个 <c>Supported</c>/<c>PendingGate</c> 项执行其 detection。</summary>
     /// <remarks>
     /// <para>
     /// <b>降级规则</b>：探测失败 → 曾有值（<c>Supported</c>）变 <see cref="CapabilityState.UnavailableStale"/>，

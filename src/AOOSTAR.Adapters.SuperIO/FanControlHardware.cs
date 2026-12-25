@@ -24,9 +24,7 @@ public enum FanChannelMode
     Default = 2,
 }
 
-/// <summary>
-/// 一个可写的风扇控制通道（<b>不含任何 LHM 类型</b>）。
-/// </summary>
+/// <summary>一个可写的风扇控制通道（<b>不含任何 LHM 类型</b>）。</summary>
 /// <remarks>
 /// <para>
 /// 这层抽象的唯一目的是让「校验顺序 → 限斜率 → 写 → 读回 → 容差判定」可以在无驱动、无硬件的 CI 上
@@ -80,9 +78,7 @@ public interface IFanControlChannel
     /// <summary>当前通道模式；用于探测汇总与「回退后是否真的交还固件」。</summary>
     FanChannelMode Mode { get; }
 
-    /// <summary>
-    /// 硬件当前占空比（百分比）；<c>null</c> = 此刻不可读。
-    /// </summary>
+    /// <summary>硬件当前占空比（百分比）；<c>null</c> = 此刻不可读。</summary>
     /// <remarks>
     /// <c>null</c> 在 IT8613E 上是正常路径（PWM 寄存器 bit7=1 表示固件自动模式）；
     /// 写入后 bit7 被清零，同一通道随即变得可读。因此「先 null 后读得到」不是异常，
@@ -111,11 +107,9 @@ public interface IFanControlHardware
     /// <summary>硬件名（例如 <c>ITE IT8613E</c>），用于匹配 per-SKU 映射表与进日志。</summary>
     string HardwareName { get; }
 
-    /// <summary>
-    /// 全部控制通道，按 <see cref="IFanControlChannel.ControlIndex"/> 升序且顺序稳定。
-    /// </summary>
+    /// <summary>全部控制通道，按 <see cref="IFanControlChannel.ControlIndex"/> 升序且顺序稳定。</summary>
     /// <remarks>
-    /// 顺序稳定是端口级硬约束（SDS §4.2）：按枚举顺序当索引会让「写第 2 个风扇」在下次探测后指到别的通道，
+    /// 顺序稳定是端口级硬约束：按枚举顺序当索引会让「写第 2 个风扇」在下次探测后指到别的通道，
     /// 这类错误只在目标机上复现，表现为「风扇偶尔抽风」。
     /// </remarks>
     IReadOnlyList<IFanControlChannel> Channels { get; }
@@ -124,9 +118,7 @@ public interface IFanControlHardware
     void Refresh();
 }
 
-/// <summary>
-/// 在设备门内执行「一次完整的硬件交互」的会话（写 + 读回必须在同一次占用内完成）。
-/// </summary>
+/// <summary>在设备门内执行「一次完整的硬件交互」的会话（写 + 读回必须在同一次占用内完成）。</summary>
 /// <remarks>
 /// <para>
 /// 为什么不是直接暴露 <see cref="IFanControlHardware"/>：活句柄不能跨门使用。把「取硬件 → op」合成

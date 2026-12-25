@@ -7,9 +7,7 @@ namespace AOOSTAR.AgentService.Composition;
 /// <param name="Value">依赖实例；<c>null</c> = 漏接线。</param>
 public readonly record struct HostPart(string Name, object? Value);
 
-/// <summary>
-/// 装配自检：把「必须接线的东西是否非 null」一次性查完，缺一个就点名。
-/// </summary>
+/// <summary>装配自检：把「必须接线的东西是否非 null」一次性查完，缺一个就点名。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么值得专门写一个类</b>：M4-A/M4-B 的移交项里有四条是「必须传某个参数，忘了就静默失效」的

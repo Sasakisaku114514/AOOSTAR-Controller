@@ -4,9 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace AOOSTAR.AgentService.Smart;
 
-/// <summary>
-/// CrystalDiskInfo 文本报告解析器（SDS §3.3，纯函数、无 IO、无异常）。
-/// </summary>
+/// <summary>CrystalDiskInfo 文本报告解析器（SDS §3.3，纯函数、无 IO、无异常）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么编码不能由 ini 推断</b>：CDI 按进程 ANSI 代码页落盘，且退出时回写 ini——
@@ -253,9 +251,7 @@ public sealed class CrystalDiskInfoParser : ICdiParser
         return result;
     }
 
-    /// <summary>
-    /// 按盘身份匹配（SDS §3.2 置信度分级）：SN 精确 → Model 规范化相等 → Model 前缀；全不中返回 null。
-    /// </summary>
+    /// <summary>按盘身份匹配（SDS §3.2 置信度分级）：SN 精确 → Model 规范化相等 → Model 前缀；全不中返回 null。</summary>
     /// <param name="disks">解析出的盘列表。</param>
     /// <param name="serial">请求里的序列号（可空：桥接盘无 SN 时上层只带 model）。</param>
     /// <param name="model">请求里的型号（可空）。</param>

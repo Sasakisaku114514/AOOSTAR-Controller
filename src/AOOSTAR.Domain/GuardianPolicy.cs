@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain;
 
-/// <summary>
-/// Guardian（M5 看门狗，SDS §5.5）的全部跨进程安全参数。
-/// </summary>
+/// <summary>Guardian（M5 看门狗，SDS §5.5）的全部跨进程安全参数。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么放 Domain 层（M5 计划 §4 决策 1）</b>：这些值是服务与 Guardian 两个进程<b>共享</b>的安全契约
@@ -17,18 +15,14 @@ namespace AOOSTAR.Domain;
 /// </remarks>
 public static class GuardianPolicy
 {
-    /// <summary>
-    /// 存活判定 tick 周期：2 s（SDS §5.5）。
-    /// </summary>
+    /// <summary>存活判定 tick 周期：2 s。</summary>
     /// <remarks>
     /// 与服务心跳写入间隔（<c>HostTick.HeartbeatInterval</c>，同为 2 s）同源：
     /// 判定节拍粗于写入节拍会漏判，细于写入节拍只是在重复看同一份心跳。
     /// </remarks>
     public static readonly TimeSpan LivenessTick = TimeSpan.FromSeconds(2);
 
-    /// <summary>
-    /// 心跳陈旧阈值：6 s（= 3 次心跳周期，SDS §5.5 #1）。
-    /// </summary>
+    /// <summary>心跳陈旧阈值：6 s（= 3 次心跳周期，SDS §5.5 #1）。</summary>
     /// <remarks>
     /// <b>不复用 <see cref="SafetyPolicy.StaleTimeout"/>（5 s）</b>：那是读数语义（采样 1 s 一次），
     /// 这是心跳语义（写入 2 s 一次）——3 个写入周期才判陈旧，容忍 2 次丢写（文件被并发读时
@@ -36,9 +30,7 @@ public static class GuardianPolicy
     /// </remarks>
     public static readonly TimeSpan StaleTimeout = TimeSpan.FromSeconds(6);
 
-    /// <summary>
-    /// 进入判决窗口所需的连续 miss 次数：3（= 6 s，SDS §5.5）。
-    /// </summary>
+    /// <summary>进入判决窗口所需的连续 miss 次数：3（= 6 s，SDS §5.5）。</summary>
     /// <remarks>
     /// 一次 miss 可能是瞬时抖动（读文件撞上原子替换、互斥体探测的毫秒级竞态）；
     /// 3 次 = 连续 6 s 全部信号缺失，抖动无法解释。判定语义（计划 §4 决策 10）：
@@ -46,19 +38,10 @@ public static class GuardianPolicy
     /// </remarks>
     public const int MissThreshold = 3;
 
-    /// <summary>
-    /// 判决窗口：10 s（SDS §5.5 / ADR-11 裁决）。
-    /// </summary>
-    /// <remarks>
-    /// 进入 Judgment 后继续观察：窗口内任一拍恢复 → 回 Monitoring；窗口期满仍 miss → 判死。
-    /// 这 10 s 是给「服务慢但活着」（例如 GC 停顿、驱动卡顿后自愈）的最后机会，
-    /// 代价是回退最坏延迟多 10 s——预算链（6 + 10 + 2 + **15** + 2 + 1 = 36 s）已按它核算（SDS #68；初始化取 `ProviderInitBudget` 上限 15 s，不是实测 9.8 s）。
-    /// </remarks>
+    /// <summary>判决窗口：10 s（SDS §5.5 / ADR-11 裁决）。</summary>
     public static readonly TimeSpan JudgmentWindow = TimeSpan.FromSeconds(10);
 
-    /// <summary>
-    /// 抢跨进程设备锁（<c>Global\AOOSTAR.DeviceAccess</c>）的超时：2 s（SDS §5.5）。
-    /// </summary>
+    /// <summary>抢跨进程设备锁（<c>Global\AOOSTAR.DeviceAccess</c>）的超时：2 s。</summary>
     /// <remarks>
     /// 判死时服务进程已死，锁通常已被内核释放（<c>AbandonedMutexException</c> → 视为成功获取）；
     /// 2 s 是给「服务其实还卡着但心跳恰好连续 miss」的误判场景留的让路窗口——
@@ -67,9 +50,7 @@ public static class GuardianPolicy
     /// </remarks>
     public static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(2);
 
-    /// <summary>
-    /// provider 全开初始化预算：15 s（SDS §5.5 #68 修正）。
-    /// </summary>
+    /// <summary>provider 全开初始化预算：15 s（SDS §5.5 #68 修正）。</summary>
     /// <remarks>
     /// 目标机全开 <c>Computer.Open()</c> 实测 <b>9805 ms</b>（M3 证据，含 PawnIO 首次加载 +
     /// ADL/存储/内存枚举）；原 SDS「初始化 ≤1 s」与实测矛盾，M5 裁决修正（#68）。
@@ -78,9 +59,7 @@ public static class GuardianPolicy
     /// </remarks>
     public static readonly TimeSpan ProviderInitBudget = TimeSpan.FromSeconds(15);
 
-    /// <summary>
-    /// <c>SetDefaultAsync</c>（全通道交还固件）预算：2 s（SDS §5.5）。
-    /// </summary>
+    /// <summary><c>SetDefaultAsync</c>（全通道交还固件）预算：2 s。</summary>
     /// <remarks>
     /// 单路 <c>SetDefault</c> 实测接近 1 s（目标机），多通道顺序执行 2 s 是经验上界；
     /// 超时意味着「无法证明已交还固件」，按失败处理——宁可让审计记一条 <c>fallback-failed</c>
@@ -88,9 +67,7 @@ public static class GuardianPolicy
     /// </remarks>
     public static readonly TimeSpan SetDefaultBudget = TimeSpan.FromSeconds(2);
 
-    /// <summary>
-    /// 回退读回预算：1 s（SDS §5.5）。
-    /// </summary>
+    /// <summary>回退读回预算：1 s。</summary>
     /// <remarks>
     /// 读回 = 全通道 <c>ProbeAsync</c>（一次 <c>Update()</c> 刷新 + 模式汇总），
     /// 预算与 SetDefault 同量级但更短——读不回就判失败（SDS §3.3 规则 2 的 Guardian 版），

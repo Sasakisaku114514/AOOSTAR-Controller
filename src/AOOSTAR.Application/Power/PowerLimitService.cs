@@ -5,9 +5,7 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Application.Power;
 
-/// <summary>
-/// 一次功耗下发的结果：<see cref="Code"/> 是最终结论，<see cref="Reason"/> 只在<b>没有发生写入</b>时为门禁原因。
-/// </summary>
+/// <summary>一次功耗下发的结果：<see cref="Code"/> 是最终结论，<see cref="Reason"/> 只在<b>没有发生写入</b>时为门禁原因。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么 <see cref="Reason"/> 与 <see cref="Result"/> 互斥</b>：
@@ -38,9 +36,7 @@ public sealed record ApplyOutcome(ErrorCode Code, string? Reason, PowerApplyResu
         new(result.Code, null, result, at);
 }
 
-/// <summary>
-/// 功耗下发编排（SDS §8.3 / §8.4）：只做<b>门禁顺序 + 白名单校验 + 审计素材</b>，不做事务。
-/// </summary>
+/// <summary>功耗下发编排：只做<b>门禁顺序 + 白名单校验 + 审计素材</b>，不做事务。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么事务不在服务层（#98）</b>：<see cref="IPowerLimitProvider.ApplyAsync"/> 一次调用内部是
@@ -56,14 +52,14 @@ public sealed record ApplyOutcome(ErrorCode Code, string? Reason, PowerApplyResu
 /// <list type="number">
 /// <item><b>锁</b>最前：厂商工具在写的时候，连"读基线"都会读到对方刚写的值（读也不是只读）。
 /// 而且锁拿不到就立刻返回，不产生任何设备 IO。</item>
-/// <item><b>AC/DC</b> 第二：DC 的功耗窗没有标定（SDS §8.4），在电池上按 AC 的值写等于把
+/// <item><b>AC/DC</b> 第二：DC 的功耗窗没有标定，在电池上按 AC 的值写等于把
 /// 续航交给一个没测过的假设。<b>先判 DC 再读基线</b>，是为了省掉一次 61 s 级别的 SMU 往返。</item>
 /// <item><b>基线</b>第三：见 <see cref="ApplyAsync"/> 的注释——读不到快照就一个字节都不写。</item>
 /// <item><b>区间</b>最后：它是纯计算，放在唯一可能失败的 IO 之前的最后一道，且不需要设备。</item>
 /// </list>
 /// </para>
 /// <para>
-/// <b>本类不判 capability</b>：写硬件的唯一闸是 capability 五维 match（SDS #96），
+/// <b>本类不判 capability</b>：写硬件的唯一闸是 capability 五维 match，
 /// 那由上层（组合根 / 控制面）在构造或调用前判定。这里再判一次会出现两套真相，
 /// 且服务层拿不到 capability 快照就无法判"未实测"。P0-R3 未过时适配器自身返回
 /// <see cref="ErrorCode.NotSupported"/>，语义不会漏。
@@ -71,31 +67,31 @@ public sealed record ApplyOutcome(ErrorCode Code, string? Reason, PowerApplyResu
 /// </remarks>
 public sealed class PowerLimitService : IPowerApplyGate
 {
-    /// <summary>门禁原因：厂商工具持有互斥锁（SDS §8.4）。</summary>
+    /// <summary>门禁原因：厂商工具持有互斥锁。</summary>
     public const string ReasonVendorLockHeld = "vendor-lock-held";
 
-    /// <summary>门禁原因：电池供电，DC 白名单未标定（SDS §8.4）。</summary>
+    /// <summary>门禁原因：电池供电，DC 白名单未标定。</summary>
     public const string ReasonDcNotCalibrated = "dc-not-calibrated";
 
     /// <summary>门禁原因：写前快照读不全（SDS §8.3「一个字节都不写」）。</summary>
     public const string ReasonBaselineUnavailable = "baseline-unavailable";
 
-    /// <summary>门禁原因：预设值越出硬夹或不在该档区间（SDS §8.2）。</summary>
+    /// <summary>门禁原因：预设值越出硬夹或不在该档区间。</summary>
     public const string ReasonInvalidArgument = "invalid-argument";
 
-    /// <summary>门禁原因：上浮请求的封装温度超过 <see cref="PowerPreset.UpshiftTemperatureLimitC"/>（SDS v1.2 §8.8.2）。</summary>
+    /// <summary>门禁原因：上浮请求的封装温度超过 <see cref="PowerPreset.UpshiftTemperatureLimitC"/>。</summary>
     public const string ReasonTemperatureGate = "temperature-gate";
 
     /// <summary>门禁原因：上浮请求拿不到新鲜封装温度（读不到或帧陈旧，一律 fail-closed，SDS v1.2 §8.8.2）。</summary>
     public const string ReasonTemperatureGateUnavailable = "temperature-gate:unavailable";
 
-    /// <summary>门禁原因：无法证明目标不超过固件基线且用户未确认（SDS v1.2 §8.8.3）。</summary>
+    /// <summary>门禁原因：无法证明目标不超过固件基线且用户未确认。</summary>
     public const string ReasonConfirmationRequired = "confirmation-required";
 
     /// <summary>门禁原因：档位名不在 quiet/balanced/performance 之内（SDS v1.2 §8.9 ③）。</summary>
     public const string ReasonUnknownPreset = "unknown-preset";
 
-    /// <summary>审计串：拿到厂商工具锁并进入事务（SDS v1.2 §8.5）。</summary>
+    /// <summary>审计串：拿到厂商工具锁并进入事务。</summary>
     public const string AuditPowerLockAcquired = "power-lock:acquired";
 
     /// <summary>审计串前缀：没拿到厂商工具锁（SDS v1.2 §8.5；<c>:held</c> = 被占用，<c>:unavailable:</c> = 锁建立不起来）。</summary>
@@ -162,7 +158,7 @@ public sealed class PowerLimitService : IPowerApplyGate
     /// 承载"不得静默"的事实：锁建立不起来、锁释放失败、lock 审计（§8.5）、偏好写盘失败。
     /// </param>
     /// <param name="temperatureSource">
-    /// 封装温度的新鲜读数源（SDS v1.2 §8.8.2）。<c>null</c> = 温度闸按"读不到"处理：
+    /// 封装温度的新鲜读数源。<c>null</c> = 温度闸按"读不到"处理：
     /// 纯降额仍可写，任何上浮一律拒绝（fail-closed，方向安全）。
     /// </param>
     /// <param name="baselineStore">
@@ -170,7 +166,7 @@ public sealed class PowerLimitService : IPowerApplyGate
     /// 纯降额仍放行，上浮必须 <paramref name="userConfirmed"/>。
     /// </param>
     /// <param name="presetStore">
-    /// 档位偏好存储（SDS v1.2 §8.6）。<c>null</c> = 不持久化偏好（硬件写入照常，只在内存里生效一次）。
+    /// 档位偏好存储。<c>null</c> = 不持久化偏好（硬件写入照常，只在内存里生效一次）。
     /// </param>
     /// <exception cref="ArgumentNullException">任一依赖为 null。</exception>
     public PowerLimitService(
@@ -269,9 +265,7 @@ public sealed class PowerLimitService : IPowerApplyGate
             ct);
     }
 
-    /// <summary>
-    /// 按档位名下发（IPC <c>power.preset</c> 的入口，SDS v1.2 §8.9）。
-    /// </summary>
+    /// <summary>按档位名下发（IPC <c>power.preset</c> 的入口，SDS v1.2 §8.9）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么入口是档位名而不是 <see cref="PowerPreset"/> 对象</b>（计划 v0.2 P2-14）：
@@ -300,14 +294,7 @@ public sealed class PowerLimitService : IPowerApplyGate
         CancellationToken ct) =>
         ApplyAsync(presetName, userConfirmed, autoApplyOnBoot, persistPreference: true, ct);
 
-    /// <summary>
-    /// 按档位名下发，并显式声明"这次动作要不要落偏好"（设计 §3.5）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么持久化跟着用户动作走、而不跟着"应用"走</b>：开机恢复也会调用本方法，
-    /// 若它顺手写盘，每次开机都会刷新 <c>UpdatedAt</c>、把自定义"归并"成档位名，写失败还会
-    /// 每次开机留一条假告警。恢复路径因此传 <c>false</c>。
-    /// </remarks>
+    /// <summary>按档位名下发，并显式声明"这次动作要不要落偏好"（设计 §3.5）。</summary>
     /// <param name="presetName">档位名（大小写不敏感）；<c>null</c> = 只改偏好不碰硬件。</param>
     /// <param name="userConfirmed">用户是否已确认上浮（仅本次有效，不记忆）。</param>
     /// <param name="autoApplyOnBoot">开机自动恢复开关；<c>null</c> = 不改。</param>
@@ -381,9 +368,7 @@ public sealed class PowerLimitService : IPowerApplyGate
         return outcome;
     }
 
-    /// <summary>
-    /// 按原始三元组下发（IPC <c>power.apply</c> 的入口，M7 P0-R3 #105）。
-    /// </summary>
+    /// <summary>按原始三元组下发（IPC <c>power.apply</c> 的入口，M7 P0-R3 #105）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么需要这个重载</b>：协议里的 <c>stapmW/pptFastW/pptSlowW</c> 是可选字段
@@ -411,24 +396,7 @@ public sealed class PowerLimitService : IPowerApplyGate
     public Task<ApplyOutcome> ApplyAsync(PowerLimitTarget target, bool userConfirmed, CancellationToken ct) =>
         ApplyAsync(target, userConfirmed, persistPreference: true, ct);
 
-    /// <summary>
-    /// 按原始三元组下发，并显式声明"这次动作要不要落偏好"（设计 §3.2 / §3.5）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>三分量齐全才记自定义</b>：齐全时记 <c>(null, triple)</c>，下次开机可以整组恢复。
-    /// </para>
-    /// <para>
-    /// <b>部分目标不持久化恢复目标</b>：任一分为 <c>null</c> 时降为 settings-only（<c>(null, null)</c>）。
-    /// 保留旧三元组会在下次开机把用户刚改的分量覆盖回去——正是本设计要消灭的"设置莫名丢失"；
-    /// 而写一条残缺三元组会让读侧判非法，连开关一起丢。<c>Ok</c> 只代表这次写成功，
-    /// 不代表开机会恢复，协议客户端不应期待相反行为。
-    /// </para>
-    /// <para>
-    /// <b>不做"等于某档位就记档位名"的归并</b>：自定义路径恒发 <c>(w, w, w)</c>，与档位三元组
-    /// 永不逐分量相等，该分支只可能被协议客户端触发，却会改写用户显式填的自定义语义。
-    /// </para>
-    /// </remarks>
+    /// <summary>按原始三元组下发，并显式声明"这次动作要不要落偏好"（设计 §3.2 / §3.5）。</summary>
     /// <param name="target">目标三元组（<c>null</c> = 该项不改动）。</param>
     /// <param name="userConfirmed">用户是否已确认上浮（仅本次有效，不记忆）。</param>
     /// <param name="persistPreference"><c>false</c> = 本次调用<b>一个字节都不写</b>偏好文件（开机恢复用）。</param>
@@ -537,7 +505,7 @@ public sealed class PowerLimitService : IPowerApplyGate
         return true;
     }
 
-    /// <summary>唯一内核：锁 → AC → 当前值 → 区间 → 温度闸 → 确认闸 → 一次事务调用（SDS v1.2 §8.8）。</summary>
+    /// <summary>唯一内核：锁 → AC → 当前值 → 区间 → 温度闸 → 确认闸 → 一次事务调用。</summary>
     /// <remarks>
     /// <b>双闸只对上浮生效</b>：三分量均不高于当前值（纯降额）时既不读温度也不查基线——
     /// 温度闸的存在理由是"高温不许再加功耗"，纯降额不可能加热；确认闸的存在理由是
@@ -698,9 +666,7 @@ public sealed class PowerLimitService : IPowerApplyGate
             ? record with { AutoApplyOnBoot = autoApplyOnBoot, UpdatedAt = now }
             : new PowerPresetRecord(Preset: null, autoApplyOnBoot, now));
 
-    /// <summary>
-    /// 加锁的"读 → 拼 → 写"（设计 §3.1 / §3.4）；写失败只审计，不抛。
-    /// </summary>
+    /// <summary>加锁的"读 → 拼 → 写"（设计 §3.1 / §3.4）；写失败只审计，不抛。</summary>
     /// <remarks>
     /// <para>
     /// 四个入口共用这一处锁与这一处失败处理：分散成四份实现时，任何一份漏了锁或漏了审计，
@@ -749,9 +715,7 @@ public sealed class PowerLimitService : IPowerApplyGate
         }
     }
 
-    /// <summary>
-    /// 恢复固件默认功耗策略（SDS §8.5）：透传适配器结果，契约是「恢复固件默认、幂等」。
-    /// </summary>
+    /// <summary>恢复固件默认功耗策略：透传适配器结果，契约是「恢复固件默认、幂等」。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么这里也要拿锁</b>：恢复同样是写硬件。若厂商工具正在写，我们的"恢复默认"会和它的
@@ -791,11 +755,6 @@ public sealed class PowerLimitService : IPowerApplyGate
     /// <see cref="IVendorToolLock.UnavailableReason"/> 非空时单独留审计——"锁建立不起来"重试无用，
     /// 与"厂商工具正在跑"是两种完全不同的运维结论，混成一条会让排障方向跑偏。
     /// </summary>
-    /// <remarks>
-    /// <b>结果必须留审计（SDS v1.2 §8.5）</b>：<c>power-lock:acquired</c> / <c>power-lock:missing:&lt;reason&gt;</c>。
-    /// M10-1 遗留——现场"读了但写不进去"时无法区分"锁被厂商工具占着"与"我们自己失败"；
-    /// provider 内部拿不到锁，锁状态只能由本层留痕。
-    /// </remarks>
     private bool TryAcquireVendorLock()
     {
         if (_vendorLock.TryAcquire(_vendorLockWait))

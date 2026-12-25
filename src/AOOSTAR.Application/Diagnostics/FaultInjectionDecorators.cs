@@ -66,9 +66,7 @@ public static class FaultInjection
     }
 }
 
-/// <summary>
-/// 传感器源装饰器：在 <see cref="ISensorProvider.ReadAsync"/> 的返回帧上做 stale / rpm0 改写。
-/// </summary>
+/// <summary>传感器源装饰器：在 <see cref="ISensorProvider.ReadAsync"/> 的返回帧上做 stale / rpm0 改写。</summary>
 /// <remarks>
 /// <para>
 /// 改写发生在「provider 读出之后、泵消费之前」，因此 <see cref="AOOSTAR.Application.Safety.CriticalTemperatureMonitor"/>
@@ -81,7 +79,7 @@ public static class FaultInjection
 /// </para>
 /// <para>
 /// <b>rpm0 为什么只改非空读数</b>：<c>ISensorProvider</c> 的契约是
-/// <c>State == Supported ⇔ Value != null</c>（SDS §4.1）。把 <c>null</c> 改成 0 会伪造「有读数」，
+/// <c>State == Supported ⇔ Value != null</c>。把 <c>null</c> 改成 0 会伪造「有读数」，
 /// 破坏帧不变量；而 F-3 停转判据需要的是「EC 在报、转速为 0」的真实形态，
 /// 所以只把有值的转速读数改写为 0，State/Error 原样保留。
 /// </para>
@@ -178,21 +176,7 @@ public sealed class FaultInjectingSensorProvider : ISensorProvider
     }
 }
 
-/// <summary>
-/// 采样帧出口装饰器：loopfreeze 启用时把整帧丢弃，控制环（与事实视图）拿不到任何新帧。
-/// </summary>
-/// <remarks>
-/// <para>
-/// 丢弃点选在泵的 <c>onFrame</c> 回调（帧 → <see cref="AOOSTAR.Application.Control.ControlWorker"/> 事件链
-/// 与 <c>LiveFacts</c> 的唯一入口），而不是让 provider 抛异常：provider 抛了泵会自己收敛成
-/// 「全陈旧帧」继续投递（SDS §10 的不停摆契约），控制环仍每秒收到一帧——那不是冻结。
-/// 只有在这里静默丢弃，「下游什么都没收到」才成立，L-1 监督者的判死输入才被真实构造出来。
-/// </para>
-/// <para>
-/// <b>为什么丢弃不审计</b>：冻结是持续状态，1 Hz 逐帧落审计会把哈希链灌成心跳（SDS §3.6 同款教训）；
-/// 启用事实已在装配期由 <c>fault-inject:on:loopfreeze</c> 一条记录钉死。
-/// </para>
-/// </remarks>
+/// <summary>采样帧出口装饰器：loopfreeze 启用时把整帧丢弃，控制环（与事实视图）拿不到任何新帧。</summary>
 public sealed class FaultInjectingFrameSink
 {
     private readonly Action<TelemetryFrame> _inner;

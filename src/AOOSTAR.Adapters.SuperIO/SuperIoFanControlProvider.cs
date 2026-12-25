@@ -5,9 +5,7 @@ using AOOSTAR.Infrastructure.Devices;
 
 namespace AOOSTAR.Adapters.SuperIO;
 
-/// <summary>
-/// 基于 SuperIO（ITE IT8613E）的 <see cref="IFanControlProvider"/> 实现（SDS §4.2 / §3.3 / §3.4）。
-/// </summary>
+/// <summary>基于 SuperIO（ITE IT8613E）的 <see cref="IFanControlProvider"/> 实现。</summary>
 /// <remarks>
 /// <para>
 /// <b>职责边界</b>：本类只做「校验范围 → 限斜率兜底 → 写 → 立即读回 → 按容差判定」。
@@ -101,7 +99,7 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
     /// <remarks>
     /// <b>为什么探测失败只返回空通道而不抛</b>：驱动不可用是<b>部署形态</b>（未装 PawnIO / 被 HVCI 拒绝），
     /// 不是实现错误。抛异常会让宿主把「这台机器没有风扇控制」当成崩溃；返回空通道则由调用方把
-    /// <c>FR-06.fan.read</c> 降级、<c>FR-06.fan.manual</c> 判 <c>Unsupported</c>（SDS §4.2）。
+    /// <c>FR-06.fan.read</c> 降级、<c>FR-06.fan.manual</c> 判 <c>Unsupported</c>。
     /// 取消与对象释放必须穿透——把它们吞成「没有风扇」会让软抢占与卸载路径失去信号。
     /// <para>
     /// <b>每次调用都重新读硬件</b>：固件可能在任意时刻接管控制权，缓存探测结果会让能力清单停在过期状态。
@@ -245,7 +243,7 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
     /// 永远盖不掉（SDS §5.1 义务 1）。
     /// <para>
     /// <b>不限斜率</b>：限斜率约束的是本产品的主动调档；交还固件是安全方向，走限斜率会让
-    /// 「温度失效 → 30 s 内回退」（SDS §6.3）在低占空比时被拖成分钟级。
+    /// 「温度失效 → 30 s 内回退」在低占空比时被拖成分钟级。
     /// </para>
     /// <para>
     /// <b>单通道失败不中断其余通道</b>：能多交还一路是一路，最终返回第一个非 Ok 码。
@@ -289,7 +287,7 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
     }
 
     /// <inheritdoc />
-    /// <remarks>等价于 <see cref="SetDefaultAsync"/>(<c>null</c>)；幂等是卸载/关机路径的硬要求（SDS §5.4）。</remarks>
+    /// <remarks>等价于 <see cref="SetDefaultAsync"/>(<c>null</c>)；幂等是卸载/关机路径的硬要求。</remarks>
     public Task<ErrorCode> RestoreAllAsync(CancellationToken ct) => SetDefaultAsync(controlIndex: null, ct);
 
     // ── 门内执行的部分 ─────────────────────────────────────────────────────────────────
@@ -531,9 +529,7 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
         return (min, max);
     }
 
-    /// <summary>
-    /// 上报用的通道下界：通道自身窗口向上取整（宁窄不宽）。
-    /// </summary>
+    /// <summary>上报用的通道下界：通道自身窗口向上取整（宁窄不宽）。</summary>
     /// <remarks>
     /// <para>
     /// <c>(int)</c> 截断会把 <c>[0.5, 99.5]</c> 报成 <c>[0, 99]</c>：99.5 被上层判越界，
@@ -554,7 +550,7 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
         (int)Math.Floor(channel.MaxSoftwareValue);
 
     /// <summary>
-    /// 限斜率（SDS §3.4）——<b>全程在量化域里算</b>：以当前硬件读回值为基线，
+    /// 限斜率——<b>全程在量化域里算</b>：以当前硬件读回值为基线，
     /// 本拍最多前进 <see cref="FanLimits.MaxStepPerSecond"/> 个百分点。
     /// </summary>
     /// <remarks>

@@ -11,7 +11,7 @@ namespace AOOSTAR.AgentService.Smart;
 
 /// <summary>
 /// <c>smart.detail</c> 的生产实现：把内置 CrystalDiskInfo 复制到可写目录、校验、跑一次
-/// <c>/CopyExit</c>、读回 <c>DiskInfo.txt</c> 并解析成一块盘的明细（SDS §3.2）。
+/// <c>/CopyExit</c>、读回 <c>DiskInfo.txt</c> 并解析成一块盘的明细。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -50,9 +50,7 @@ public sealed class CrystalDiskInfoRunner : ISmartDetailPort, IDisposable
     /// <summary>随包的可执行文件名（标准版，SDS §2 的 <c>DiskInfo64.exe</c> 在本包内为 <c>DiskInfo64S.exe</c>）。</summary>
     public const string ExecutableFileName = "DiskInfo64S.exe";
 
-    /// <summary>
-    /// 内置 exe 的 SHA256（小写十六进制，SDS §3.2 的"内置清单"在本批次里就是这个常量）。
-    /// </summary>
+    /// <summary>内置 exe 的 SHA256（小写十六进制，SDS §3.2 的"内置清单"在本批次里就是这个常量）。</summary>
     /// <remarks>
     /// <b>改动它等于改动"我们允许执行什么"</b>：CDI 升级必须同时更新本常量、随包文件与解析器样本，
     /// 三者不同步时的现象是"详情卡永远显示不可用"（回 <see cref="ErrorCode.CdiMissing"/>）——
@@ -93,7 +91,7 @@ public sealed class CrystalDiskInfoRunner : ISmartDetailPort, IDisposable
     private readonly string? _toolSourceOverride;
     private readonly TimeSpan _budget;
 
-    /// <summary>single-flight 闸门：同一时刻只允许一个 CDI 进程（SDS §3.2）。</summary>
+    /// <summary>single-flight 闸门：同一时刻只允许一个 CDI 进程。</summary>
     private readonly SemaphoreSlim _gate = new(initialCount: 1, maxCount: 1);
 
     /// <summary>运行目录准备的临界区（复制与哈希校验只做一次，失败结果也缓存一拍）。</summary>
@@ -439,11 +437,6 @@ public sealed class CrystalDiskInfoRunner : ISmartDetailPort, IDisposable
     }
 
     /// <summary>写一条审计。<b>永不抛</b>：本 op 是只读的，审计不可用不该让它变成失败。</summary>
-    /// <remarks>
-    /// 与写类 op 的 fail-closed 刻意不同：那些 op 在审计失败时必须拒绝（因为写已经发生且没留痕）；
-    /// 本 op 不改任何现场，能做的与 <c>ServiceAuditSink</c> 一致——留诊断、继续。
-    /// 审计串里<b>不含 SN</b>（SDS §3.2：只记命中布尔），也不含 Model（同属可识别信息）。
-    /// </remarks>
     private void Audit(string result, ErrorCode code)
     {
         if (_audit is null)
@@ -736,11 +729,6 @@ public sealed class CrystalDiskInfoRunner : ISmartDetailPort, IDisposable
     }
 
     /// <summary>把工具目录整棵树复制到运行目录（覆盖同名文件，保证"损坏即修复"）。</summary>
-    /// <remarks>
-    /// <b>为什么每次覆盖而不是"缺了才复制"</b>：CDI 退出时会回写 <c>DiskInfo.ini</c>。
-    /// 只补缺失文件的话，一份被改坏的 ini（例如被手动改成 <c>Language=zh-CN</c> 且输出格式变了）
-    /// 会永久留着，而每次运行都会复制 exe 让它"看起来正常"。整树覆盖把 ini 也拉回随包状态。
-    /// </remarks>
     /// <param name="insideResourceTree">
     /// 是否已进入白名单目录内部。<b>白名单只作用于顶层</b>：CdiResource 自身顶层没有文件，
     /// 资源全在 dll/dialog/language 三个子目录里——若白名单在每层生效，运行目录的

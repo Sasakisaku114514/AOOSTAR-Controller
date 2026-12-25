@@ -1,8 +1,6 @@
 namespace AOOSTAR.AgentService.ServiceControl;
 
-/// <summary>
-/// 宿主生命周期状态（SDS §5.4 的「服务生命周期」、§6.1 启动、§6.4 关机）。
-/// </summary>
+/// <summary>宿主生命周期状态（SDS §5.4 的「服务生命周期」、§6.1 启动、§6.4 关机）。</summary>
 /// <remarks>
 /// <b>它不是 <c>ServiceControllerStatus</c> 的副本</b>：<see cref="SafeMode"/> 在 SCM 眼里
 /// 仍然是 <c>SERVICE_RUNNING</c>（进程活着、能接受停止），但它在本进程里是一个独立的、
@@ -209,28 +207,7 @@ public sealed class HostStateMachine
     /// </remarks>
     public long AdvanceCheckPoint() => Interlocked.Increment(ref _checkPoint);
 
-    /// <summary>
-    /// <c>dwControlsAccepted</c>，<b>由状态算出</b>。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <c>SERVICE_CONTROL_INTERROGATE</c> <b>不在这个位图里</b> —— 它没有对应的
-    /// <c>SERVICE_ACCEPT_*</c> 常量，任何时候都会被接受。因此「<c>START_PENDING</c> 只接受
-    /// INTERROGATE」的正确表达就是 <c>0</c>。
-    /// </para>
-    /// <para>
-    /// <b>为什么 <c>START_PENDING</c> 必须是 0</b>：此时控制循环、审计、设备都还没就绪，
-    /// 接受 STOP 只会得到一个「收到了但没法优雅处理」的事件；SCM 会在 waitHint 内
-    /// 等不到 STOPPED 就把进程强杀，而强杀会把「正写到一半」留在硬件上。
-    /// 代价是启动阶段用户点停止会拿到错误 1051（服务无法接受控制消息）—— 这是
-    /// <b>明确失败</b>，比「接受了却什么也没发生」更容易被现场理解。
-    /// </para>
-    /// <para>
-    /// <b>SafeMode 为什么接受 STOP/SHUTDOWN/POWEREVENT</b>：它仍然是活着的进程，
-    /// 必须能被正常停止（否则只能用 <c>taskkill</c>）；但它不接受任何写操作 ——
-    /// 这由 <c>StateStore.SafeMode</c> + 协议层写闸门保证，与位图无关。
-    /// </para>
-    /// </remarks>
+    /// <summary><c>dwControlsAccepted</c>，<b>由状态算出</b>。</summary>
     public uint ControlsAccepted =>
         State is HostState.Running or HostState.SafeMode
             ? AcceptStop | AcceptShutdown | AcceptPreShutdown | AcceptPowerEvent

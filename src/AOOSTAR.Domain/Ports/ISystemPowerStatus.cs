@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain.Ports;
 
-/// <summary>
-/// 系统供电状态端口（SDS §8.4）：只为回答「现在是 AC 还是电池」。
-/// </summary>
+/// <summary>系统供电状态端口：只为回答「现在是 AC 还是电池」。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么单独成端口，而不是塞进 <see cref="IPowerLimitProvider"/></b>：供电状态与功耗通道是两件事——

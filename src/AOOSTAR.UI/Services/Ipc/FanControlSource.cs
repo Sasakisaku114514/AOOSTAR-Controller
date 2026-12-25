@@ -123,7 +123,7 @@ public sealed class AgentFanControlSource : IFanControlSource, IAsyncDisposable
     /// <param name="channel">IPC 通道。</param>
     /// <param name="states"><c>state.get</c> 数据源；<c>null</c> = 复用同一条通道。</param>
     /// <param name="lease">
-    /// 控制权租约；<c>null</c> = 自建。<b>组合根应注入与功耗控制源共享的同一实例</b>（M10-3）：
+    /// 控制权租约；<c>null</c> = 自建。<b>组合根应注入与功耗控制源共享的同一实例</b>：
     /// 控制权属于连接，风扇页与功耗页各持一套租约状态会让"另一页正在控制"变成不可见事实。
     /// </param>
     /// <param name="localizer">
@@ -352,7 +352,7 @@ public sealed class AgentFanControlSource : IFanControlSource, IAsyncDisposable
 
     /// <summary>从失败帧取 <c>data.reason</c>（S2 词表）；没有该字段时退回错误码描述。</summary>
     /// <remarks>
-    /// 现在返回**事实**（词表串或错误码键），渲染挪到消费点（M11-A2）：
+    /// 现在返回**事实**（词表串或错误码键），渲染挪到消费点：
     /// 消费方的词表映射（<c>FanReasonText.Keys</c>）要的就是这里的原始串，提前渲染会让映射恒 miss。
     /// </remarks>
     private UiFailure ReadFailureReason(ProtocolResponse frame)

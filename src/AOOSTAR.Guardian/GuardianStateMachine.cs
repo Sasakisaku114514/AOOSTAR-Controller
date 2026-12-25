@@ -41,9 +41,7 @@ public enum GuardianEvent
 /// <param name="At">翻转时刻（调用方传入的 now）。</param>
 public sealed record GuardianTransition(GuardianPhase From, GuardianPhase To, GuardianEvent Event, DateTimeOffset At);
 
-/// <summary>
-/// Guardian 判决状态机（M5 计划 §2.2 交付物 6）：<b>纯逻辑，不碰任何 IO</b>。
-/// </summary>
+/// <summary>Guardian 判决状态机（M5 计划 §2.2 交付物 6）：<b>纯逻辑，不碰任何 IO</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>状态转移总表</b>（SDS §5.5 / 计划 §4 决策 10）：

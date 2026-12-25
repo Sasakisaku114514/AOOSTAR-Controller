@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain;
 
-/// <summary>
-/// 一条可持久化的风扇曲线配置（SDS §7.8）：点集 + 滞回带宽 + 最低启动占空比 + 启用位。
-/// </summary>
+/// <summary>一条可持久化的风扇曲线配置：点集 + 滞回带宽 + 最低启动占空比 + 启用位。</summary>
 /// <remarks>
 /// <para>
 /// <b>它为什么是一个独立的 record</b>：<see cref="FanCurve"/> 只描述「温度 → 占空比」，
@@ -46,9 +44,7 @@ public sealed record FanCurveProfile(
     /// <summary>最低启动占空比上界（%）。</summary>
     public const double MinStartupPercentUpperBound = 100.0;
 
-    /// <summary>
-    /// 校验结构不变量，一次返回全部问题（配置来自文件，用户需要看到所有错误而不是逐条试错）。
-    /// </summary>
+    /// <summary>校验结构不变量，一次返回全部问题（配置来自文件，用户需要看到所有错误而不是逐条试错）。</summary>
     /// <remarks>
     /// <see cref="Enabled"/> 不做校验：任何取值都合法，「关着」本来就是一种有效状态
     /// （SDS §7.3：未开启时不下发，交还固件即可）。
@@ -113,7 +109,7 @@ public sealed record FanCurveProfile(
     }
 
     /// <summary>
-    /// 出厂默认 profile：直接引用「平衡（Balanced）」预设（SDS #106）；
+    /// 出厂默认 profile：直接引用「平衡（Balanced）」预设；
     /// 旧口径「45 ℃/30 % → 80 ℃/75 % → 100 ℃/100 %」三点曲线自 #106 起作废。
     /// </summary>
     /// <remarks>

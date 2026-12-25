@@ -124,9 +124,7 @@ internal readonly record struct UpgradeDecision(
     public string InstalledLabel => Installed.FriendlyVersion;
 }
 
-/// <summary>
-/// 安装语义判定（纯函数）：只回答"这次是全新安装 / 升级 / 修复 / 降级阻断"。
-/// </summary>
+/// <summary>安装语义判定（纯函数）：只回答"这次是全新安装 / 升级 / 修复 / 降级阻断"。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么单独成文件</b>：判定是安装器里唯一"错了会删错东西"的决策点（降级覆盖会让新版本的数据
@@ -155,7 +153,7 @@ internal static class UpgradePlan
     /// <param name="packageVersionUnknown">包自报"没有可比较的数字版本"（manifest 的 <c>versionUnknown</c>）。</param>
     /// <param name="force">用户显式强制（<c>--force-version-unknown</c>）：两档未知态都降级成 <see cref="UpgradeKind.Upgrade"/>。</param>
     /// <remarks>
-    /// <b>决策顺序即风险顺序</b>（SDS §3.2）：先确认"真的装着"，再确认"两边的版本都能比较"，
+    /// <b>决策顺序即风险顺序</b>：先确认"真的装着"，再确认"两边的版本都能比较"，
     /// 最后才比大小。顺序错了会出现"包版本不可解析 → 按升级放行 → 覆盖了更高的已装版本"，
     /// 也就是本闸要防的那种事故。
     /// </remarks>
@@ -226,21 +224,8 @@ internal static class UpgradePlan
             "downgrade-blocked installed=" + state.VersionLabel + " package=" + numeric);
     }
 
-    /// <summary>
-    /// 把展示记法换算成可比较的数字记法：<c>V0.05</c> → <c>0.0.5</c>（补零见 <see cref="TryParseComparable"/>）。
-    /// </summary>
+    /// <summary>把展示记法换算成可比较的数字记法：<c>V0.05</c> → <c>0.0.5</c>（补零见 <see cref="TryParseComparable"/>）。</summary>
     /// <param name="raw">注册表里的版本文本（可能是 <c>0.0.5</c>、<c>V0.05</c>、<c>v0.6</c>）。</param>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不能只剥前导 V</b>（2026-11-13 审核复核指出的算例错误）：<c>"V0.05"</c> 剥掉 V 是
-    /// <c>"0.05"</c>，<see cref="Version.TryParse(string, out Version)"/> 会解析成 <b>0.5.0.0</b>，
-    /// 而产品的 α 记法里 <c>V0.05 ⇔ 0.0.5</c>（见 <c>Directory.Build.props</c> 的两行单一来源）。
-    /// 0.5.0.0 与 0.0.6 相比永远更大，降级就会被判成升级——这正是"降级拦截永不触发"的另一种形态。
-    /// </para>
-    /// <para>
-    /// 只在比较处换算，<see cref="InstalledState.VersionLabel"/> 与完成页仍显示用户装的那个记法。
-    /// </para>
-    /// </remarks>
     internal static string NormalizeVersionText(string? raw)
     {
         string text = (raw ?? string.Empty).Trim();

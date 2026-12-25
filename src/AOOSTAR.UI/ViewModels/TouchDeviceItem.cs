@@ -2,13 +2,11 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 设置页「触控绑定」区里的一行设备（#78.3 的逐设备勾选单元）。
-/// </summary>
+/// <summary>设置页「触控绑定」区里的一行设备（#78.3 的逐设备勾选单元）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么把"是否物理 HID"做成只读文案而不是可编辑</b>：分类是
-/// <c>PhysicalHidClassifier</c> 的正向白名单结论（SDS #78.2），用户在界面上能改的只有
+/// <c>PhysicalHidClassifier</c> 的正向白名单结论，用户在界面上能改的只有
 /// "这次参不参与绑定"，不是"它是不是物理设备"。把分类做成可编辑会让
 /// "虚拟设备被误标成物理"这种错误在 UI 上合法化，而它正是 R-5 要防的形态。
 /// </para>
@@ -17,7 +15,7 @@ namespace AOOSTAR.UI.ViewModels;
 /// （含序列号，SDS §10 白名单之外）。界面上也不显示。
 /// </para>
 /// <para>
-/// <b>文案"存事实 + 现渲染"（M11-C2d）</b>：这一行原来是"构造时把中文拼进字符串"
+/// <b>文案"存事实 + 现渲染"</b>：这一行原来是"构造时把中文拼进字符串"
 /// （<c>ProductName + " · " + "物理 HID"</c>），切语言后停在旧语言；而列表**不重建**，
 /// 所以看不出任何异常——页面其余部分已经是英文，只有这几行还是中文。
 /// 现在只存事实（是否物理 HID、映射到哪块屏、是否已绑），文案由键现渲染，
@@ -150,9 +148,7 @@ public sealed class TouchDeviceItem : ObservableObject
         ? "S.Settings.Touch.Kind.Physical"
         : "S.Settings.Touch.Kind.Virtual");
 
-    /// <summary>
-    /// 映射值的占位实参：有名字给名字，没名字给"未映射"这条**待渲染**文案。
-    /// </summary>
+    /// <summary>映射值的占位实参：有名字给名字，没名字给"未映射"这条**待渲染**文案。</summary>
     /// <remarks>
     /// 这里必须传 <see cref="L10n"/> 而不是先渲染成字符串：否则切到英文后整句变英文、
     /// 括号里的"未映射"仍是中文（M11-A1 留下的混排形状）。

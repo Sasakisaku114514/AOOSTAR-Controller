@@ -2,9 +2,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Application.Display;
 
-/// <summary>
-/// 显示/触控的<b>编排主体</b>（SDS §5.7 #72.1、#80.0）。UI 只表达意图，顺序、幂等、读回、回滚都在这里。
-/// </summary>
+/// <summary>显示/触控的<b>编排主体</b>。UI 只表达意图，顺序、幂等、读回、回滚都在这里。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么编排放在 Application 而不是 UI code-behind</b>：#80.0 的序列有顺序约束
@@ -59,7 +57,7 @@ public sealed class DisplaySessionService
     /// <summary>S9：提交拓扑变更（#80.9）。</summary>
     public const string ActionCommitPending = "commit-pending";
 
-    /// <summary>锁定模式：把「内置 + 外接」摆成扩展（SDS §5.2）。</summary>
+    /// <summary>锁定模式：把「内置 + 外接」摆成扩展。</summary>
     public const string ActionEnsureExtended = "ensure-extended";
 
     /// <summary>应用任意相对位置（B1.5-d §3.1：offset 相对主屏，位置编辑窗口的「应用」入口）。</summary>
@@ -68,9 +66,7 @@ public sealed class DisplaySessionService
     /// <summary>把某块屏设为 Windows 主屏（B1.5-d §3.5：换锚，目标屏落 (0,0)）。</summary>
     public const string ActionSetPrimary = "set-primary";
 
-    /// <summary>
-    /// 设分辨率并进入"15 s 确认 + 超时自动回滚"安全链（B3b-1）。
-    /// </summary>
+    /// <summary>设分辨率并进入"15 s 确认 + 超时自动回滚"安全链。</summary>
     /// <remarks>
     /// <b>为什么与 <see cref="ActionApplyMode"/> 分开记</b>：两条入口的风险等级不同——
     /// 不带 pending 的那条一旦把屏改黑就没有安全网（它只用于兼容路径）。
@@ -93,9 +89,7 @@ public sealed class DisplaySessionService
     /// </remarks>
     public const int ConfirmCountdownSeconds = 15;
 
-    /// <summary>
-    /// pending 的截止余量：15 s 确认倒计时 + 5 s（SDS #80.3）。
-    /// </summary>
+    /// <summary>pending 的截止余量：15 s 确认倒计时 + 5 s。</summary>
     /// <remarks>
     /// <para>
     /// <b>唯一定义在应用层</b>：拓扑 pending 由实现层写、模式 pending 由服务发起、看门狗读同一个
@@ -122,27 +116,10 @@ public sealed class DisplaySessionService
     private readonly TimeProvider _time;
     private readonly Func<bool> _isRemoteSession;
 
-    /// <summary>
-    /// 最近一次<b>成功或已发起</b>的扩展请求的<b>预设方向</b>（审核 P3-5）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么预设与具体 offset 分开记</b>：锚 = 内置屏（内置屏持主屏标志）时，
-    /// "内置相对主屏"的 offset 语义退化成"主屏相对自身的偏移"，具体值无处安放；
-    /// 但<b>方向意图</b>（内置在外接的左/右）仍然有效。重放时按当时的锚走
-    /// <see cref="ExtendedLayoutPlanner.TryConvertPreset"/> 重新换算，
-    /// 用户选过的方向不会被翻回产品默认。
-    /// </para>
-    /// <para>
-    /// <b>重放优先级</b>：具体 offset（锚 = 外接时记档，重放最精确）优先于预设方向。
-    /// 两者都源自同一次用户请求，不会互相矛盾。
-    /// </para>
-    /// </remarks>
+    /// <summary>最近一次<b>成功或已发起</b>的扩展请求的<b>预设方向</b>（审核 P3-5）。</summary>
     private ExtendedLayout _lastExtendedPreset = ExtendedLayout.BuiltInRight;
 
-    /// <summary>
-    /// 最近一次<b>成功或已发起</b>的扩展布局：内置屏相对主屏的桌面偏移（B1.5-d §3.5 第 6 条）。
-    /// </summary>
+    /// <summary>最近一次<b>成功或已发起</b>的扩展布局：内置屏相对主屏的桌面偏移（B1.5-d §3.5 第 6 条）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么服务自己记一份</b>：六条互锁里有两处要"恢复锁定模式"——「恢复上次显示配置」之后
@@ -163,9 +140,7 @@ public sealed class DisplaySessionService
     /// </remarks>
     private LayoutOffset? _lastExtendedOffset;
 
-    /// <summary>
-    /// 本机是否"必须带 <c>ALLOW_CHANGES</c> 才能摆位成功"（SDS §5.2）。
-    /// </summary>
+    /// <summary>本机是否"必须带 <c>ALLOW_CHANGES</c> 才能摆位成功"。</summary>
     /// <remarks>
     /// <para>
     /// 记住它的唯一目的是<b>少闪一次屏</b>：精确摆位失败再重试时，屏幕已经闪了一次；
@@ -391,9 +366,7 @@ public sealed class DisplaySessionService
         return TouchBindingMatcher.Match(DevicesOf(_platform.ReadTouchBindings()), state.AllTargets);
     }
 
-    /// <summary>
-    /// F1：把目标屏设为 1920×1080（#74）。已是该分辨率则<b>零调用</b>成功。
-    /// </summary>
+    /// <summary>F1：把目标屏设为 1920×1080（#74）。已是该分辨率则<b>零调用</b>成功。</summary>
     /// <param name="pinnedTarget">
     /// 强制指定的目标屏；<c>null</c> = 沿用 <see cref="BuiltInDisplayResolver.ResolveTarget"/> 的解析结果。
     /// <para>
@@ -696,9 +669,7 @@ private Task<DisplayOperationResult> ApplyNativeResolutionAsyncCore(DisplayTarge
             started);
     }
 
-    /// <summary>
-    /// 按 pending 里记录的旧模式把该目标屏恢复回去（B3b-1；UI 的「立即恢复」入口）。
-    /// </summary>
+    /// <summary>按 pending 里记录的旧模式把该目标屏恢复回去（B3b-1；UI 的「立即恢复」入口）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不是 <see cref="RestoreLastConfigAsync"/></b>：那个入口按 display-backup 整套还原
@@ -787,9 +758,7 @@ private Task<DisplayOperationResult> ApplyNativeResolutionAsyncCore(DisplayTarge
         return Finish(result, ActionRestorePendingMode, target, modeTarget?.ToString(), touchDevices: null, rollback: true, started);
     }
 
-    /// <summary>
-    /// 把"钉住的目标屏"换成<b>本次读回里那份</b>活动视图；不在活动集合里返回 <c>null</c>。
-    /// </summary>
+    /// <summary>把"钉住的目标屏"换成<b>本次读回里那份</b>活动视图；不在活动集合里返回 <c>null</c>。</summary>
     /// <remarks>
     /// <b>为什么不直接用调用方传进来的对象</b>：它可能来自几秒前的另一次读回（设置页 5 s 复核节拍），
     /// 而拓扑刚刚被别处改过。<c>SetMode</c> 需要的是"此刻这块屏"的当前模式（幂等判定靠它），
@@ -1054,9 +1023,7 @@ private Task<DisplayOperationResult> ApplyNativeResolutionAsyncCore(DisplayTarge
         return new TouchRebindOutcome(TouchRebindStatus.Ok, DisplayCode.Ok, string.Empty, afterMatched);
     }
 
-    /// <summary>
-    /// F3：一键开关自带显示器（双态）。小屏活动 → 切「仅外接」；小屏不活动 → 切「仅内置」。
-    /// </summary>
+    /// <summary>F3：一键开关自带显示器（双态）。小屏活动 → 切「仅外接」；小屏不活动 → 切「仅内置」。</summary>
     /// <remarks>
     /// <para>
     /// <b>执行序列</b>（#80.0 的子集，严格按 S1 → S3 → S4a → S4b → S5 → S6 → S10 → S13）：
@@ -1066,7 +1033,7 @@ private Task<DisplayOperationResult> ApplyNativeResolutionAsyncCore(DisplayTarge
     /// S7（窗口迁移 + 覆盖层）属于 UI。
     /// </para>
     /// <para>
-    /// <b>S1 与 S3 之间还有一道 pending 互斥</b>（B3b-1）：已有未结算的 pending 时直接拒绝。
+    /// <b>S1 与 S3 之间还有一道 pending 互斥</b>：已有未结算的 pending 时直接拒绝。
     /// 本动作的 S4a 会写新快照、<c>ShowOnly*</c> 会写新 pending，两者都会顶掉上一份——
     /// 若上一份是<b>模式 pending</b>，15 s 到点的分辨率回滚就再也找不到"改之前是哪个模式"了。
     /// 这与 EnsureExtended / ApplyLayout / SetPrimary 的既有前置同一条判据，只是那三处的守卫
@@ -1099,9 +1066,7 @@ private Task<DisplayOperationResult> ApplyNativeResolutionAsyncCore(DisplayTarge
     public Task<DisplayOperationResult> ToggleBuiltInDisplayAsync() =>
         GuardAsync("ToggleBuiltInDisplayAsync", () => SetTopologyCore(wantExternalOnlyOverride: null));
 
-    /// <summary>
-    /// 显式切到「仅内置」（关掉外接屏，控制中心留在小屏）。
-    /// </summary>
+    /// <summary>显式切到「仅内置」（关掉外接屏，控制中心留在小屏）。</summary>
     /// <remarks>
     /// <b>为什么不能只靠 <see cref="ToggleBuiltInDisplayAsync"/></b>（SDS §5.9 三选一）：
     /// 双态开关的语义是"当前状态的反面"——扩展态下（两块都亮）它只会给出「仅外接」，
@@ -1364,9 +1329,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
             started);
     }
 
-    /// <summary>
-    /// 锁定模式：把「内置 + 外接」摆成扩展（SDS §5.2 两段式）。
-    /// </summary>
+    /// <summary>锁定模式：把「内置 + 外接」摆成扩展（SDS §5.2 两段式）。</summary>
     /// <param name="layout">内置屏相对外接屏的位置（只影响阶段 B 算出来的坐标）。</param>
     /// <remarks>
     /// <para>
@@ -1379,7 +1342,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
     /// <para>
     /// <b>为什么落库只在最后</b>：阶段 A 与阶段 B 的 Exact/AllowChanges 都<b>不</b>带
     /// <c>SAVE_TO_DATABASE</c>。中途落库等于把"位置还没校验"的配置写进机器级显示库，
-    /// 用户重启后看到的是半成品，而回滚也回不到他原来的配置（SDS §5.2）。
+    /// 用户重启后看到的是半成品，而回滚也回不到他原来的配置。
     /// </para>
     /// <para>
     /// <b>为什么这里不判看门狗</b>：本动作在 pending 事务内完成并立即提交（§5.8），
@@ -1865,9 +1828,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
             started);
     }
 
-    /// <summary>
-    /// 应用任意相对位置（B1.5-d §3.1 / §3.3 位置编辑窗口的「应用」入口）。
-    /// </summary>
+    /// <summary>应用任意相对位置（B1.5-d §3.1 / §3.3 位置编辑窗口的「应用」入口）。</summary>
     /// <param name="offset">内置屏相对<b>主屏</b>的桌面偏移（物理像素，可为负；§3.5 第 6 条）。</param>
     /// <remarks>
     /// <para>
@@ -2066,9 +2027,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
             preview: revision.HasValue ? offset : null);
     }
 
-    /// <summary>
-    /// 把某块屏设为 Windows 主屏（B1.5-d §3.5「设为主屏」/ §5 质询结论 1）。
-    /// </summary>
+    /// <summary>把某块屏设为 Windows 主屏（B1.5-d §3.5「设为主屏」/ §5 质询结论 1）。</summary>
     /// <param name="target">要成为主屏的屏（须在当前活动拓扑里）。</param>
     /// <remarks>
     /// <para>
@@ -2291,14 +2250,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         return state.ActiveTargets[0];
     }
 
-    /// <summary>
-    /// 收集参与规划的活动屏（矩形面积必须为正）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么过滤零矩形</b>：读不到显示器时 Bounds 是零矩形，它既算不出相对偏移，
-    /// 又会让规划的"矩形读不到"拒绝拦住一份本可成立的布局——被排除的屏保持原位，
-    /// 不进本次摆位（与旧行为一致：只有配对屏参与摆位）。
-    /// </remarks>
+    /// <summary>收集参与规划的活动屏（矩形面积必须为正）。</summary>
     private static List<LayoutScreen> CollectActiveScreens(DisplayState state)
     {
         var screens = new List<LayoutScreen>(state.ActiveTargets.Count);
@@ -2313,19 +2265,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         return screens;
     }
 
-    /// <summary>
-    /// 阶段 B 的摆位：带 <c>displayUsesAllowChanges</c> 缓存的 Exact/AllowChanges 双向重试。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>缓存命中时先 AllowChanges、失败再试 Exact</b>（SDS §5.2 末段）：已知本机不接受精确摆位，
-    /// 还按 Exact 起步就是每次多闪一次屏。反过来"失败再 Try"的写法也保留了新机器上的探测能力。
-    /// </para>
-    /// <para>
-    /// <b>缓存只由成功的证据串改写</b>：实现层在证据里写 <c>allow-changes=true</c> 才记，
-    /// 不按"用了哪一档"推——AllowChanges 也可能被系统原样接受，那不代表本机必须用它。
-    /// </para>
-    /// </remarks>
+    /// <summary>阶段 B 的摆位：带 <c>displayUsesAllowChanges</c> 缓存的 Exact/AllowChanges 双向重试。</summary>
     private DisplayOperationResult ApplyPositionsWithFallback(
         IReadOnlyList<DisplayPositionTarget> positions,
         List<string> evidence)
@@ -2367,9 +2307,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         return false;
     }
 
-    /// <summary>
-    /// 从读回里挑出「内置 + 外接」这一对（SDS §5.2 步骤 4 + B1.5-d §3.5 第 3 条）。挑不出就返回 <c>false</c>。
-    /// </summary>
+    /// <summary>从读回里挑出「内置 + 外接」这一对（SDS §5.2 步骤 4 + B1.5-d §3.5 第 3 条）。挑不出就返回 <c>false</c>。</summary>
     /// <remarks>
     /// <para>
     /// <b>内置屏用 <see cref="BuiltInDisplayResolver.Resolve"/></b>：全仓只有这一份小屏识别规则，
@@ -2537,9 +2475,7 @@ private Task<DisplayOperationResult> RestoreLastConfigAsyncCore()
         return Finish(result, ActionRestoreBackup, target: null, mode: null, touchDevices: null, rollback: true, started);
     }
 
-    /// <summary>
-    /// 「恢复上次显示配置」，但<b>保留锁定模式</b>（SDS §5.8 互锁第 2 条）。
-    /// </summary>
+    /// <summary>「恢复上次显示配置」，但<b>保留锁定模式</b>（SDS §5.8 互锁第 2 条）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么恢复之后要再扩展一次</b>：快照按定义是"扩展之前"的配置（<c>CaptureBackup</c> 在
@@ -2593,9 +2529,7 @@ private Task<DisplayOperationResult> RestoreLastConfigAsyncCore()
         return Task.FromResult(result);
     }
 
-    /// <summary>
-    /// S4a：写显示配置快照（#80.0 / §4.7 第 7 条）。失败时证据里带着端口返回的 <c>Code</c>。
-    /// </summary>
+    /// <summary>S4a：写显示配置快照（#80.0 / §4.7 第 7 条）。失败时证据里带着端口返回的 <c>Code</c>。</summary>
     /// <remarks>
     /// <b>为什么要单独暴露</b>：S4 原本"藏"在 <c>ShowOnly*</c> 里，服务看不到成败——
     /// 快照没写成时服务照样发起 S5，等于在一次不可回滚的操作上把安全网关掉。
@@ -2619,14 +2553,7 @@ private Task<DisplayOperationResult> CaptureBackupAsyncCore()
         return Finish(result, ActionCaptureBackup, target: null, mode: null, touchDevices: null, rollback: false, started);
     }
 
-    /// <summary>
-    /// S2：清理/恢复残留的 <c>pending-topology.json</c>（#80.12：UI 先读先持锁恢复）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么"没有残留"也要走一遍日志</b>：启动路径的每条分支都必须留下痕迹。
-    /// 只有"有残留"才写日志时，事后无法区分"这次启动很干净"与"这段代码没执行"——
-    /// 而这一段恰恰是唯一能在用户看见黑屏之前把拓扑恢复回来的地方。
-    /// </remarks>
+    /// <summary>S2：清理/恢复残留的 <c>pending-topology.json</c>（#80.12：UI 先读先持锁恢复）。</summary>
         /// <summary>公共入口：经 <see cref="GuardAsync"/> 收敛端口意外异常（X1 审核 P1-1）。</summary>
     public Task<DisplayOperationResult> TryResolvePendingAsync() => GuardAsync("TryResolvePendingAsync", TryResolvePendingAsyncCore);
 
@@ -2668,9 +2595,7 @@ private Task<DisplayOperationResult> TryResolvePendingAsyncCore()
         return Finish(result, ActionResolvePending, target: null, mode: null, touchDevices: null, rollback: false, started);
     }
 
-    /// <summary>
-    /// S9：提交拓扑变更（清 pending + 持久化新目标屏，#80.9）。
-    /// </summary>
+    /// <summary>S9：提交拓扑变更（清 pending + 持久化新目标屏，#80.9）。</summary>
     /// <remarks>
     /// <b>为什么提交是独立入口而不是 Toggle 的尾巴</b>：S9 发生在用户点「保持」之后
     /// （#80.7 起 15 s 倒计时）。把它写进 Toggle 就等于"切完立刻提交"，
@@ -2693,9 +2618,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
         return Finish(result, ActionCommitPending, target: null, mode: null, touchDevices: null, rollback: false, started);
     }
 
-    /// <summary>
-    /// 读回是否与预期拓扑一致（#79.7）。
-    /// </summary>
+    /// <summary>读回是否与预期拓扑一致（#79.7）。</summary>
     /// <remarks>
     /// <para>
     /// 关内置：活动集合里 <b>0 条内置</b> 且 ≥1 条外部，且<b>预期 targetId 命中</b>。
@@ -2752,12 +2675,10 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
         return countsMatch && targetIdHit;
     }
 
-    /// <summary>
-    /// 扩展态的多目标读回校验（SDS §5.3 六条，全部按表格顺序判，<b>第一条不过就返回</b>）。
-    /// </summary>
+    /// <summary>扩展态的多目标读回校验（SDS §5.3 六条，全部按表格顺序判，<b>第一条不过就返回</b>）。</summary>
     /// <remarks>
     /// <para>
-    /// <b>为什么放在 Application 而不是 platform</b>（SDS §5.1）：这里要读 <see cref="DisplayState"/> 与
+    /// <b>为什么放在 Application 而不是 platform</b>：这里要读 <see cref="DisplayState"/> 与
     /// 触控视图再比对，与状态机同源；放在这里，六条失败分支都能用假 platform 在 395 上逐个覆盖。
     /// 放进实现层就只剩真机（C 类）能验，而"六条里坏了哪一条"正是排障时最需要区分的信息。
     /// </para>
@@ -2897,9 +2818,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
         return null;
     }
 
-    /// <summary>
-    /// 第 5 条：物理 HID 触控是否仍指向内置屏（SDS §5.3 / §5.7 的"能查到的部分"）。
-    /// </summary>
+    /// <summary>第 5 条：物理 HID 触控是否仍指向内置屏（SDS §5.3 / §5.7 的"能查到的部分"）。</summary>
     /// <remarks>
     /// <para>
     /// <b>判据链</b>：设备 → <see cref="TouchBindingView.MappedGdiName"/> → <see cref="DisplayState.AllTargets"/>
@@ -2913,7 +2832,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
     /// <para>
     /// <b>为什么这里比的是"映射目标"而不是设备侧 path</b>：设备侧
     /// <c>TouchDeviceView.MonitorDevicePath</c> 正是由同一份 <see cref="DisplayState.AllTargets"/>
-    /// 的 gdi→path 映射填出来的（SDS §5.7），与"映射名 → 那块屏 → path"是同一条链路；
+    /// 的 gdi→path 映射填出来的，与"映射名 → 那块屏 → path"是同一条链路；
     /// 再比一遍只是把同一个结论算两次。两者不一致的唯一可能是端口实现漂移，那属于端口契约问题，
     /// 应该在端口用例里抓，不该在这里互相兜底。<b>未映射</b>的物理设备不判失败：那是 F2 的职责
     /// （绑定还没做），不是拓扑变更把已绑定的触控弄丢了。
@@ -3026,9 +2945,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
     private static string DescribeRect(DisplayTarget target) =>
         $"({target.Bounds.Left},{target.Bounds.Top},{target.Bounds.Width}x{target.Bounds.Height})";
 
-    /// <summary>
-    /// 按 #79.3 选出「仅外接」应当命中哪一块：物理外接组里主屏优先，无主取面积最大。
-    /// </summary>
+    /// <summary>按 #79.3 选出「仅外接」应当命中哪一块：物理外接组里主屏优先，无主取面积最大。</summary>
     /// <remarks>
     /// <para>
     /// <b>候选只来自 <see cref="DisplayState.PhysicalExternalTargets"/></b>（M6x 审核 P1-3）：
@@ -3098,9 +3015,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
         static long Area(DisplayRect rect) => (long)rect.Width * rect.Height;
     }
 
-    /// <summary>
-    /// S5 之后的失败统一走这里：回滚并如实报告回滚结果（#80.8）。
-    /// </summary>
+    /// <summary>S5 之后的失败统一走这里：回滚并如实报告回滚结果（#80.8）。</summary>
     /// <remarks>
     /// <para>
     /// <b>回滚失败不得谎报</b>：回滚失败时既不能沿用"已按快照回滚"的文案（用户会以为安全了），
@@ -3108,7 +3023,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
     /// 回滚到了哪一步、以及唯一可做的事（逃生口两条通道 / 重新应用显示设置）。
     /// </para>
     /// <para>
-    /// <b>部分回滚（<see cref="DisplayCode.PartialRestore"/>）是第三种形态</b>（SDS §5.4）：
+    /// <b>部分回滚（<see cref="DisplayCode.PartialRestore"/>）是第三种形态</b>：
     /// 拓扑与模式都回来了、只有主屏位置没回来。它既不是成功（不能写"已按快照回滚"），
     /// 也不是失败（屏幕已经能看），所以文案单独一支，并且<b>照样结算 pending</b>——
     /// pending 盯的是拓扑，而拓扑此刻已经回去了。日志的 <c>rollback</c> 仍写 <c>false</c>
@@ -3192,13 +3107,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
         return Task.FromResult(result);
     }
 
-    /// <summary>
-    /// 从证据里取原生返回码（端口约定用 <c>rc=</c> 开头的行携带它）。
-    /// </summary>
-    /// <remarks>
-    /// rc <b>不参与</b>成功判定（#77.5 / #79.9），只用于日志与截图取证。
-    /// 取不到就写 <c>null</c>——不要用 0 冒充"成功"。
-    /// </remarks>
+    /// <summary>从证据里取原生返回码（端口约定用 <c>rc=</c> 开头的行携带它）。</summary>
     private static int? ExtractRc(DisplayOperationResult result)
     {
         foreach (var line in result.Evidence)
@@ -3308,17 +3217,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
         return devices;
     }
 
-    /// <summary>
-    /// 逐设备一行绑定结果：#78.4 要求的可复制诊断形态（<c>MPI7003 ✓</c> / <c>VIRTUAL_DIGITIZER 已跳过</c>）。
-    /// </summary>
-    /// <remarks>
-    /// <para>用产品名而不是设备路径：路径含序列号，既不该出现在证据里，也不该出现在日志里。</para>
-    /// <para>
-    /// <b>退化口径必须写进证据</b>（SDS §5.7）：<c>✓</c> 只表示"指向的就是这块屏"，但它可能是
-    /// 按 path 逐字比出来的，也可能是任一侧缺 path 后退化成 <c>IsInternal + TargetId</c> 判出来的。
-    /// 两种可靠性差一个量级，不标出来时事后排查"换了个扩展坞就绑错"没有任何线索。
-    /// </para>
-    /// </remarks>
+    /// <summary>逐设备一行绑定结果：#78.4 要求的可复制诊断形态（<c>MPI7003 ✓</c> / <c>VIRTUAL_DIGITIZER 已跳过</c>）。</summary>
     private static List<string> DescribeBindings(IReadOnlyList<TouchBindingView> bindings, DisplayTarget builtIn)
     {
         var lines = new List<string>(bindings.Count + 1);
@@ -3348,7 +3247,7 @@ private Task<DisplayOperationResult> CommitPendingAsyncCore()
         return lines;
     }
 
-    /// <summary>日志用的触控设备字段：<b>仅设备名 + 是否物理 HID</b>（SDS §10）。</summary>
+    /// <summary>日志用的触控设备字段：<b>仅设备名 + 是否物理 HID</b>。</summary>
     private static IReadOnlyList<string> ProductNames(IReadOnlyList<TouchBindingView> bindings)
     {
         if (bindings.Count == 0)

@@ -11,9 +11,7 @@ using AOOSTAR.Infrastructure.Security;
 
 namespace AOOSTAR.Guardian;
 
-/// <summary>
-/// 能力门控的生产实现：Guardian 自己加载并验签 <c>capability.json</c>（SDS §5.5 设备争用顺序 3）。
-/// </summary>
+/// <summary>能力门控的生产实现：Guardian 自己加载并验签 <c>capability.json</c>（SDS §5.5 设备争用顺序 3）。</summary>
 /// <remarks>
 /// <para>
 /// <b>与服务的加载完全同源</b>：<see cref="CapabilityCatalog.Load"/>（验签 + 匹配）与
@@ -24,7 +22,7 @@ namespace AOOSTAR.Guardian;
 /// <para>
 /// <b>诊断必须外露</b>（M5 计划 §7 裁决 C4）：验签失败（<c>SignatureRejected</c>）与锚缺失
 /// （<c>TrustAnchorMissing</c>）进 <paramref name="detail"/>，调用方落 guardian 审计链——
-/// 「验签失败仍拉起」允许（SDS §5.5 #70），但绝不允许无审计。
+/// 「验签失败仍拉起」允许，但绝不允许无审计。
 /// </para>
 /// <para>
     /// <b>Only the CPU/SMU identity detector is revalidated before provider open</b>: it reads CPUID and registry, not LHM.
@@ -85,9 +83,7 @@ public sealed class GuardianCapabilityGate : IFallbackCapabilityGate
     }
 }
 
-/// <summary>
-/// 回退设备栈的生产实现：Guardian <b>独立</b>组装 LHM 全开 provider（M5 计划 §2.2 交付物 7）。
-/// </summary>
+/// <summary>回退设备栈的生产实现：Guardian <b>独立</b>组装 LHM 全开 provider（M5 计划 §2.2 交付物 7）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不复用服务的组合根</b>：Guardian 不引用 AgentService 工程；且「独立实例」是刻意要求
@@ -97,7 +93,7 @@ public sealed class GuardianCapabilityGate : IFallbackCapabilityGate
 /// <para>
 /// <b>门只管进程内串行，跨进程互斥在锁</b>：<see cref="DeviceAccessGate"/>（专用线程 + 优先级队列）
 /// 是进程内纪律；真正的跨进程互斥由 <see cref="FallbackExecutor"/> 持有的
-/// <c>Global\AOOSTAR.DeviceAccess</c> 承担（SDS §5.1）。
+/// <c>Global\AOOSTAR.DeviceAccess</c> 承担。
 /// </para>
 /// </remarks>
 public sealed class GuardianDeviceStack : IFallbackDeviceStack

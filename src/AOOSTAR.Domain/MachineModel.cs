@@ -1,8 +1,6 @@
 ﻿namespace AOOSTAR.Domain;
 
-/// <summary>
-/// 机器型号（机型意愿，新增项只追加）。
-/// </summary>
+/// <summary>机器型号（机型意愿，新增项只追加）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么 <see cref="Auto"/> 是 0 而不是"未知"</b>：默认状态是"按检测结果走"，
@@ -138,9 +136,7 @@ public static class MachineModelTokens
     };
 }
 
-/// <summary>
-/// 机型偏好的读迁移（M14 旧值 → M14.1 新目录形态）。
-/// </summary>
+/// <summary>机型偏好的读迁移（M14 旧值 → M14.1 新目录形态）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么迁移是"读时"的</b>：盘上旧值不改（改盘需要写入权限与原子性，读路径未必具备）；
@@ -158,17 +154,10 @@ public static class MachineModelMigration
     /// <summary>M14 旧机型值 <c>hx370</c> 迁移后补的 CPU token（HX370 只是 G-FLIP-AMD 的一颗 CPU）。</summary>
     public const string DeprecatedHx370CpuToken = "hx370";
 
-    /// <summary>
-    /// 把持久化读出的 (机型, CPU) 折成 M14.1 形态：旧值迁移 + 成对校验。
-    /// </summary>
+    /// <summary>把持久化读出的 (机型, CPU) 折成 M14.1 形态：旧值迁移 + 成对校验。</summary>
     /// <param name="model">持久化里的机型枚举值（可含废弃值）。</param>
     /// <param name="cpuToken">持久化里的 CPU token（可空）。</param>
     /// <returns>迁移与校验后的 (机型, CPU)；CPU 不在该机型的清单里时回空串（= 未指定）。</returns>
-    /// <remarks>
-    /// <b>迁移规则</b>（SDS §2）：机型为废弃值 <see cref="MachineModel.Hx370"/> →
-    /// <see cref="MachineModel.AOOSTARAmd"/>，且 CPU 为空时补 <c>hx370</c>（旧文件机型记了
-    /// HX370 而当时还没有 CPU 维度，不补会让"用户选过 HX370"这一事实丢成"未指定"）。
-    /// </remarks>
     public static (MachineModel Model, string CpuToken) Normalize(MachineModel model, string? cpuToken)
     {
         var migrated = model;
@@ -198,21 +187,7 @@ public static class MachineModelMigration
         string.IsNullOrWhiteSpace(token) ? string.Empty : token.Trim().ToLowerInvariant();
 }
 
-/// <summary>
-/// 机型偏好 → 具体型号的解析与显示名（UI 与安装器共用的唯一判据）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么解析放在 Domain 而不是 UI</b>：安装器只把用户选的值记进注册表，UI 只显示结果，
-/// 而"这个字符串算哪一型"必须只有一处判据——两边各写一份关键词表，迟早出现
-/// "设置页显示一个型号、程序按另一个型号跑"这种最难查的分叉。
-/// </para>
-/// <para>
-/// <b>为什么关键词匹配而不是精确相等</b>：检测源给的是硬件报告串（CPU 名 / 显卡名 / 主板名），
-/// 型号只是其中一个词，且不同来源的分隔符（空格、连字符、下划线）不一致。
-/// 先归一化再匹配子串，是这类"从报告里认机型"的通用做法。
-/// </para>
-/// </remarks>
+/// <summary>机型偏好 → 具体型号的解析与显示名（UI 与安装器共用的唯一判据）。</summary>
 public static class MachineModelResolver
 {
     /// <summary><see cref="MachineModel.Auto"/> 的显示名（未识别时也是这一句）。</summary>
@@ -288,16 +263,9 @@ public static class MachineModelResolver
 /// </remarks>
 internal static class DetectionText
 {
-    /// <summary>
-    /// 归一化检测串：转小写并去掉空格、连字符、下划线、斜杠与括号。
-    /// </summary>
+    /// <summary>归一化检测串：转小写并去掉空格、连字符、下划线、斜杠与括号。</summary>
     /// <param name="name">原始检测串。</param>
     /// <returns>只含字母数字的小写串；空串表示没有可用输入。</returns>
-    /// <remarks>
-    /// <b>为什么字母数字之外一律丢弃</b>：本方法只服务于关键词子串匹配，
-    /// 保留标点没有任何收益，反而会让 <c>HX-370</c>、<c>HX 370</c>、<c>HX_370</c>
-    /// 各写一条关键词。
-    /// </remarks>
     public static string Normalize(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -318,20 +286,7 @@ internal static class DetectionText
     }
 }
 
-/// <summary>
-/// 机型偏好的来源三态：区分"从未在软件内选过"与"明确选了自动"。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么不用 bool</b>：<see cref="ExplicitAuto"/> 与 <see cref="Unset"/> 的行为不同
-/// （是否让安装器写下的值生效）。压成一个 bool 之后两者再也分不开——那不是"少一个字段"，
-/// 是"装完机型静默错配"（SDS v1.0 §2.1）。
-/// </para>
-/// <para>
-/// <b>枚举取值显式写死</b>：它会被序列化进偏好文件（token <c>unset|auto|explicit</c>），
-/// 顺序变化会让旧文件被读成另一个来源——与 <see cref="MachineModel"/> 同一条纪律。
-/// </para>
-/// </remarks>
+/// <summary>机型偏好的来源三态：区分"从未在软件内选过"与"明确选了自动"。</summary>
 public enum MachineModelSource
 {
     /// <summary>用户从未在软件内选过 → 允许采用安装器写下的值。</summary>

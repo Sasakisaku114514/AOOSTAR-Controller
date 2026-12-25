@@ -8,16 +8,14 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Application.Protocol;
 
-/// <summary>
-/// 单条读数（SDS §4.4.4 <c>sense.read</c>：<c>readings[]{id,kind,value,unit,state,code,ts}</c>）。
-/// </summary>
+/// <summary>单条读数（SDS §4.4.4 <c>sense.read</c>：<c>readings[]{id,kind,value,unit,state,code,ts}</c>）。</summary>
 /// <param name="Id">规范传感器 ID（例如 <c>cpu.temperature.package</c>）。</param>
 /// <param name="Kind">类别。</param>
 /// <param name="Value">
 /// 数值。<b><c>null</c> 表示"无值"，必须出现在线路上</b>（见下方 remarks）。
 /// </param>
 /// <param name="Unit">单位串（<c>°C</c> / <c>RPM</c> / <c>%</c> / <c>W</c>）。</param>
-/// <param name="State">读数四态（SDS §3.5）。</param>
+/// <param name="State">读数四态。</param>
 /// <param name="Code">该条读数的错误码（有值时通常是 <see cref="ErrorCode.Ok"/>）。</param>
 /// <param name="Ts">采样时刻（UTC）。</param>
 /// <param name="Hardware">
@@ -30,7 +28,7 @@ namespace AOOSTAR.Application.Protocol;
 /// 协议层的默认策略是 <see cref="JsonIgnoreCondition.WhenWritingNull"/>（省略 null 字段以瘦身），
 /// 而它会把 <c>"value":null</c> 整个省掉。于是客户端拿到 <c>{id,kind,unit,state,code,ts}</c>，
 /// "没有 value 字段"与"这个 DTO 版本还没有 value 字段"无法区分——
-/// 两者对 UI 的意义完全不同：前者要显示 <c>--</c> 并打角标（SDS §6.8），后者是协议不兼容。
+/// 两者对 UI 的意义完全不同：前者要显示 <c>--</c> 并打角标，后者是协议不兼容。
 /// 更糟的是它会让"值缺失"在弱类型客户端上被读成 0（SDS §3.5 明令禁止的那种折叠）。
 /// 这一条不是风格问题，所以有专门的用例钉死它。
 /// </para>
@@ -93,9 +91,7 @@ public sealed record ReadingsDto(IReadOnlyList<ReadingDto> Readings, IReadOnlyLi
     }
 }
 
-/// <summary>
-/// 一块 GPU 适配器的枚举事实（SDS #110，<c>sense.read.gpuAdapters[]</c>）。
-/// </summary>
+/// <summary>一块 GPU 适配器的枚举事实（SDS #110，<c>sense.read.gpuAdapters[]</c>）。</summary>
 /// <param name="Name">适配器名（来自 D3DKMT <c>KMTQAITYPE_ADAPTERREGISTRYINFO</c>，如
 /// <c>AMD Radeon(TM) 890M Graphics</c>；原样显示，不翻译）。</param>
 /// <param name="DriverVersion">
@@ -105,7 +101,7 @@ public sealed record ReadingsDto(IReadOnlyList<ReadingDto> Readings, IReadOnlyLi
 /// </param>
 /// <param name="IsPrimary">是否拥有主显示器输出的适配器（主显口径：主监视器所在的适配器，非"第一个"）。</param>
 /// <param name="IsVirtual">
-/// 是否虚拟/软件适配器。判据（SDS #110）：①<c>DXGI_ADAPTER_DESC1.Flags</c> 含
+/// 是否虚拟/软件适配器。判据：①<c>DXGI_ADAPTER_DESC1.Flags</c> 含
 /// <c>DXGI_ADAPTER_FLAG_SOFTWARE</c>（WARP 等软件渲染器的权威判据）；②适配器名含
 /// <c>virtual</c>（OrdinalIgnoreCase）——间接显示驱动（IDD）的虚拟适配器不带 Software 标志，
 /// 真机证据 <c>GameViewer Virtual Display Adapter</c> 即靠此判出。
@@ -124,7 +120,7 @@ public sealed record ReadingsDto(IReadOnlyList<ReadingDto> Readings, IReadOnlyLi
 /// GPU 的传感器，虚拟适配器本来就不产出 load，无需新增过滤）。
 /// </para>
 /// <para>
-/// <b>只放静态事实，不放逐秒指标</b>（SDS §2.3）：这个列表由 <c>LiveFacts</c> 维护，
+/// <b>只放静态事实，不放逐秒指标</b>：这个列表由 <c>LiveFacts</c> 维护，
 /// 而占用/显存已用/温度/功率是 1 Hz 读数；把它们塞进来会让 1 Hz 数据跟着列表的刷新节拍滞后。
 /// <see cref="DriverVersion"/> 在新路径（LHM 硬件名）下没有来源，固定为 <c>0</c>（= 未知）；
 /// 保留字段只为旧消费方兼容。
@@ -182,7 +178,7 @@ public sealed record CapabilityDto(int SchemaVersion, IReadOnlyList<CapabilityEn
 }
 
 /// <summary>租约视图（SDS §4.4.4 <c>state.get</c>：<c>lease{holder,ttlMs,holderSessionId}</c>）。</summary>
-/// <param name="Holder"><c>"self"</c> / <c>"other"</c>，<b>相对调用方</b>的投影（SDS §4.6）。</param>
+/// <param name="Holder"><c>"self"</c> / <c>"other"</c>，<b>相对调用方</b>的投影。</param>
 /// <param name="TtlMs">租约总时长（15000），不是剩余时长——倒计时必须用 <paramref name="ExpiresAt"/>。</param>
 /// <param name="ExpiresAt">到期时刻（UTC）。</param>
 /// <param name="HolderSessionId">持有者会话号；写命令靠它做会话校验。</param>
@@ -341,25 +337,16 @@ public sealed record FanTakeoverDto(
     }
 }
 
-/// <summary>
-/// 控制类失败原因（<c>fan.takeover</c> 失败 / <c>fan.preset</c> 前置不满足的 <c>data.reason</c>，SDS #109）。
-/// </summary>
+/// <summary>控制类失败原因（<c>fan.takeover</c> 失败 / <c>fan.preset</c> 前置不满足的 <c>data.reason</c>，SDS #109）。</summary>
 /// <param name="Reason">
 /// 固定词表串（<see cref="AOOSTAR.Infrastructure.Ipc.ControlReasons"/> 的判定集合：
 /// <c>missing:*</c> / <c>timeout</c> / <c>queue-full</c> / <c>stopped</c> / <c>not-manual</c>）。
 /// 分派器只回传通过词表谓词且经 SanitizerContext 脱敏的串——<b>绝不</b>携带异常消息、
 /// 路径或客户端输入；词表之外的失败原因不回显（宁可少说，不可编造）。
 /// </param>
-/// <remarks>
-/// <b>为什么是一个字段的小类型</b>：失败响应带 data 是少数 op 的例外（信封注释），用一个
-/// 专门的类型守住"这个 data 只有 reason 一个字段"的形状，比复用别的 DTO（将来加字段时
-/// 顺手改变 takeover 的契约）更便宜。
-/// </remarks>
 public sealed record TakeoverFailureDto(string Reason);
 
-/// <summary>
-/// 手动写入结果（SDS §4.4.4 <c>fan.set</c>：<c>applied, readback, stateVersion</c>）。
-/// </summary>
+/// <summary>手动写入结果（SDS §4.4.4 <c>fan.set</c>：<c>applied, readback, stateVersion</c>）。</summary>
 /// <param name="Applied">实际下发的占空比（可能已被限斜率/量化夹过）；失败时是"尝试下发值"。</param>
 /// <param name="Readback">
 /// 写后读回；硬件不报值为 <c>null</c>（必须显式输出 <c>null</c>：UI 要显示 <c>--</c> 而不是 0）。
@@ -388,7 +375,7 @@ public sealed record TakeoverFailureDto(string Reason);
 /// 但写后校验没过，UI 该显示的是"校验失败"而不是"已生效"）。</item>
 /// </list>
 /// 增加字段而不新增 <see cref="ErrorCode"/> 是有意的：错误码是 UI 的处置依据，新增一个码会让
-/// "每个码都必须被显式归类"那条闸门（M4-A）变红，也会让旧版 UI 落到 <c>default</c> 分支。
+/// "每个码都必须被显式归类"那条闸门变红，也会让旧版 UI 落到 <c>default</c> 分支。
 /// </para>
 /// </remarks>
 public sealed record DutyWriteResultDto(
@@ -411,9 +398,7 @@ public sealed record DutyWriteResultDto(
     }
 }
 
-/// <summary>
-/// <c>power.preset</c> 门禁拒绝的线上原因（SDS v1.2 §8.8.3 / §8.9；M10-3 计划审核 P0-1）。
-/// </summary>
+/// <summary><c>power.preset</c> 门禁拒绝的线上原因（SDS v1.2 §8.8.3 / §8.9；M10-3 计划审核 P0-1）。</summary>
 /// <param name="Reason">
 /// 固定词表（<see cref="AOOSTAR.Application.Power.PowerLimitService.ReasonConfirmationRequired"/> /
 /// <see cref="AOOSTAR.Application.Power.PowerLimitService.ReasonTemperatureGate"/> 等）：
@@ -471,9 +456,7 @@ public sealed record PowerApplyDto(
     }
 }
 
-/// <summary>
-/// 功耗现值快照（SDS v1.2.9 #108，只读 op <c>power.read</c>）。
-/// </summary>
+/// <summary>功耗现值快照（SDS v1.2.9 #108，只读 op <c>power.read</c>）。</summary>
 /// <param name="StapmW">当前 STAPM 上限（W）；<b>读不到为 <c>null</c></b>。</param>
 /// <param name="PptSlowW">当前 PPT-Slow 上限（W）；读不到为 <c>null</c>。</param>
 /// <param name="PptFastW">当前 PPT-Fast 上限（W）；读不到为 <c>null</c>。</param>
@@ -535,9 +518,7 @@ public sealed record PowerReadDto(
     }
 }
 
-/// <summary>
-/// 功耗通道探测结果（只读 op <c>power.probe</c>，B3a-1）。
-/// </summary>
+/// <summary>功耗通道探测结果（只读 op <c>power.probe</c>，B3a-1）。</summary>
 /// <param name="IsWritable">本机此刻是否允许写功耗上限（<see cref="IPowerLimitProvider.ProbeAsync"/> 的结论）。</param>
 /// <param name="MinW">可写窗口下界（W）；<b><see cref="IsWritable"/> 为 <c>false</c> 时必须为 <c>null</c></b>。</param>
 /// <param name="MaxW">可写窗口上界（W）；<see cref="IsWritable"/> 为 <c>false</c> 时必须为 <c>null</c>。</param>
@@ -662,9 +643,7 @@ public sealed record SettingsDto(JsonElement Settings);
 /// </remarks>
 public sealed record OkDto(bool Ok);
 
-/// <summary>
-/// 写类 op（<c>fan.default</c>）的响应数据：<c>ok</c> + <c>effective</c>（M4-B 修订 A8）。
-/// </summary>
+/// <summary>写类 op（<c>fan.default</c>）的响应数据：<c>ok</c> + <c>effective</c>（M4-B 修订 A8）。</summary>
 /// <param name="Ok">动作是否成功。</param>
 /// <param name="Effective">
 /// 是否真的改变了硬件。语义与 <see cref="DutyWriteResultDto.Effective"/> 一致：
@@ -677,9 +656,7 @@ public sealed record OkDto(bool Ok);
 /// </remarks>
 public sealed record WriteAckDto(bool Ok, bool Effective);
 
-/// <summary>
-/// <c>fan.preset</c> 的响应数据（SDS #109：<c>level, applied, effective</c>）。
-/// </summary>
+/// <summary><c>fan.preset</c> 的响应数据（SDS #109：<c>level, applied, effective</c>）。</summary>
 /// <param name="Level">回显请求的协议词（<c>silent</c>/<c>balanced</c>/<c>performance</c>）；
 /// 领域稳定键（<c>quiet</c>/<c>standard</c>/<c>aggressive</c>，SDS #106）只在服务端内部与审计使用，
 /// 不上线——UI 的三档词表是协议词，回显另一套词表会逼 UI 再维护一张映射表。</param>
@@ -691,9 +668,7 @@ public sealed record WriteAckDto(bool Ok, bool Effective);
 /// 读不到或未写时为 <c>null</c>。此时预设已装入 1 Hz 路径，温度恢复后自动应用。</param>
 public sealed record FanPresetDto(string Level, double? Applied, double? Effective);
 
-/// <summary>
-/// <c>fan.curve</c> 的响应数据（SDS #111：<c>applied, effective</c>）。
-/// </summary>
+/// <summary><c>fan.curve</c> 的响应数据（SDS #111：<c>applied, effective</c>）。</summary>
 /// <param name="Applied">
 /// 首拍实际下发的占空比（%），口径与 <c>fan.preset.applied</c> 完全一致（首拍 = 当前关键温度代入
 /// 用户曲线后的求值结果，再经适配器限斜率/量化）；无有效温度（求不出首拍档位）时为 <c>null</c>——
@@ -701,16 +676,9 @@ public sealed record FanPresetDto(string Level, double? Applied, double? Effecti
 /// </param>
 /// <param name="Effective">首拍写后读回（%）；未写或读不到时为 <c>null</c>。
 /// 此时曲线已装入 1 Hz 路径，温度恢复后自动应用。</param>
-/// <remarks>
-/// <b>为什么不复用 <see cref="FanPresetDto"/></b>：那个 DTO 的第一个字段是 <c>level</c>
-/// （协议词回显），自定义曲线没有"档位"这个概念；往里塞一个恒为 <c>null</c> 的 level
-/// 会给 UI 造一个永远不进的分支，也让 <c>fan.preset</c> 的三字段契约随本 op 一起变形。
-/// </remarks>
 public sealed record FanCurveDto(double? Applied, double? Effective);
 
-/// <summary>
-/// <c>fan.curve</c> 参数不合法的 <c>data.reason</c>（固定词表，SDS #111）。
-/// </summary>
+/// <summary><c>fan.curve</c> 参数不合法的 <c>data.reason</c>（固定词表，SDS #111）。</summary>
 /// <param name="Reason">
 /// 固定词表串（服务端 <c>CurveReasons</c> 的全集）：
 /// <c>curve:point-count</c> / <c>curve:not-finite</c> / <c>curve:temp-order</c> /
@@ -726,9 +694,7 @@ public sealed record FanCurveDto(double? Applied, double? Effective);
 /// </remarks>
 public sealed record FanCurveRejectionDto(string Reason);
 
-/// <summary>
-/// <c>gpu.rescan</c> 的响应数据：重扫后的两个计数。
-/// </summary>
+/// <summary><c>gpu.rescan</c> 的响应数据：重扫后的两个计数。</summary>
 /// <param name="Adapters">
 /// 重扫后事实汇集里的 GPU 适配器数。<b>它是"刷新后有几张卡"的唯一答案</b>——客户端不必
 /// （也不该）用一次 <c>sense.read</c> 的条数去反推：那份列表属于采样节拍，可能比这次重扫更旧。
@@ -743,9 +709,7 @@ public sealed record FanCurveRejectionDto(string Reason);
 /// </remarks>
 public sealed record GpuRescanDto(int Adapters, int Hardware);
 
-/// <summary>
-/// <c>smart.detail</c> 的请求参数（SDS §3.1）。
-/// </summary>
+/// <summary><c>smart.detail</c> 的请求参数。</summary>
 /// <param name="Serial">
 /// 盘的序列号（<b>首选</b>匹配键）。解析出 SN 时按它精确匹配，置信度最高。
 /// 桥接盘 / 部分 SATA 盘无 SN，此时客户端只带 <paramref name="model"/>。
@@ -767,17 +731,13 @@ public sealed record GpuRescanDto(int Adapters, int Hardware);
 /// </remarks>
 public sealed record SmartDetailArgs(string? Serial, string? Model);
 
-/// <summary>
-/// SMART 属性表的一行（SDS 2026-11-24-smart-attr-table §2，<c>smart.detail</c> 的 <c>attributes[]</c>）。
-/// </summary>
+/// <summary>SMART 属性表的一行（SDS 2026-11-24-smart-attr-table §2，<c>smart.detail</c> 的 <c>attributes[]</c>）。</summary>
 /// <param name="Id">属性 ID（两位十六进制大写，如 <c>0D</c>；原样显示）。</param>
 /// <param name="Name">属性名（CDI 原文，不翻译）。</param>
 /// <param name="Value">原始值（<b>十进制</b>；换算已在解析层完成，UI 只做显示）。</param>
 public sealed record SmartAttributeDto(string Id, string Name, long Value);
 
-/// <summary>
-/// <c>smart.detail</c> 的成功响应（SDS §3.1 的 <c>detail</c>，全部字段可 <c>null</c>）。
-/// </summary>
+/// <summary><c>smart.detail</c> 的成功响应（SDS §3.1 的 <c>detail</c>，全部字段可 <c>null</c>）。</summary>
 /// <param name="SerialMatched">
 /// 本次结论是否由 <b>SN 精确匹配</b>得出（<c>true</c>）还是退化为 Model 匹配（<c>false</c>）。
 /// <b>恒出现在线路上</b>（bool 不经 null 省略）：UI 用它决定要不要给"可能不是这块盘"的提示。
@@ -797,14 +757,14 @@ public sealed record SmartAttributeDto(string Id, string Name, long Value);
 /// <param name="HealthLabel">健康状态文本（CDI 原文，例如 <c>Good</c> / <c>良好</c>；不翻译）。</param>
 /// <param name="HealthPercent">健康状态百分比（CDI 的 <c>Good (100 %)</c> 里的 100）。</param>
 /// <param name="LifeRemainingPercent">
-/// 寿命<b>剩余</b>百分比（SDS v0.3 N3）。当前与 <paramref name="HealthPercent"/> 同源，
+/// 寿命<b>剩余</b>百分比。当前与 <paramref name="HealthPercent"/> 同源，
 /// 但<b>语义不同</b>：UI 写 <c>PercentageUsed = 100 − lifeRemainingPercent</c>，
 /// 而"健康状态"是给用户看的标签。只有解析出百分比时才填（纯文本健康态如 SATA「良好」→ <c>null</c>）。
 /// </param>
 /// <param name="UnsafeShutdowns">不安全关机次数（SMART 属性表 0D）。</param>
 /// <param name="MediaErrors">介质与数据完整性错误（SMART 属性表 0E）。</param>
 /// <param name="Attributes">
-/// 完整 SMART 属性表（SDS 2026-11-24-smart-attr-table §2）。追加在末位且<b>可选</b>——
+/// 完整 SMART 属性表。追加在末位且<b>可选</b>——
 /// 与 <see cref="GpuAdapterInfo.Id"/> 同理：纯增益字段加在中间会改变既有构造点的位置参数。
 /// 报告里没有 S.M.A.R.T. 段时为 <c>null</c>（线路上省略，与其他可空字段同约定）。
 /// </param>

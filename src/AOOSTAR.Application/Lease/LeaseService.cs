@@ -4,14 +4,12 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Application.Lease;
 
-/// <summary>
-/// 租约服务（SDS §4.6、M4-A 约束 4）：进程内唯一的控制权登记处。
-/// </summary>
+/// <summary>租约服务（SDS §4.6、M4-A 约束 4）：进程内唯一的控制权登记处。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是"进程内唯一"而不是分布式锁</b>：控制权只由 <c>AOOSTAR.AgentService</c> 一个进程裁决，
 /// 唯一性靠这里的单实例 + 单锁保证；跨进程只发生在"服务被杀、Guardian 接管"路径上，
-/// 那条路径由 <c>Global\AOOSTAR.DeviceAccess</c> 互斥体串行（SDS §5.1 / §5.5），与本类无关。
+/// 那条路径由 <c>Global\AOOSTAR.DeviceAccess</c> 互斥体串行，与本类无关。
 /// 两套机制各管一段，混用会让"到底谁在裁决"变得不可判定。
 /// </para>
 /// <para>
@@ -23,7 +21,7 @@ namespace AOOSTAR.Application.Lease;
 /// 同一会话的另一条连接必须等旧连接释放或租约失效，不能复制写凭据。</item>
 /// <item>他人持有且未过期 → 只有 <c>force ∧ userConfirmed</c> 才抢占，否则
 /// <see cref="ErrorCode.LeaseHeldByOther"/>。<c>force</c> 缺 <c>userConfirmed</c> <b>必须拒绝并留审计</b>
-/// （SDS §4.6）——强抢别人的手动控制是"改变另一个用户在屏幕前看到的现场"，
+/// ——强抢别人的手动控制是"改变另一个用户在屏幕前看到的现场"，
 /// 一次误触就等于把别人的风扇曲线顶掉。</item>
 /// <item>他人持有但<b>已过期</b> → 直接授予，不必 force：过期意味着上一个持有者已经放弃
 /// （管道断开/进程被杀），此时再要求用户点"强制接管"是在为一个不存在的人设障碍。</item>
@@ -48,7 +46,7 @@ namespace AOOSTAR.Application.Lease;
 /// <b>为什么全部方法都是同步实现、用 <c>lock</c> 而非 <c>SemaphoreSlim</c></b>：
 /// 租约登记是纯内存状态机，没有任何 IO。用 <see cref="System.Threading.SemaphoreSlim"/> 会引入
 /// "释放前另一个线程已经进去了"的窗口（忘记 release / release 两次），而 <c>lock</c> 的
-/// 作用域由编译器保证。"两 UI 同一时刻申请、恰好一个成功"这条验收判据（SDS §11.1）
+/// 作用域由编译器保证。"两 UI 同一时刻申请、恰好一个成功"这条验收判据
 /// 正是靠"判定与授予在同一临界区"实现的——若先判定、await、再授予，中间那一拍就能被插进来。
 /// </para>
 /// <para>
@@ -146,9 +144,7 @@ public sealed class LeaseService : ILeaseService
     /// </remarks>
     public bool HasLeaseObserver => _onLeaseChanged is not null;
 
-    /// <summary>
-    /// 服务端内部的当前凭证（供 M4-B 的连接状态保存后在 renew / release 时回传）。
-    /// </summary>
+    /// <summary>服务端内部的当前凭证（供 M4-B 的连接状态保存后在 renew / release 时回传）。</summary>
     /// <remarks>
     /// <b>不得外发给客户端</b>：SDS §4.4.4 的 <c>lease.renew</c> / <c>lease.release</c> 都不带参数，
     /// 客户端用 <c>hello</c> 拿到的 <c>sessionToken</c> 做 <c>auth</c>，租约凭证只活在服务端。
@@ -537,9 +533,7 @@ public sealed class LeaseService : ILeaseService
         }
     }
 
-    /// <summary>
-    /// 硬件事务期间的租约豁免：把当前租约的过期点推到 <c>max(当前值, now + <paramref name="ceiling"/>)</c>。
-    /// </summary>
+    /// <summary>硬件事务期间的租约豁免：把当前租约的过期点推到 <c>max(当前值, now + <paramref name="ceiling"/>)</c>。</summary>
     /// <param name="ceiling">豁免上界（自调用时刻起算）。取值与客户端对功耗写 op 的单帧读超时同源
     /// （UI 侧 <c>AgentIpcClient.PowerWriteTimeout</c> = 90 s）。</param>
     /// <returns>是否真的推后了过期点。无租约、已丢租或已过期时返回 <c>false</c> 且为 no-op。</returns>
@@ -622,9 +616,7 @@ public sealed class LeaseService : ILeaseService
         }
     }
 
-    /// <summary>
-    /// 由宿主的 1 s tick 调用：把"静默到期"折算成一次可消费的丢租信号（M4 修订 A2）。
-    /// </summary>
+    /// <summary>由宿主的 1 s tick 调用：把"静默到期"折算成一次可消费的丢租信号（M4 修订 A2）。</summary>
     /// <returns>本次调用是否<b>新</b>置位了丢租（重复调用一律返回 <see langword="false"/>）。</returns>
     /// <remarks>
     /// <para>
@@ -668,14 +660,7 @@ public sealed class LeaseService : ILeaseService
         }
     }
 
-    /// <summary>
-    /// 消费式读取"丢租"事实：<b>同一轮丢租只返回一次 true</b>。
-    /// </summary>
-    /// <remarks>
-    /// 宿主（M4-C）检测到 true 时投一次 <see cref="LeaseLostEvent"/>。做成消费式是必须的：
-    /// 轮询型接口若每次都返回 true，状态机会每隔 5 s 收到一次 <c>LeaseLost</c>，
-    /// 于是 <c>LastTrigger</c> 与审计链被同一件事反复刷写，真正的诱因（温度？看门狗？）就被淹没了。
-    /// </remarks>
+    /// <summary>消费式读取"丢租"事实：<b>同一轮丢租只返回一次 true</b>。</summary>
     public bool TryConsumeLost()
     {
         lock (_gate)

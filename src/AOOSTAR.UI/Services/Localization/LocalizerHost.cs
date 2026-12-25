@@ -63,22 +63,8 @@ public sealed class LocalizerHost : INotifyPropertyChanged
     /// <returns>当前语言的文案（缺失时按 当前语言 → 英文 → 键名 回落）。</returns>
     public string this[string key] => Localizer.Get(key);
 
-    /// <summary>
-    /// 按语言标记初始化（<c>App.OnStartup</c> 在建窗之前调用）。
-    /// </summary>
+    /// <summary>按语言标记初始化（<c>App.OnStartup</c> 在建窗之前调用）。</summary>
     /// <param name="tag">语言标记；无法识别时回默认语言。</param>
-    /// <remarks>
-    /// <para>
-    /// <b>诊断覆盖在这里也赢</b>：调用方传进来的是产品优先级链算出的结果，而
-    /// <see cref="LocalizationLanguage.OverrideVariable"/> 是验收开关——真实启动会先按 env 建好
-    /// 语言服务，若这里再按链上的值设一次，开关对真实 UI 就失效了。
-    /// </para>
-    /// <para>
-    /// <b>覆盖的另一半在 <c>ResourceDictionaryLocalizer</c> 的构造里</b>（那是"进程自己装真字典"
-    /// 的唯一时刻）。两处必须一致：少了构造那一半，用例把实现还原成真字典时语言会掉回默认值，
-    /// en 套跑就会中途失效。
-    /// </para>
-    /// </remarks>
     public static void Initialize(string? tag) =>
         Current.SetLanguage(
             LocalizationLanguage.FromEnvironment()

@@ -5,7 +5,7 @@ using Microsoft.Win32;
 namespace AOOSTAR.Infrastructure.Audit;
 
 /// <summary>
-/// 注册表审计头（SDS §7）：<c>HKLM\SOFTWARE\AOOSTARController\AuditHead\{svc|guardian}</c>，
+/// 注册表审计头：<c>HKLM\SOFTWARE\AOOSTARController\AuditHead\{svc|guardian}</c>，
 /// 每链一个 <c>head</c> 值，内容为 <see cref="AuditHeadBlob"/> 定义的 40 字节 <c>REG_BINARY</c>。
 /// </summary>
 /// <remarks>

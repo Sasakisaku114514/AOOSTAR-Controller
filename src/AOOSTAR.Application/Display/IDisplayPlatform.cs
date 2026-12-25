@@ -2,9 +2,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Application.Display;
 
-/// <summary>
-/// 显示/触控的平台端口（SDS §4.7）。实现放在 Infrastructure（唯一一个 <c>net10.0-windows</c> 的适配类）。
-/// </summary>
+/// <summary>显示/触控的平台端口。实现放在 Infrastructure（唯一一个 <c>net10.0-windows</c> 的适配类）。</summary>
 /// <remarks>
 /// <para>
 /// <b>本接口全部方法不抛异常</b>（与 <c>ITrustAnchorSource.Load</c> 同风格，SDS §5.7 #81.2）：
@@ -73,7 +71,7 @@ public interface IDisplayPlatform
 
     /// <summary>
     /// 把 <paramref name="display"/> 设为 <paramref name="width"/>×<paramref name="height"/>，
-    /// 并在动硬件之前写下<b>模式 pending</b>（B3b-1）。
+    /// 并在动硬件之前写下<b>模式 pending</b>。
     /// </summary>
     /// <remarks>
     /// <para>
@@ -107,9 +105,7 @@ public interface IDisplayPlatform
             "该端口未实现带 pending 的分辨率设置",
             "platform=default-interface-method");
 
-    /// <summary>
-    /// 按 pending 里记录的旧模式把那块屏恢复回去，成功后清 pending（B3b-1）。
-    /// </summary>
+    /// <summary>按 pending 里记录的旧模式把那块屏恢复回去，成功后清 pending。</summary>
     /// <remarks>
     /// <para>
     /// <b>只处理 <see cref="PendingKind.Mode"/></b>：pending 是拓扑变更时返回
@@ -136,12 +132,10 @@ public interface IDisplayPlatform
             "该端口未实现按 pending 恢复分辨率",
             "platform=default-interface-method");
 
-    /// <summary>
-    /// 阶段 A：点亮「扩展」拓扑（内置 + 外接同时活动）。<b>不带</b> <c>SDC_SAVE_TO_DATABASE</c>。
-    /// </summary>
+    /// <summary>阶段 A：点亮「扩展」拓扑（内置 + 外接同时活动）。<b>不带</b> <c>SDC_SAVE_TO_DATABASE</c>。</summary>
     /// <remarks>
     /// <para>
-    /// <b>为什么不落库</b>（SDS §5.2 / §7.2）：落库要等 Application 层六条读回校验全过之后的
+    /// <b>为什么不落库</b>：落库要等 Application 层六条读回校验全过之后的
     /// <see cref="ApplyPositions"/>（<see cref="PositionApplyMode.Persist"/>）那一次。这里就落库，
     /// 等于把"位置还没摆对"的中间态写进机器级显示库——用户重启后看到的是半成品。
     /// </para>
@@ -165,7 +159,7 @@ public interface IDisplayPlatform
     /// <param name="mode">落库策略，见 <see cref="PositionApplyMode"/>。</param>
     /// <remarks>
     /// <para>
-    /// <b>为什么"原样回灌"</b>（SDS §5.1）：自己拼 mode 数组等于重新声明一份配置——
+    /// <b>为什么"原样回灌"</b>：自己拼 mode 数组等于重新声明一份配置——
     /// 像素时钟、消隐、刷新率有理数都会与显示器实际能力脱钩，轻则 87，重则静默换成另一条模式。
     /// </para>
     /// <para>
@@ -180,9 +174,7 @@ public interface IDisplayPlatform
     /// </remarks>
     DisplayOperationResult ApplyPositions(IReadOnlyList<DisplayPositionTarget> positions, PositionApplyMode mode);
 
-    /// <summary>
-    /// 把 <paramref name="devices"/> 这些触控设备映射到 <paramref name="display"/>。
-    /// </summary>
+    /// <summary>把 <paramref name="devices"/> 这些触控设备映射到 <paramref name="display"/>。</summary>
     /// <param name="display">目标显示器（自带屏）。</param>
     /// <param name="devices">
     /// 设备<b>子集</b>（SDS §4.7 第 6 条）：默认集合 = 物理 HID，由应用层算好后传入；
@@ -235,9 +227,7 @@ public interface IDisplayPlatform
     bool IsWatchdogAlive();
 }
 
-/// <summary>
-/// <see cref="IDisplayPlatform.ApplyPositions"/> 的落库策略（SDS §5.1）。
-/// </summary>
+/// <summary><see cref="IDisplayPlatform.ApplyPositions"/> 的落库策略。</summary>
 /// <remarks>
 /// <para>
 /// 三档是<b>调用方的升级路径</b>，不是三种等价的选择：先 <see cref="Exact"/>（不通融），
@@ -258,19 +248,15 @@ public enum PositionApplyMode
     /// <summary><c>USE_SUPPLIED | APPLY | ALLOW_CHANGES</c>：系统可微调位置，调用方仍须读回判定。</summary>
     AllowChanges = 1,
 
-    /// <summary>
-    /// 内部先 <see cref="Exact"/> 再 <see cref="AllowChanges"/>，成功后 <c>| SAVE_TO_DATABASE</c>。
-    /// </summary>
+    /// <summary>内部先 <see cref="Exact"/> 再 <see cref="AllowChanges"/>，成功后 <c>| SAVE_TO_DATABASE</c>。</summary>
     /// <remarks>
-    /// <b>只有这一档会写机器级显示库</b>（SDS §5.2）。前两档必须<b>不</b>带
+    /// <b>只有这一档会写机器级显示库</b>。前两档必须<b>不</b>带
     /// <c>SDC_SAVE_TO_DATABASE</c>，否则"位置还没校验就先落库"，失败回滚也回不到用户原来的配置。
     /// </remarks>
     Persist = 2,
 }
 
-/// <summary>
-/// 要摆到桌面坐标 <paramref name="X"/>/<paramref name="Y"/> 的一块屏（SDS §5.1）。
-/// </summary>
+/// <summary>要摆到桌面坐标 <paramref name="X"/>/<paramref name="Y"/> 的一块屏。</summary>
 /// <param name="GdiDeviceName">
 /// 目标屏的 GDI 名（形如 <c>\\.\DISPLAY2</c>）。这是跨层唯一的显示器身份（#76.1），
 /// 不用 targetId：应用层拿到的是读回快照，targetId 只在同一次读回内可比。

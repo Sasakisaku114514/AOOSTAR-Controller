@@ -1,8 +1,6 @@
 namespace AOOSTAR.Application.Diagnostics;
 
-/// <summary>
-/// 故障注入的启用集合（M7 SDS §4 的 <c>IFaultInjector</c> 设施；<b>仅诊断，绝不参与任何安全判定</b>）。
-/// </summary>
+/// <summary>故障注入的启用集合（M7 SDS §4 的 <c>IFaultInjector</c> 设施；<b>仅诊断，绝不参与任何安全判定</b>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么生产默认关闭（全 <c>false</c>）</b>：注入器的每一类故障都对应一条真实的安全路径

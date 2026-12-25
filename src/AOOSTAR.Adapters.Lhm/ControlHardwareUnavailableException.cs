@@ -1,8 +1,6 @@
 namespace AOOSTAR.Adapters.Lhm;
 
-/// <summary>
-/// 找不到承载 <c>IControl</c> 的硬件对象（风扇控制寄存器不可访问）。
-/// </summary>
+/// <summary>找不到承载 <c>IControl</c> 的硬件对象（风扇控制寄存器不可访问）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么单独定义、而不是复用 <see cref="AOOSTAR.Infrastructure.Devices.DeviceAccessException"/></b>：

@@ -3,13 +3,11 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Application.Control;
 
-/// <summary>
-/// 给风扇控制端口套上「厂商工具互斥锁」的装饰器（SDS §8.4 / A-7：<b>不共存，改为互斥</b>）。
-/// </summary>
+/// <summary>给风扇控制端口套上「厂商工具互斥锁」的装饰器（SDS §8.4 / A-7：<b>不共存，改为互斥</b>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是装饰器而不是改 <c>ControlWorker</c> 或 <c>DeviceAccessGate</c></b>：那两个都在
-/// 「安全核心冻结」名单里（SDS §5），且它们的职责已经很清楚——前者做租约/状态机/滑窗，
+/// 「安全核心冻结」名单里，且它们的职责已经很清楚——前者做租约/状态机/滑窗，
 /// 后者做单线程串行。互斥是<b>另一维度</b>的约束（跨进程、跨组件），塞进任何一方都会让
 /// 那两处的测试矩阵全部要重写，而收益只是省一层对象。装饰器让「有没有锁」对上层完全透明：
 /// 控制环、回退执行器、IPC 读路径一行都不用改，写路径自动受管。
@@ -149,7 +147,7 @@ public sealed class VendorLockedFanControlProvider : IFanControlProvider
 
     /// <summary>
     /// 抢锁并区分两种失败：<b>被占用</b>（等对方退出即可恢复）与<b>锁建立不起来</b>
-    /// （目录/ACL 问题，重试无用）。混成一条会让排障方向跑偏（SDS §8.4）。
+    /// （目录/ACL 问题，重试无用）。混成一条会让排障方向跑偏。
     /// </summary>
     private bool TryAcquire(TimeSpan timeout)
     {

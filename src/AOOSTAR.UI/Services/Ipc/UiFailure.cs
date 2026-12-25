@@ -2,7 +2,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>取数失败事实的形态（M11-A2）。</summary>
+/// <summary>取数失败事实的形态。</summary>
 public enum UiFailureKind
 {
     /// <summary>已是字典键（错误码在生产点就地解析 / UI 自造事实）：直接渲染。</summary>
@@ -15,9 +15,7 @@ public enum UiFailureKind
     Raw = 2,
 }
 
-/// <summary>
-/// 一次取数失败的"事实"：可翻译（Key / Token）与不可翻译（Raw）分开，渲染挪到消费点（M11-A2）。
-/// </summary>
+/// <summary>一次取数失败的"事实"：可翻译（Key / Token）与不可翻译（Raw）分开，渲染挪到消费点。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么把渲染从生产点挪走</b>：A1 把错误码在生产点渲染成中文塞进 <see cref="UiReadResult{T}.Reason"/>，
@@ -73,9 +71,7 @@ public sealed record UiFailure
     public static UiFailure Raw(string text) =>
         new(UiFailureKind.Raw, text, [], string.Empty);
 
-    /// <summary>
-    /// 按当前语言渲染；Ok 占位（空键）渲染为空串。
-    /// </summary>
+    /// <summary>按当前语言渲染；Ok 占位（空键）渲染为空串。</summary>
     /// <remarks>
     /// Token 的映射入口是 <see cref="FanReasonText.Keys"/>（它同时收录服务端 wire 词、错误码名与租约别名）；
     /// miss 落 <see cref="FallbackKey"/>。键不存在时中文侧会静默回落英文——由

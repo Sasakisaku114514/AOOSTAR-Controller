@@ -13,72 +13,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 功耗页视图模型：三档卡 + 自定义上限 + 自动恢复开关（M10-4，SDS v1.2 §8.8/§8.9）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>写命令必须经 <see cref="IPowerControlSource"/></b>：视图模型不直发 IPC、不碰租约、
-/// 不自己猜 stateVersion。这条约束由 A 类断言钉死。
-/// </para>
-/// <para>
-/// <b>没有确认框</b>（用户 2026-11-05 真机裁决）：点档位即发 <c>userConfirmed=true</c>。
-/// 服务端的确认闸仍在（防误触发上浮），只是由界面直接满足，不再向用户二次询问——
-/// 用户点的就是"要这个档位"，再问一遍只是摩擦。
-/// </para>
-/// <para>
-/// <b>反馈是乐观的</b>：写入要等 60 s 稳定性窗口，界面不能空转一分钟。点击即回一句
-/// "已应用 性能（65 W）"，真实结果由下一拍 <c>power.read</c> 对账（命中高亮跟着硬件走）。
-/// 静默重试在数据源层（<see cref="IPowerControlSource"/>）：重新初始化连接后再发一次。
-/// </para>
-/// <para>
-/// <b>失败必须可见，且不许清空成空白</b>（UX 第一批 B2）：曾经的"失败就撤回提示"在真机上表现为
-/// "点了没反应"——提示一空，用户无法区分"没点上"和"点上了但被拒"。现在失败写一句可读结论
-/// （失败类常驻到下一次动作），成功类 5 s 自消；两者的存活时间由 VM 决定，见 <see cref="NoticeKind"/>。
-/// 排障细节（设备忙 / 读回不一致 / 内部 reason）仍只进诊断报告：用户看不懂也做不了什么。
-/// </para>
-/// <para>
-/// <b>5 s 撤销而不是"恢复默认"</b>（B5）：协议没有 <c>power.reset</c>，<c>power.apply</c> 只能写
-/// 三档或自定义瓦数，拿一个"平衡档"冒充固件默认会误导用户；本轮只给"回到上一次可识别档位"，
-/// 且只在上一次能<b>唯一</b>识别时才给——宁可不给，也不猜一个用户没选过的值。
-/// 档位推断尚未校准（<see cref="PowerTier.IsCalibrated"/> = false）时撤销整条不出现，
-/// 见 <see cref="TierInferenceTrusted"/>。
-/// </para>
-/// <para>
-/// <b>连点防护</b>：请求进行中禁点（跨命令共享的 <see cref="IsApplying"/>）。
-/// 进行中同时驱动档位卡下方的 Indeterminate 进度条（E3a）：写入占线可达一分钟，
-/// 屏幕上必须有一个"正在写入"的事实，否则用户会以为没点上。
-/// </para>
-/// <para>
-/// <b>自动恢复开关是"乐观置位 + 下拍 read 对账"</b>（计划 D5）：开关即置位并立即回显，
-/// settings-only 请求在后台发送；发送期间挡住新切换（防快连点交错），完成后的下一拍
-/// <c>power.read</c> 用服务端真相对账，失败则回跳。
-/// </para>
-/// <para>
-/// <b>M10-4 精简</b>（用户裁决：只保留档位选项与当前选中）：三元组读数、采样时间、状态行、
-/// 档位文本、"待校准"徽标与写入状态卡全部移除；<c>power.read</c> 只留 isSealed（封印提示）
-/// 与 autoApplyOnBoot（开关初值）。三档卡的命中高亮仍由 <see cref="PowerTier.Infer"/> 给出；
-/// 自定义值不属于三档，推断为"无法判定"时三张卡全不亮（正确形态）。
-/// </para>
-/// <para>
-/// <b>可写区间来自探针，不写死</b>（B3a / U-43）：合法域在 <see cref="PowerProbeDto"/> 里
-/// （随 BIOS / 驱动变化，端口契约要求"不得缓存"），因此进页、连接恢复、每次写成功后各探一次
-/// （<see cref="ProbeRangeAsync"/>）。探针拿不到区间时<b>不画滑块、不显示区间、禁用文本输入</b>，
-/// 绝不回退到某个常量——写死 30–70 在另一台机器上就是"能拖但写不进去"。
-/// </para>
-/// <para>
-/// <b>单状态槽</b>（B3a / U-49）：连接说明与动作结果合成 <see cref="StatusSlotText"/>，
-/// 取词规则见 <see cref="StatusSlotKind"/>（断连遮蔽一切，否则最新结论胜出）；断连时顺带收起撤销条（撤销写的是硬件，服务不在时
-/// 它一定失败，留着按钮只会让用户以为还能退回去）。最近一次动作的结论仍单独留在
-/// <see cref="LastActionResultText"/>，诊断报告用它——槽里显示什么会随连接态变化，
-/// 排障要看的是"上一次动作到底怎么了"。
-/// </para>
-/// <para>
-/// <b>滑块与数字框是同一个值的两个通道</b>（U-44）：拖动只预填输入框、不写硬件，
-/// 提交仍走「应用」（<c>power.apply</c>）。拖动过程持续发请求会让 60 s 稳定性窗口
-/// 一个接一个地排队，最终落在哪个值取决于响应到达顺序。
-/// </para>
-/// </remarks>
+/// <summary>功率写入统一经过 IPowerControlSource。滑块只编辑草稿，应用后以硬件回读为准。</summary>
 public sealed class PowerViewModel : ObservableObject
 {
     internal bool IsGt37 { get; init; }
@@ -349,9 +284,7 @@ public sealed class PowerViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 服务是否连通（初值 <c>true</c>：还没读到结论时不能先把入口禁掉）。
-    /// </summary>
+    /// <summary>服务是否连通（初值 <c>true</c>：还没读到结论时不能先把入口禁掉）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么只认明确结论</b>：<c>NotConnected</c> 是装配期或管道级的确定性结论；
@@ -470,9 +403,7 @@ public sealed class PowerViewModel : ObservableObject
     public bool IsRangeProbeFailed =>
         _isConnected && _probeOutcome == ProbeOutcome.Unavailable && !HasRange;
 
-    /// <summary>
-    /// 滑块的当前值（整数 W）。与 <see cref="CustomWatts"/> 是<b>同一个值</b>的两个通道。
-    /// </summary>
+    /// <summary>滑块的当前值（整数 W）。与 <see cref="CustomWatts"/> 是<b>同一个值</b>的两个通道。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不直接绑 <see cref="CustomWatts"/></b>：滑块只认 <c>double</c>，而输入框要能
@@ -574,20 +505,7 @@ public sealed class PowerViewModel : ObservableObject
     public bool IsStatusSlotWarning =>
         StatusSlotKind is StatusSlotKind.Failure or StatusSlotKind.Info or StatusSlotKind.Disconnected;
 
-    /// <summary>
-    /// 最近一次动作的结论（诊断报告专用；槽里显示什么会随连接态变化，这里不会）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// 状态槽在断连时会改说"服务未连接"，排障时需要的却是"上一次动作到底怎么失败的"。
-    /// 两个问题两个字段，别让诊断键的含义跟着屏幕上那一行变。
-    /// </para>
-    /// <para>
-    /// 唯一的例外是<b>传输层失败</b>那条结论（B3a-2 审核 P2-1）：它的证据只有断开的管道，
-    /// 重连后连诊断里也不该留着——否则报告会把"当时没连上"写成"用户的动作失败了"。
-    /// 设备明确拒绝的结论不受影响。
-    /// </para>
-    /// </remarks>
+    /// <summary>最近一次动作的结论（诊断报告专用；槽里显示什么会随连接态变化，这里不会）。</summary>
     public string LastActionResultText => _actionResultMessage is { } message ? Render(message) : string.Empty;
 
     /// <summary>撤销条是否可见（5 s 内为真）。</summary>
@@ -728,11 +646,6 @@ public sealed class PowerViewModel : ObservableObject
     }
 
     /// <summary>开关是否可用（只挡"请求进行中"，防快连点交错）。</summary>
-    /// <remarks>
-    /// <b>为什么未知态也允许操作</b>（2026-11-26 真机）：偏好记录只由这个开关自己写入，
-    /// 而"没有记录"就等于"未知"——按旧规则禁用后，用户第一次装机就再也点不动它，
-    /// 控件永久死灰（截图即此状态）。未知时勾选 = 用户明确表达"要开"，请求会落库并转为已知。
-    /// </remarks>
     public bool IsAutoApplyEnabled => !App.ReadOnly && !_toggleInFlight;
 
     /// <summary>未知态的说明行（已知时为空串，样式收起）。勾选即可建立偏好记录。</summary>
@@ -740,29 +653,8 @@ public sealed class PowerViewModel : ObservableObject
         ? string.Empty
         : Render(L10n.Of("S.Power.Auto.Unknown"));
 
-    /// <summary>
-    /// 拉取一拍并刷新高亮与偏好。
-    /// </summary>
+    /// <summary>拉取一拍并刷新高亮与偏好。</summary>
     /// <param name="ct">取消（切页 / 关窗）。</param>
-    /// <remarks>
-    /// <para>
-    /// 上一拍还在飞时直接返回：这不是"丢帧"，而是刻意的背压——把旧值多留一秒，
-    /// 好过让慢读在队列里堆积到十几秒之后。
-    /// </para>
-    /// <para>
-    /// <b>读失败静默保留上一帧</b>：M10-4 起页面没有状态行可显示，读不到就保持上一拍的
-    /// 高亮与开关（<c>power.read</c> 下一拍自然重试）。
-    /// </para>
-    /// <para>
-    /// <b>写请求进行中不取对账拍</b>：乐观置位期间服务端偏好可能还没落盘，
-    /// 这一拍读回的偏好是旧值，拿它对账会把用户刚点的开关弹回去。
-    /// </para>
-    /// <para>
-    /// <b>探针与读拍解耦</b>：区间只在 <see cref="_probePending"/> 时探（进页首拍 / 连接恢复 /
-    /// 写成功之后），不跟着 1 Hz 的读拍每秒探一次——端口契约要求探针不得缓存，
-    /// 每秒探一次既违背契约，也把写门评估拖进采样节拍。
-    /// </para>
-    /// </remarks>
     public Task RefreshAsync(CancellationToken ct = default) => RefreshCoreAsync(ct, probeRange: true);
     internal Task ReadForTrayAsync(CancellationToken ct) => RefreshCoreAsync(ct, probeRange: false);
 
@@ -806,19 +698,10 @@ public sealed class PowerViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 登记"区间需要重探"（进页时由壳层调用）；真正探的时机是下一次 <see cref="RefreshAsync"/>。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么进页不直接探</b>（B3a-2 审核 P3-①）：进页那条路径同时还有一次读拍，两条都在
-    /// 同一次 <see cref="RefreshAsync"/> 里按序执行才不会连探两次。壳层只表达"这一页刚进来"，
-    /// 何时发请求由读拍的节奏决定——探针要过写门评估，白跑一次是真实的设备开销。
-    /// </remarks>
+    /// <summary>登记"区间需要重探"（进页时由壳层调用）；真正探的时机是下一次 <see cref="RefreshAsync"/>。</summary>
     public void RequestRangeProbe() => _probePending = true;
 
-    /// <summary>
-    /// 探一次本机可写区间（<c>power.probe</c>，只读；B3a-1）。
-    /// </summary>
+    /// <summary>探一次本机可写区间（<c>power.probe</c>，只读；B3a-1）。</summary>
     /// <param name="ct">取消（切页 / 关窗）。</param>
     /// <remarks>
     /// <para>
@@ -1598,16 +1481,6 @@ public sealed class PowerViewModel : ObservableObject
     }
 
     /// <summary>撤销：把上一次那个档位重新写下去。</summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么先隐藏再写</b>：撤销条是"5 s 内可用一次"的时间窗，不是一条历史链——
-    /// 允许链式撤销就得保存整段历史，而用户心智里"撤销"只是"我刚才点错了，退回去"。
-    /// </para>
-    /// <para>
-    /// <b>为什么这次写不产生新撤销点</b>：调用 <see cref="SendApplyAsync"/> 时传
-    /// <c>previousTier: null</c>，成功也不会再挂一条——否则点一次撤销会变出"撤销撤销"。
-    /// </para>
-    /// </remarks>
     private async Task UndoAsync()
     {
         if (!CanApply || !_undoVisible)
@@ -1777,19 +1650,7 @@ public sealed class PowerViewModel : ObservableObject
     private static L10n DescribeCustomApplying(double watts) =>
         L10n.Of("S.Power.Custom.Applying", ("watts", watts));
 
-    /// <summary>
-    /// 自定义应用成功的回执（设计 §6.1）：数值后附一句"恢复开关现在是什么状态"。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么是条件式说明而不是"将自动恢复"</b>：高于出厂设定的值下次开机会被确认闸跳过，
-    /// 按开关状态断言结果就是空头承诺；"不高于出厂设定时会自动恢复"是唯一永远成立的说法。
-    /// </para>
-    /// <para>
-    /// <b>开关未知（还没读到偏好）时不猜</b>：只回"已应用 X W"。把未知渲染成"已关闭"
-    /// 或"已开启"都是在替服务端撒谎，而用户没有任何办法从这一屏看出它是猜的。
-    /// </para>
-    /// </remarks>
+    /// <summary>自定义应用成功的回执（设计 §6.1）：数值后附一句"恢复开关现在是什么状态"。</summary>
     private L10n DescribeCustomApplied(double watts)
     {
         // 未知偏好时不加后缀（D5：null ≠ false，不许把"未知"渲染成"已关闭"）。
@@ -1805,21 +1666,7 @@ public sealed class PowerViewModel : ObservableObject
             ("base", applied));
     }
 
-    /// <summary>
-    /// 自定义 70 W（峰值）的成功回执（审核 P2-2）：一句事实 + 一句峰值警示。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不复用 <see cref="DescribeCustomApplied"/></b>：那一条会按开关拼"开机恢复已开启：
-    /// 不高于出厂设定时会自动恢复"，与紧随其后的"70 W 是瞬时峰值上限"落在同一行里互相打脸——
-    /// 70 W 必然高于出厂设定，这句恢复承诺在这次动作上不成立。此处只陈述确定事实。
-    /// </para>
-    /// <para>
-    /// <b>两句话由一条模板拼</b>（<c>S.Power.Custom.AppliedAtPeakWithNotice</c>）：中文用「。」、
-    /// 英文用「. 」，标点与语序都随语言走；原实现是"回执 + 中文句号 + 峰值常量"在代码里拼，
-    /// 那等于把中文标点写死在代码里，英文界面会拼出「。」。
-    /// </para>
-    /// </remarks>
+    /// <summary>自定义 70 W（峰值）的成功回执（审核 P2-2）：一句事实 + 一句峰值警示。</summary>
     private static L10n DescribeCustomAppliedAtPeak(double watts) =>
         L10n.Of(
             "S.Power.Custom.AppliedAtPeakWithNotice",

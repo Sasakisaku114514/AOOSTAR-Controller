@@ -2,9 +2,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Application.State;
 
-/// <summary>
-/// 租约的可观测视图（对应 SDS §4.4.4 <c>state.get</c> 响应里的 <c>lease{holder,ttlMs,holderSessionId}</c>）。
-/// </summary>
+/// <summary>租约的可观测视图（对应 SDS §4.4.4 <c>state.get</c> 响应里的 <c>lease{holder,ttlMs,holderSessionId}</c>）。</summary>
 /// <param name="Holder">
 /// 持有者标识，取值见 <see cref="LeaseHolders"/>。它是<b>相对调用方</b>的投影：
 /// 同一个租约对持有者本人是 <c>"self"</c>、对第二个 UI 是 <c>"other"</c>。
@@ -16,7 +14,7 @@ namespace AOOSTAR.Application.State;
 /// </param>
 /// <param name="TtlMs">租约总时长（毫秒），供 UI 画倒计时。</param>
 /// <param name="ExpiresAt">到期时刻（UTC）。</param>
-/// <param name="HolderSessionId">持有者所在会话号；写命令靠它做 <c>caller.sessionId == lease.holderSessionId</c> 校验（SDS §4.6）。</param>
+/// <param name="HolderSessionId">持有者所在会话号；写命令靠它做 <c>caller.sessionId == lease.holderSessionId</c> 校验。</param>
 public sealed record LeaseView(string Holder, int TtlMs, DateTimeOffset ExpiresAt, int HolderSessionId);
 
 /// <summary><see cref="LeaseView.Holder"/> 的取值（SDS §4.4.4：<c>holder:"self"|"other"</c>）。</summary>
@@ -30,7 +28,7 @@ public static class LeaseHolders
 }
 
 /// <summary>
-/// <c>state.get</c> 的响应数据（SDS §4.4.4）。<b>不可变快照</b>：调用方拿到的是一份自洽的整体，
+/// <c>state.get</c> 的响应数据。<b>不可变快照</b>：调用方拿到的是一份自洽的整体，
 /// 不会出现「状态已经是 Locked、版本号还是旧的」这种撕裂读。
 /// </summary>
 /// <param name="ControlState">当前控制状态。</param>
@@ -40,7 +38,7 @@ public static class LeaseHolders
 /// </param>
 /// <param name="ManualEntryBlocked">手工入口是否被关闭（回退失败后的锁存位）。</param>
 /// <param name="LastTrigger">最近一次被记录的回退诱因。</param>
-/// <param name="SafeMode">崩溃熔断是否已进入只读安全模式（SDS §5.4）。</param>
+/// <param name="SafeMode">崩溃熔断是否已进入只读安全模式。</param>
 /// <param name="Lease">当前租约视图；无人持有时为 <c>null</c>。</param>
 /// <param name="DegradedReason">
 /// 降级原因串，例如 <c>driver-unavailable</c> / <c>capability-unsupported</c>；
@@ -81,7 +79,7 @@ public sealed record ControlSnapshot(
 /// 两者都<b>单调不减</b>：版本只增，从不回绕、从不重置（进程重启才归零，此时 UI 会重新握手）。
 /// </para>
 /// <para>
-/// <b>为什么租约"续期"不算 +1</b>：TTL 15 s、续租间隔 5 s（SDS §4.6），若每次续租都 +1，
+/// <b>为什么租约"续期"不算 +1</b>：TTL 15 s、续租间隔 5 s，若每次续租都 +1，
 /// UI 手里任何 <c>expectedStateVersion</c> 每 5 s 就会失效一次，<c>fan.set</c> 会持续返回
 /// <see cref="ErrorCode.Stale"/> —— 安全机制变成故障源的又一形态。所以计数键是
 /// 「是否持有 + 持有者会话号」，<see cref="LeaseView.ExpiresAt"/> 的推进不改变版本。
@@ -146,18 +144,6 @@ public sealed class StateStore
     /// <c>"other"</c>（别人持有）。
     /// </summary>
     /// <param name="callerSessionId">发起 <c>state.get</c> 的会话号（<c>hello</c>/<c>auth</c> 建立的那个）。</param>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么投影放在这里而不是让每个调用方自己改</b>：<c>Holder</c> 的定义就是"相对调用方"，
-    /// 让协议层各自 <c>with { Holder = ... }</c> 意味着每个新调用点都有一次漏改的机会，
-    /// 而漏改的表现是"第二个 UI 以为自己拿到了控制权"——这正是要防的那个事故。
-    /// 放进状态快照的同一个临界区里，投影与版本号来自同一拍，不会出现"版本是新的、投影是旧的"。
-    /// </para>
-    /// <para>
-    /// <b>M4-B 义务</b>：<c>state.get</c> 的响应必须由本方法产出，<b>不得</b>直接用
-    /// <see cref="Snapshot"/>。未传会话号（例如内部诊断）时用 <see cref="Snapshot"/> 即可。
-    /// </para>
-    /// </remarks>
     public ControlSnapshot ProjectFor(int callerSessionId)
     {
         lock (_gate)
@@ -197,7 +183,7 @@ public sealed class StateStore
         }
     }
 
-    /// <summary>崩溃熔断进入/退出安全模式（SDS §5.4）。翻转才 +1。</summary>
+    /// <summary>崩溃熔断进入/退出安全模式。翻转才 +1。</summary>
     public bool UpdateSafeMode(bool safeMode)
     {
         lock (_gate)
@@ -262,7 +248,7 @@ public sealed class StateStore
     /// <remarks>
     /// <para>
     /// <b>这里刻意不返回 <see cref="ErrorCode"/></b>：本类属于应用层，<c>fan.set</c> 的错误码映射
-    /// 属于协议层（M4-B）。在应用层就把错误码写死，会让"协议层想区分 Stale 与 SafeMode"这类
+    /// 属于协议层。在应用层就把错误码写死，会让"协议层想区分 Stale 与 SafeMode"这类
     /// 需求无处落脚。
     /// </para>
     /// <para>

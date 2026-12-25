@@ -2,9 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace AOOSTAR.Infrastructure.Display;
 
-/// <summary>
-/// M6x 显示/触控用到的全部 P/Invoke 与 Win32 结构体（SDS §5.7 #74–#80）。
-/// </summary>
+/// <summary>M6x 显示/触控用到的全部 P/Invoke 与 Win32 结构体。</summary>
 /// <remarks>
 /// <para>
 /// <b>全部 <c>SetLastError = true</c></b>：本层每条失败路径都要能报出原生错误码（SDS §10：
@@ -387,9 +385,7 @@ internal static class NativeDisplayMethods
     }
 }
 
-/// <summary>
-/// <c>QDC_*</c> / <c>SDC_*</c> / <c>DISPLAYCONFIG_*</c> 的常量（SDS §5.7 #79.2，数值钉死）。
-/// </summary>
+/// <summary><c>QDC_*</c> / <c>SDC_*</c> / <c>DISPLAYCONFIG_*</c> 的常量（SDS §5.7 #79.2，数值钉死）。</summary>
 /// <remarks>
 /// <para>
 /// <b>只放常量、不放逻辑</b>：`TopologyPlanner` 负责"怎么组合"，这里负责"某个位是什么值"。
@@ -464,10 +460,6 @@ internal static class DisplayConfigNative
 /// <c>POINTER_DEVICE_TYPE_TOUCH</c> = <b>3</b>（SDK 顺序：1=INTEGRATED_PEN、2=EXTERNAL_PEN、
 /// 3=TOUCH、4=TOUCH_PAD）。
 /// </summary>
-/// <remarks>
-/// 370 实机验收曾写成 2（EXTERNAL_PEN）：两个真实触控设备（type=3）全部被类型过滤器丢弃，
-/// 表现为"一键绑定"永远 NoTouchDevice，且单元测试全绿——常量错误只有真机诊断能抓到。
-/// </remarks>
 internal const int PointerDeviceTypeTouch = 3;
 
     // RIDI_DEVICENAME

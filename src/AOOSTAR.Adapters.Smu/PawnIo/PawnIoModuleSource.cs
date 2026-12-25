@@ -9,9 +9,7 @@ namespace AOOSTAR.Adapters.Smu.PawnIo;
 /// <param name="Detail">诊断串（固定词表，不含路径/用户输入）。</param>
 public readonly record struct PawnIoModuleLoadResult(bool Ok, byte[]? Blob, string? Sha256Hex, string Detail);
 
-/// <summary>
-/// RyzenSMU 模块来源（SDS v1.1 §18.1 / §18.4 G1 哈希校验）。
-/// </summary>
+/// <summary>RyzenSMU 模块来源（SDS v1.1 §18.1 / §18.4 G1 哈希校验）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么从已引用程序集的内嵌资源读，而不是复制/落盘</b>：计划 v0.4 Q3 裁决为

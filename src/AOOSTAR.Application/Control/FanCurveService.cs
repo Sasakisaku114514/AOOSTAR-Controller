@@ -2,16 +2,12 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Application.Control;
 
-/// <summary>
-/// 一拍曲线求值的结论（SDS §7.1 下发段之前的最后一个纯逻辑产物）。
-/// </summary>
+/// <summary>一拍曲线求值的结论（SDS §7.1 下发段之前的最后一个纯逻辑产物）。</summary>
 /// <param name="DutyPercent">应当下发的占空比（已含最低启动与 [1,100] 夹取）。</param>
 /// <param name="Reason">可审计的理由文本（档位 + 是否被最低启动占空比抬高），供日志与 UI 显示。</param>
 public sealed record FanCurveDecision(double DutyPercent, string Reason);
 
-/// <summary>
-/// 风扇曲线的应用层编排（SDS §7.1：选择器 → 下发）：把温度折成「下发值 + 理由」。
-/// </summary>
+/// <summary>风扇曲线的应用层编排（SDS §7.1：选择器 → 下发）：把温度折成「下发值 + 理由」。</summary>
 /// <remarks>
 /// <para>
 /// <b>本类不碰硬件，也不引用 <c>IFanControlProvider</c></b>。写硬件需要 lease、capability 闸、

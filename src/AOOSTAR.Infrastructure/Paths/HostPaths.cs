@@ -1,11 +1,9 @@
 namespace AOOSTAR.Infrastructure;
 
-/// <summary>
-/// 宿主用到的全部路径（SDS §2.2 部署视图）。<b>可注入</b>：控制台模式与测试不该写进真实安装目录。
-/// </summary>
+/// <summary>宿主用到的全部路径（SDS §2.2 部署视图）。<b>可注入</b>：控制台模式与测试不该写进真实安装目录。</summary>
 /// <remarks>
 /// <para>
-/// <b>为什么从 <c>AOOSTAR.AgentService.Composition</c> 下沉到本层（M5）</b>：
+/// <b>为什么从 <c>AOOSTAR.AgentService.Composition</c> 下沉到本层</b>：
 /// Guardian 是独立进程，<b>不引用</b> AgentService 工程，但存活判定与回退需要
 /// heartbeat / capability / audit 三条路径（M5 计划 §2.3 交付物 11）。
 /// 路径常量放组合根会让 Guardian 要么复制一份（两处漂移 = 审计链读错目录），要么反向依赖宿主（层次倒置）。
@@ -18,27 +16,7 @@ namespace AOOSTAR.Infrastructure;
 /// <param name="DataRoot">机器级数据根，例如 <c>%ProgramData%\AOOSTARController</c>。</param>
 public sealed record HostPaths(string InstallRoot, string DataRoot)
 {
-    /// <summary>
-    /// 生产路径。安装根<b>从进程自身位置反推</b>，不是写死的 <c>%ProgramFiles%\AOOSTARController</c>。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么必须反推（370 真机回归）</b>：安装支持 <c>-InstallRoot</c> 自定义目录（D 批），
-    /// 但本属性曾写死 <c>%ProgramFiles%\AOOSTARController</c>；用户装到 <c>D:\Gflip</c> 后，
-    /// <c>TrustPolicy.IsUnderInstallRoot</c> 仍只认 C 盘旧路径，于是 UI 的 <c>hello</c> 被
-    /// <c>denied:image-path-outside-root</c>，界面上全部读数消失——一个路径常量把整个功能打死。
-    /// </para>
-    /// <para>
-    /// <b>为什么不查注册表/环境变量</b>：那两处都可被改，而这里要回答的是"我到底从哪个目录跑起来"，
-    /// 反推得到的答案与服务实际加载的程序集所在目录一致，攻击者改注册表也改不了这个事实。
-    /// </para>
-    /// <para>
-    /// <b>判据为什么要求 manifest.json + ui/ + service/agent/</b>：仅看目录名会误命中任意
-    /// 同名目录；三件同时存在才是"这里是一份 AOOSTARController 安装"的确证（与卸载守卫同一口径）。
-    /// 找不到（单测 bin 目录、控制台调试、异常部署）就回退到 <c>%ProgramFiles%\AOOSTARController</c>——
-    /// 旧行为仍是默认，只是不再覆盖"装到别处"这种合法情况。
-    /// </para>
-    /// </remarks>
+    /// <summary>生产路径。安装根<b>从进程自身位置反推</b>，不是写死的 <c>%ProgramFiles%\AOOSTARController</c>。</summary>
     public static HostPaths Default { get; } = CreateDefault();
 
     private static HostPaths CreateDefault()

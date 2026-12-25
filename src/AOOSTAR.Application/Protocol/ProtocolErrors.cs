@@ -6,9 +6,9 @@ namespace AOOSTAR.Application.Protocol;
 /// <summary>
 /// 20 个 op 的契约表（SDS §4.4.4「per-op 契约（必须逐条实现）」；<c>power.read</c> 为 v1.2.9 #108 新增，
 /// <c>power.probe</c> 为 B3a-1 新增，
-/// <c>fan.takeover</c> / <c>fan.preset</c> 为 m9 批次（SDS #109）新增，<c>fan.curve</c> 为
-/// M9.1 批次（SDS #111）新增，<c>power.preset</c> 为 M10-2（SDS v1.2 §8.9）新增，
-/// <c>gpu.rescan</c> 为 GPU 主动刷新批次新增，<c>smart.detail</c> 为内置 CrystalDiskInfo 批次（SDS §3.1）新增）。
+/// <c>fan.takeover</c> / <c>fan.preset</c> 为 m9 批次新增，<c>fan.curve</c> 为
+/// M9.1 批次新增，<c>power.preset</c> 为 M10-2新增，
+/// <c>gpu.rescan</c> 为 GPU 主动刷新批次新增，<c>smart.detail</c> 为内置 CrystalDiskInfo 批次新增）。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -29,9 +29,7 @@ public sealed record OpContract(string Op, bool RequiresSession, bool RequiresLe
     public static OpContract Unknown { get; } = new("<unknown>", RequiresSession: true, RequiresLease: false, WritesHardware: false);
 }
 
-/// <summary>
-/// op 名与契约表（SDS §4.4.4）。
-/// </summary>
+/// <summary>op 名与契约表。</summary>
 public static class ProtocolOps
 {
     /// <summary>
@@ -44,9 +42,7 @@ public static class ProtocolOps
     /// </remarks>
     public static readonly System.TimeSpan PowerWriteLeaseCeiling = System.TimeSpan.FromSeconds(90);
 
-    /// <summary>
-    /// 服务端执行一次内置 CrystalDiskInfo 的<b>进程</b>上界（8 s，SDS §3.2）。
-    /// </summary>
+    /// <summary>服务端执行一次内置 CrystalDiskInfo 的<b>进程</b>上界（8 s，SDS §3.2）。</summary>
     /// <remarks>
     /// <para>
     /// 单一真相：服务端 <c>CrystalDiskInfoRunner</c> 的 <c>WaitForExit</c> 上限与
@@ -62,9 +58,7 @@ public static class ProtocolOps
     /// </remarks>
     public static readonly System.TimeSpan SmartDetailServerTimeout = System.TimeSpan.FromSeconds(8);
 
-    /// <summary>
-    /// 客户端等一次 <c>smart.detail</c> 响应的上界（15 s，SDS §3.1）。
-    /// </summary>
+    /// <summary>客户端等一次 <c>smart.detail</c> 响应的上界（15 s，SDS §3.1）。</summary>
     /// <remarks>
     /// <para>
     /// 客户端默认读写超时是 5 s（<c>AgentIpcClient.ReadTimeout</c>），而本 op 允许服务端最多
@@ -84,9 +78,7 @@ public static class ProtocolOps
     /// <summary>取一帧读数。</summary>
     public const string SenseRead = "sense.read";
 
-    /// <summary>
-    /// 重开驱动枚举并重建 GPU 适配器列表（<c>gpu.rescan</c>）。
-    /// </summary>
+    /// <summary>重开驱动枚举并重建 GPU 适配器列表（<c>gpu.rescan</c>）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么需要它</b>：适配器列表是<b>按 LHM 硬件树逐帧读数</b>推导的，而硬件树只在服务启动时
@@ -125,9 +117,7 @@ public static class ProtocolOps
     /// <summary>交还固件默认（单通道或全部）。</summary>
     public const string FanDefault = "fan.default";
 
-    /// <summary>
-    /// 请求进入手动控制（<b>只改控制状态，不写硬件</b>）。
-    /// </summary>
+    /// <summary>请求进入手动控制（<b>只改控制状态，不写硬件</b>）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么它与 <see cref="FanSet"/> 分成两个 op</b>：Manual 态的准入由状态机判定
@@ -146,9 +136,7 @@ public static class ProtocolOps
     /// </remarks>
     public const string FanTakeover = "fan.takeover";
 
-    /// <summary>
-    /// 应用出厂风扇曲线预设（SDS #109：<c>level</c> = silent/balanced/performance）。
-    /// </summary>
+    /// <summary>应用出厂风扇曲线预设（SDS #109：<c>level</c> = silent/balanced/performance）。</summary>
     /// <remarks>
     /// <para>
     /// <b>契约与 <see cref="FanSet"/> 同为写硬件</b>（RequiresLease=true ∧ WritesHardware=true）：
@@ -160,9 +148,7 @@ public static class ProtocolOps
     /// </remarks>
     public const string FanPreset = "fan.preset";
 
-    /// <summary>
-    /// 应用<b>用户自定义</b>风扇曲线（SDS #111：<c>points[]{tempC,percent}</c>）。
-    /// </summary>
+    /// <summary>应用<b>用户自定义</b>风扇曲线（SDS #111：<c>points[]{tempC,percent}</c>）。</summary>
     /// <remarks>
     /// <para>
     /// <b>契约与 <see cref="FanPreset"/> 完全同口径</b>（RequiresLease=true ∧ WritesHardware=true）：
@@ -178,9 +164,7 @@ public static class ProtocolOps
     /// <summary>下发功耗上限。</summary>
     public const string PowerApply = "power.apply";
 
-    /// <summary>
-    /// 应用功耗档位 / 改开机自动恢复偏好（SDS v1.2 §8.9）。
-    /// </summary>
+    /// <summary>应用功耗档位 / 改开机自动恢复偏好。</summary>
     /// <remarks>
     /// <para>
     /// <b>契约与 <see cref="PowerApply"/> 同为写硬件</b>（RequiresLease=true ∧ WritesHardware=true）：
@@ -196,9 +180,7 @@ public static class ProtocolOps
     /// </remarks>
     public const string PowerPreset = "power.preset";
 
-    /// <summary>
-    /// 读当前功耗限制（<b>只读</b>，SDS v1.2.9 #108）。
-    /// </summary>
+    /// <summary>读当前功耗限制（<b>只读</b>，SDS v1.2.9 #108）。</summary>
     /// <remarks>
     /// 与 <see cref="PowerApply"/> 同在功耗域，但<b>不要求租约、不写硬件</b>：
     /// 它是"把 BIOS 档位指纹呈现出来"的采样通道，每 1 s 一次，因此也不能进写闸门
@@ -206,9 +188,7 @@ public static class ProtocolOps
     /// </remarks>
     public const string PowerRead = "power.read";
 
-    /// <summary>
-    /// 探测本机真实可写功率区间（<b>只读</b>，B3a-1）。
-    /// </summary>
+    /// <summary>探测本机真实可写功率区间（<b>只读</b>，B3a-1）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不复用 <see cref="PowerRead"/> 顺带返回区间</b>：<c>power.read</c> 是 1 Hz 采样通道，
@@ -228,9 +208,7 @@ public static class ProtocolOps
     /// </remarks>
     public const string PowerProbe = "power.probe";
 
-    /// <summary>
-    /// 读一块盘的内置 CrystalDiskInfo 完整 SMART 明细（<b>只读</b>，SDS §3.1 / §3.2）。
-    /// </summary>
+    /// <summary>读一块盘的内置 CrystalDiskInfo 完整 SMART 明细（<b>只读</b>，SDS §3.1 / §3.2）。</summary>
     /// <remarks>
     /// <para>
     /// <b>盘身份用 SN（首选）+ Model，不用 diskNumber</b>：<c>storage.N</c> 是 LHM 硬件名排序，
@@ -262,7 +240,7 @@ public static class ProtocolOps
     public const string LeaseRelease = "lease.release";
 
     /// <summary>
-    /// 契约表（<b>顺序与 SDS §4.4.4 表格一致</b>；<c>power.preset</c> 为 M10-2（SDS v1.2 §8.9）新增，
+    /// 契约表（<b>顺序与 SDS §4.4.4 表格一致</b>；<c>power.preset</c> 为 M10-2新增，
     /// 紧随 <see cref="PowerApply"/> 之后，功耗域写类相邻；<c>gpu.rescan</c> 紧随 <see cref="SenseRead"/>
     /// 之后——它与 <c>sense.read</c> 同属"适配器/读数事实"域，且后者正是被它刷新的那条通道）。
     /// </summary>
@@ -272,7 +250,7 @@ public static class ProtocolOps
     /// <c>fan.curve</c> / <c>power.apply</c> / <c>power.preset</c>；
     /// <see cref="OpContract.WritesHardware"/>：与上一条同集合——这六个 op 是唯一"改动现场"的动作，
     /// 因此也是唯一需要审计 fail-closed 的 op。<b><c>power.read</c> 刻意不在这两个集合里</b>：
-    /// 读不产生写入，把它塞进写闸门只会让只读页面必须先申请控制权（SDS #108）。
+    /// 读不产生写入，把它塞进写闸门只会让只读页面必须先申请控制权。
     /// <b><c>power.probe</c> 同理两个集合都不进</b>：它只回答"能不能写、区间多大"，不改变现场，
     /// 加租约会让功率页为了画一次滑块范围先抢走控制权。
     /// <b><c>fan.takeover</c> 也不在这两个集合里</b>，但它仍逐条审计：它改的是<b>控制状态</b>
@@ -408,21 +386,7 @@ public enum RequestRejection
 /// </remarks>
 public static class ProtocolErrors
 {
-    /// <summary>
-    /// 拒绝类别 → 错误码。
-    /// </summary>
-    /// <remarks>
-    /// <list type="bullet">
-    /// <item><see cref="RequestRejection.UnknownOp"/> → <see cref="ErrorCode.NotSupported"/>：
-    /// <b>不是</b> <c>Internal</c>（见 <see cref="ProtocolOps"/>）。</item>
-    /// <item><see cref="RequestRejection.VersionMismatch"/> → <see cref="ErrorCode.ProtocolMismatch"/>：
-    /// 升级空窗期必须显式告知，不静默丢失。</item>
-    /// <item>两个序号/认证类拒绝都用 <see cref="ErrorCode.Unauthorized"/>（SDS §4.4.3 明写回退或重复即 Unauthorized）。</item>
-    /// <item><see cref="RequestRejection.WriteQueueFull"/> → <see cref="ErrorCode.RateLimited"/>、
-    /// <see cref="RequestRejection.ControlStopped"/> → <see cref="ErrorCode.ControlUnavailable"/>
-    /// （M4-A 移交项：两者都当 false 处理会让 UI 无法区分"太频繁"与"服务挂了"）。</item>
-    /// </list>
-    /// </remarks>
+    /// <summary>拒绝类别 → 错误码。</summary>
     public static ErrorCode Map(RequestRejection rejection) => rejection switch
     {
         RequestRejection.Malformed => ErrorCode.ProtocolMismatch,
@@ -452,19 +416,10 @@ public static class ProtocolErrors
     /// </remarks>
     public static bool IsSuccessful(ErrorCode code) => code == ErrorCode.Ok;
 
-    /// <summary>
-    /// <c>ok</c> 位与 <c>code</c> 是否一致（<c>ok=true</c> ⇔ <c>code=Ok</c>）。
-    /// </summary>
-    /// <remarks>
-    /// 用来守住"不许出现 <c>ok=true, code=1006</c>"这条规则。它只在测试与断言里用：
-    /// 生产代码通过 <see cref="ProtocolResponse.Success"/> / <see cref="ProtocolResponse.Failure"/>
-    /// 构造响应，结构上就不可能不一致。
-    /// </remarks>
+    /// <summary><c>ok</c> 位与 <c>code</c> 是否一致（<c>ok=true</c> ⇔ <c>code=Ok</c>）。</summary>
     public static bool IsConsistent(bool ok, ErrorCode code) => ok == IsSuccessful(code);
 
-    /// <summary>
-    /// <see cref="ControlPostResult"/> → 错误码（M4-A 移交项）。
-    /// </summary>
+    /// <summary><see cref="ControlPostResult"/> → 错误码（M4-A 移交项）。</summary>
     /// <remarks>
     /// <c>QueueFull</c> 与 <c>Stopped</c> 在布尔世界里都是 <c>false</c>，但 UI 的处置完全相反：
     /// 前者"稍后重试"，后者"停止重试、等重连"。把两者混成一个码，

@@ -18,9 +18,7 @@ public sealed record CpuCoreRow(int Index, string ClockText, string PowerText, b
     public override string ToString() => "核心 " + Index;
 }
 
-/// <summary>
-/// CPU 页：四张主卡（占用 / 温度 / 封装功率 / 当前核心频率）+ 逐核折叠区。
-/// </summary>
+/// <summary>CPU 页：四张主卡（占用 / 温度 / 封装功率 / 当前核心频率）+ 逐核折叠区。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么主卡是"当前核心频率"而不是平均有效频率</b>：真机上 <c>Cores (Average Effective)</c>
@@ -51,16 +49,6 @@ public sealed record CpuCoreRow(int Index, string ClockText, string PowerText, b
 public sealed class CpuViewModel : SensorPageViewModel
 {
     /// <summary>逐核 id 的形状：<c>cpu.core.{n}.clock</c>。</summary>
-    /// <remarks>
-    /// <para>
-    /// E2 起逐核有效频率（<c>cpu.core.{n}.clock.effective</c>）UI 不再消费（服务端照发），
-    /// 正则只收请求频率——有效频率既不进表格也不参与最大值。
-    /// </para>
-    /// <para>
-    /// 解析规则收敛在 <see cref="SensorIds.TryParseCoreClockIndex"/>（B4 审核 P2-5）：
-    /// 趋势图要判同一件事，两处各写一份的结果是其中一份在畸形 id 上抛异常。
-    /// </para>
-    /// </remarks>
     private readonly SensorCardViewModel _load = new();
     private readonly SensorCardViewModel _temperature = new();
 

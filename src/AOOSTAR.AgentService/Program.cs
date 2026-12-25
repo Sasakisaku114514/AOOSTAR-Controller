@@ -5,9 +5,7 @@ using AOOSTAR.AgentService.ServiceControl;
 
 namespace AOOSTAR.AgentService;
 
-/// <summary>
-/// 进程入口（SDS §5.4；<b>唯一</b>入口，不在此文件外另建第二个 Main）。
-/// </summary>
+/// <summary>进程入口（SDS §5.4；<b>唯一</b>入口，不在此文件外另建第二个 Main）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么控制台模式是一等公民而不是调试补丁</b>：目标机没有 .NET 运行时（用私有运行时目录
@@ -161,14 +159,7 @@ internal static class Program
         }
     }
 
-    /// <summary>
-    /// 从 stdin 读停止命令（<c>q</c> / <c>quit</c> / <c>exit</c>）。
-    /// </summary>
-    /// <remarks>
-    /// <b>EOF 不算停止请求</b>：控制台模式经常被以 <c>&lt; /dev/null</c>（或任何立即关闭的管道）启动，
-    /// 把 EOF 当停止会让进程一起来就退出 —— 那看起来像「启动失败」，而真相是「没人给它输入」。
-    /// 只有明确的一行命令才触发停止。
-    /// </remarks>
+    /// <summary>从 stdin 读停止命令（<c>q</c> / <c>quit</c> / <c>exit</c>）。</summary>
     private static void WatchStopCommands(CancellationTokenSource cts)
     {
         try

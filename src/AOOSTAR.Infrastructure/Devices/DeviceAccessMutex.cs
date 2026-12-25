@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace AOOSTAR.Infrastructure.Devices;
 
 /// <summary>
-/// 跨进程设备互斥体（SDS §5.1 / §5.4）：服务持有 <c>Global\AOOSTAR.DeviceAccess</c>，
+/// 跨进程设备互斥体：服务持有 <c>Global\AOOSTAR.DeviceAccess</c>，
 /// Guardian 仅在判定服务死亡后才抢（超时 2 s）。
 /// </summary>
 /// <remarks>
@@ -59,7 +59,7 @@ public sealed class DeviceAccessMutex : IDisposable
         _mutex = new Mutex(initiallyOwned: false, name);
     }
 
-    /// <summary>全局对象名（SDS §5.1）。</summary>
+    /// <summary>全局对象名。</summary>
     public static string GlobalName => GlobalMutexName;
 
     /// <summary>实际使用的互斥体名称。</summary>

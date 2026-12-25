@@ -41,7 +41,7 @@ public interface IFanCurveLoop
 /// </para>
 /// <para>
 /// <b>为什么 Reset 走挂起标志而不是直接调</b>：<see cref="FanCurveEvaluator"/> 无锁，
-/// 状态只归控制环单线程（SDS §7.1）。lease 换手 / 回退 / 换曲线发生在 IPC、采样、宿主线程上，
+/// 状态只归控制环单线程。lease 换手 / 回退 / 换曲线发生在 IPC、采样、宿主线程上，
 /// 直接调 <see cref="FanCurveService.Reset"/> 会与泵线程的求值并发。因此挂点只置位，
 /// 真正的 Reset 由泵线程在下一拍开头执行——不变量「evaluator 只被泵线程碰」保持完整。
 /// </para>

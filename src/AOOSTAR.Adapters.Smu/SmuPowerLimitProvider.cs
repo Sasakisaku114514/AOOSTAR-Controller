@@ -6,9 +6,7 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Adapters.Smu;
 
-/// <summary>
-/// SMU 功耗限制适配器——P0-R3 真实实现（SDS v1.1 §18）。
-/// </summary>
+/// <summary>SMU 功耗限制适配器——P0-R3 真实实现。</summary>
 /// <remarks>
 /// <para>
 /// <b>三层 395 硬闸 + 型号闸</b>：<see cref="ProbeAsync"/> 只有编译期通道、<c>AOOSTAR_ALLOW_SMU_WRITE=1</c>、
@@ -35,7 +33,7 @@ namespace AOOSTAR.Adapters.Smu;
 /// <b>启动基线语义（v1.2 replaced）</b>：恢复目标改为<b>固件基线</b>
 /// （<see cref="IPowerBaselineStore"/>，<c>%ProgramData%\AOOSTARController\trust\power-baseline.json</c>），
 /// 不再是"本进程首笔写前读到的值"——后者若在别人写过之后启动，就是别人的值。
-/// 构造期按 pending 四态判定（SDS v1.2 §8.7.2）：<c>Begun</c> / <c>Unreadable</c> → 本轮<b>封印只读</b>；
+/// 构造期按 pending 四态判定：<c>Begun</c> / <c>Unreadable</c> → 本轮<b>封印只读</b>；
 /// <c>Committed</c> / <c>Absent</c> → 正常可写。
 /// </para>
 /// <para>
@@ -62,7 +60,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     /// <summary>硬夹上界（W，SDS §8.2）。</summary>
     public const double HardMaxW = 70.0;
 
-    /// <summary>写后最小静默（SDS §18.5）。</summary>
+    /// <summary>写后最小静默。</summary>
     public static readonly TimeSpan MinimumSilence = TimeSpan.FromMilliseconds(100);
 
     /// <summary>读回与写入值的允许偏差（W，G4 判据）。</summary>
@@ -493,7 +491,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
 
     /// <inheritdoc />
     /// <remarks>
-    /// <b>四态分派（SDS v1.2 §8.7.4）</b>：<c>Absent</c> → 幂等 Ok（从没写过，无可恢复）；
+    /// <b>四态分派</b>：<c>Absent</c> → 幂等 Ok（从没写过，无可恢复）；
     /// <c>Committed</c> → 读固件基线回写；<c>Begun</c> → 封印态恢复（目标 = pending 的 <c>before</c>）；
     /// <c>Unreadable</c> → Seal + <c>NotSupported</c>（读失败 ≠ 干净；不猜、不删 pending）。
     /// </remarks>
@@ -534,9 +532,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         }
     }
 
-    /// <summary>
-    /// <c>Committed</c> 恢复（SDS v1.2 §8.7.4）：恢复目标 = <b>固件基线</b>，不是本次写入的 target。
-    /// </summary>
+    /// <summary><c>Committed</c> 恢复：恢复目标 = <b>固件基线</b>，不是本次写入的 target。</summary>
     /// <remarks>
     /// <b>基线读不到 → Seal + <c>NotSupported</c>，且不删 pending</b>：从没写过（<c>Absent</c>）
     /// 与"写过但不知道固件值"是两种状态，后者不能装作收敛成功。
@@ -744,9 +740,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         return ErrorCode.Ok;
     }
 
-    /// <summary>
-    /// 单步写（SDS v1.2 §2.2）：发 MP1 → 发 RSMU → ≥100 ms 静默 → 读回 + 不变量 + 值校验。
-    /// </summary>
+    /// <summary>单步写：发 MP1 → 发 RSMU → ≥100 ms 静默 → 读回 + 不变量 + 值校验。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么两条命令都发完才读回</b>：M10-0 A1 已证"MP1 写完立刻读回读到的仍是旧值"（固件接受命令却不采纳）。
@@ -851,7 +845,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     private static bool IsAmbiguous(SmuChannelStatus status) =>
         status is SmuChannelStatus.Timeout or SmuChannelStatus.Busy;
 
-    /// <summary>"某通道非 Ok 且不是超时/忙"另发一条审计（SDS v1.2 §2.4）。</summary>
+    /// <summary>"某通道非 Ok 且不是超时/忙"另发一条审计。</summary>
     private void AuditNonOkChannel(string channel, SmuChannelStatus status)
     {
         if (status == SmuChannelStatus.Ok || IsAmbiguous(status))
@@ -870,9 +864,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     private static ulong Rsp0Of(PawnIoExecution execution) =>
         execution.Output.Length > 0 ? execution.Output[0] : 0UL;
 
-    /// <summary>
-    /// 提交超时/忙的保守出口：<b>先封印、再尽力读回、最后审计</b>。
-    /// </summary>
+    /// <summary>提交超时/忙的保守出口：<b>先封印、再尽力读回、最后审计</b>。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么超时不能只返回 DeviceBusy</b>：PawnIO 的提交超时只表示"没等到响应"，
@@ -1347,9 +1339,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         _ => null,
     };
 
-    /// <summary>
-    /// 状态已知（<c>Rejected</c> 且未写入 / 回滚成功）后删 pending（SDS §8.6 判据表）。
-    /// </summary>
+    /// <summary>状态已知（<c>Rejected</c> 且未写入 / 回滚成功）后删 pending（SDS §8.6 判据表）。</summary>
     /// <remarks>
     /// 删不掉不再升级为封印：本进程内状态是已知的，文件残留只会让<b>下次启动</b>按 begun 封印
     /// （保守方向）。留一条审计，避免"删失败"完全无声。
@@ -1371,9 +1361,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         }
     }
 
-    /// <summary>
-    /// 写审计（SDS v1.2 §2.4，沿用既有 k=v 分号式；M10-1 复审后补 <c>mp1-rsp0=</c>）。
-    /// </summary>
+    /// <summary>写审计（SDS v1.2 §2.4，沿用既有 k=v 分号式；M10-1 复审后补 <c>mp1-rsp0=</c>）。</summary>
     /// <remarks>
     /// <para>
     /// 一条串同时表述两条通道：<c>mp1=</c>/<c>rsmu=</c> 是 opcode，<c>mp1-code=</c>/<c>rsmu-code=</c> 是各自响应码，
@@ -1387,7 +1375,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     /// </para>
     /// <para>
     /// <b>不写 <c>lock=</c></b>：<c>vendor-tool.lock</c> 由 <c>PowerLimitService</c> 持有，provider 既拿不到也看不到它，
-    /// 写一个取不到值的字段等于伪造证据。锁状态归 Service 层的 <c>power.apply</c> 审计（M10-2）。
+    /// 写一个取不到值的字段等于伪造证据。锁状态归 Service 层的 <c>power.apply</c> 审计。
     /// </para>
     /// <para>
     /// <c>rsmu-code=none</c> = 该命令<b>没发</b>（MP1 就已超时/忙，后面一条都不发），
@@ -1457,9 +1445,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         Unconfirmed = 3,
     }
 
-    /// <summary>
-    /// 一个写步骤 = 一个分量的一对命令（SDS v1.2 §2.2）。<c>Milliwatts</c> 对两条命令相同。
-    /// </summary>
+    /// <summary>一个写步骤 = 一个分量的一对命令。<c>Milliwatts</c> 对两条命令相同。</summary>
     private readonly record struct WriteStep(
         Component Component,
         uint Mp1Command,

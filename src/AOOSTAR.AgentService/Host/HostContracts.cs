@@ -17,9 +17,7 @@ public enum PowerEventKind
     Resume = 1,
 }
 
-/// <summary>
-/// 诊断/日志/指标通道（<b>不是</b>审计链）。
-/// </summary>
+/// <summary>诊断/日志/指标通道（<b>不是</b>审计链）。</summary>
 /// <remarks>
 /// <para>
 /// 与 <see cref="IAuditSink"/> 分开是刻意的：审计是防篡改哈希链（写类 op 对它 fail-closed），
@@ -106,9 +104,7 @@ public interface IDriverProbe
     Task<DriverProbeResult> ProbeAsync(CancellationToken ct);
 }
 
-/// <summary>
-/// 设备栈（provider 的初始化/采样/回退/重建/关闭，SDS §6.1 第 4–5 步）。
-/// </summary>
+/// <summary>设备栈（provider 的初始化/采样/回退/重建/关闭，SDS §6.1 第 4–5 步）。</summary>
 /// <remarks>
 /// 把「provider 的生命周期」压成一个接口，是为了让 <see cref="AgentHost"/> 的<b>顺序</b>
 /// 可以被测试钉死：启动顺序错了（例如先建管道再恢复上次的手动设置）在真机上表现为
@@ -131,7 +127,7 @@ public interface IDeviceStack : IAsyncDisposable
     /// </summary>
     Task<FallbackOutcome> RestoreToFirmwareAsync(CancellationToken ct);
 
-    /// <summary>唤醒/驱动恢复后重建句柄与基线（SDS §6.4）。</summary>
+    /// <summary>唤醒/驱动恢复后重建句柄与基线。</summary>
     Task ReinitializeAsync(CancellationToken ct);
 
     /// <summary>关闭 provider（含 <c>Computer.Close()</c> 预算）。</summary>
@@ -166,14 +162,7 @@ public interface IControlLoop
     Task DrainAsync(TimeSpan timeout, CancellationToken ct);
 }
 
-/// <summary>
-/// 租约的宿主侧视角（M4-A 移交项：1 s tick 必须调 <c>EvaluateExpiry</c> 并消费 <c>TryConsumeLost</c>）。
-/// </summary>
-/// <remarks>
-/// 不直接用 <c>LeaseService</c>：<see cref="ILeaseService"/> 的契约里没有这两个方法
-/// （它们是 M4-A 审核后补的实现细节），而宿主需要它<b>可被假件替换</b>才能断言
-/// 「5 拍里恰好投一次 <c>LeaseLostEvent</c>」。
-/// </remarks>
+/// <summary>租约的宿主侧视角（M4-A 移交项：1 s tick 必须调 <c>EvaluateExpiry</c> 并消费 <c>TryConsumeLost</c>）。</summary>
 public interface ILeaseControl
 {
     /// <summary>把「静默到期」折算成一次可消费的丢租信号。</summary>
@@ -214,9 +203,7 @@ public interface IIpcEndpointFactory
     IIpcEndpoint Create();
 }
 
-/// <summary>
-/// 上一次会话的控制状态标记（SDS §6.1「若审计/心跳显示上次为 Manual → RestoreAllAsync」）。
-/// </summary>
+/// <summary>上一次会话的控制状态标记（SDS §6.1「若审计/心跳显示上次为 Manual → RestoreAllAsync」）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要一个标记文件而不是读审计</b>：M4-B 交付的 <c>AuditWriter</c> 只提供
@@ -264,9 +251,7 @@ public interface IAgentHost : IAsyncDisposable
     /// <summary>优雅停止。</summary>
     Task StopAsync(TimeSpan grace, CancellationToken ct);
 
-    /// <summary>
-    /// <c>SERVICE_CONTROL_PRESHUTDOWN</c>：回退 → 释放租约 → 审计尾（SDS §6.4）。
-    /// </summary>
+    /// <summary><c>SERVICE_CONTROL_PRESHUTDOWN</c>：回退 → 释放租约 → 审计尾。</summary>
     Task PreShutdownAsync(TimeSpan grace, CancellationToken ct);
 
     /// <summary>电源事件（挂起/唤醒）。</summary>

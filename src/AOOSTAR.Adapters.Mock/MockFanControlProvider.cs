@@ -3,9 +3,7 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Adapters.Mock;
 
-/// <summary>
-/// 内存占空比的风扇控制 Mock（SDS §5.6）。默认实例复刻 G-FLIP 实测形态。
-/// </summary>
+/// <summary>内存占空比的风扇控制 Mock。默认实例复刻 G-FLIP 实测形态。</summary>
 /// <remarks>
 /// <para>
 /// <b>它不是「永远返回 Ok」的假货</b>：<see cref="SetDutyAsync"/> 走真实的
@@ -24,8 +22,8 @@ namespace AOOSTAR.Adapters.Mock;
 /// 这条形态由 SDS §3.3 规则 4 判「首发可用通道集合为空 → FR-06.fan.manual 直接 Unsupported」。
 /// </para>
 /// <para>
-/// <b>限斜率（SDS §3.4）</b>：本类实现了适配器层的最后一道限斜率——每次 <see cref="SetDutyAsync"/>
-/// 最多前进 <see cref="FanLimits.MaxStepPerSecond"/> 个百分点。控制环是 1 Hz 固定节拍（SDS §5.2），
+/// <b>限斜率</b>：本类实现了适配器层的最后一道限斜率——每次 <see cref="SetDutyAsync"/>
+/// 最多前进 <see cref="FanLimits.MaxStepPerSecond"/> 个百分点。控制环是 1 Hz 固定节拍，
 /// 因此「一次调用 = 1 s」，不做时间累积（累积由应用层按真实间隔做，适配器再算一遍只会双重限速）。
 /// 被夹住的请求不报错，而是如实回报夹后的 <c>AppliedPercent</c>：这是「这拍只能走到这里」，
 /// 不是失败——调用方拿它当新基线，下一拍继续逼近。把限斜率报成错误会让控制环每拍都触发写失败滑窗。
@@ -34,7 +32,7 @@ namespace AOOSTAR.Adapters.Mock;
 /// <b>不可写则不写</b>：<c>IsWritable == false</c>（没有任何 tach 对应）时 <see cref="SetDutyAsync"/>
 /// 一律返回 <see cref="ErrorCode.ControlUnavailable"/>。没有转速反馈就无法验证写入是否生效，
 /// 放行等于允许一次无法验证的写——这正是规则 4 要禁的事。但 <see cref="SetDefaultAsync"/> 照常可执行：
-/// 交还固件永远是安全方向，且回退路径必须能在不可写形态下跑通（SDS §6.3）。
+/// 交还固件永远是安全方向，且回退路径必须能在不可写形态下跑通。
 /// </para>
 /// </remarks>
 public sealed class MockFanControlProvider : IFanControlProvider
@@ -204,7 +202,7 @@ public sealed class MockFanControlProvider : IFanControlProvider
         Task.FromResult(new DutyWriteResult(code, applied, readback));
 
     /// <summary>
-    /// 限斜率（SDS §3.4）：以<b>当前实际占空比</b>为基线，本拍最多前进
+    /// 限斜率：以<b>当前实际占空比</b>为基线，本拍最多前进
     /// <see cref="FanLimits.MaxStepPerSecond"/> 个百分点。
     /// </summary>
     /// <remarks>

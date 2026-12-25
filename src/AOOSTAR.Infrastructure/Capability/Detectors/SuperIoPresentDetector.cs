@@ -1,8 +1,6 @@
 namespace AOOSTAR.Infrastructure.Capability;
 
-/// <summary>
-/// SuperIO 型号的注入源（M5 批次 1 的骨架接口）。
-/// </summary>
+/// <summary>SuperIO 型号的注入源（M5 批次 1 的骨架接口）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是接口而不是直接依赖 LHM</b>：<see cref="SuperIoPresentDetector"/> 在 Infrastructure 层，

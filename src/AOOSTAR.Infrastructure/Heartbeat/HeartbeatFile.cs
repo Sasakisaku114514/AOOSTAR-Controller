@@ -2,18 +2,10 @@ using System.Buffers.Binary;
 
 namespace AOOSTAR.Infrastructure.Heartbeat;
 
-/// <summary>
-/// 心跳文件快照（SDS §7）：<c>ts</c>(int64 Unix ms) + <c>seq</c>(uint32) + <c>crc32</c>(uint32)。
-/// </summary>
+/// <summary>心跳文件快照：<c>ts</c>(int64 Unix ms) + <c>seq</c>(uint32) + <c>crc32</c>(uint32)。</summary>
 /// <param name="TimestampUnixMs">写入时刻，Unix 毫秒（UTC）。</param>
 /// <param name="Sequence">单调自增序号（从 1 开始）。</param>
 /// <param name="Checksum">前 12 字节的 CRC32。</param>
-/// <remarks>
-/// <b>两个判据都挂在这份快照上</b>（SDS §5.5）：存活判定必须「读一次、判两件事」。
-/// 若 <see cref="IsFresh"/> 与 <see cref="IsSeqMonotonic"/> 各自重新读盘，
-/// 两次读之间插进来的写入就能得出「新鲜但 seq 不递增」这种自相矛盾的结论，
-/// Guardian 会据此误判。把方法放在快照上，调用方<b>没有</b>误用的入口。
-/// </remarks>
 public sealed record HeartbeatSnapshot(long TimestampUnixMs, uint Sequence, uint Checksum)
 {
     /// <summary>写入时刻。</summary>
@@ -56,16 +48,14 @@ public sealed record HeartbeatSnapshot(long TimestampUnixMs, uint Sequence, uint
     public bool IsSeqMonotonic(uint previous) => Sequence > previous;
 }
 
-/// <summary>
-/// 心跳文件的 16 字节定长布局与编解码（SDS §7）。
-/// </summary>
+/// <summary>心跳文件的 16 字节定长布局与编解码。</summary>
 /// <remarks>
 /// <para>
 /// 布局写死为小端（x64 原生序），<b>不要</b>改成「平台默认」：Guardian 与服务是同一台机器上的
 /// 两个进程，但契约按无歧义字节序写更好调试。
 /// </para>
 /// <para>
-/// <b>不依赖文件 mtime（SDS §5.5）</b>：mtime 无法区分「正在写」与「5 分钟前写过一次后挂死」——
+/// <b>不依赖文件 mtime</b>：mtime 无法区分「正在写」与「5 分钟前写过一次后挂死」——
 /// 前者是健康的，后者正是必须触发回退的场景。只有内部的 <c>ts</c> + 单调 <c>seq</c> 能分辨。
 /// </para>
 /// </remarks>

@@ -12,9 +12,7 @@ public sealed record TrustAnchorSnapshot(IReadOnlySet<string> CertThumbprints, s
     public static TrustAnchorSnapshot Missing(string detail) => new(TrustAnchorSet.Empty, detail);
 }
 
-/// <summary>
-/// 信任锚的来源（SDS §4.4.6）。
-/// </summary>
+/// <summary>信任锚的来源。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须有这一层：</b><c>capability.json</c> 自己带 <c>trust.certThumbprints</c>。

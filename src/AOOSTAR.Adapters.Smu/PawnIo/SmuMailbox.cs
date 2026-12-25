@@ -1,6 +1,6 @@
 namespace AOOSTAR.Adapters.Smu.PawnIo;
 
-/// <summary>SMU 命令号（SDS v1.2 §18.2 / M10-1 §2.3）。<c>arg0</c> 单位 mW，是调用约定，不在代码里换算。</summary>
+/// <summary>SMU 命令号。<c>arg0</c> 单位 mW，是调用约定，不在代码里换算。</summary>
 /// <remarks>
 /// <b>每个分量有两条通道</b>：MP1（<c>0x14/0x15/0x16</c>）与 RSMU（<c>0x31/0x32/0x33</c>）。
 /// provider 对同一分量<b>先发 MP1 再发 RSMU</b>，两条命令的 <c>arg0</c> 是同一个 mW 值。
@@ -58,7 +58,7 @@ public static class SmuCommandIds
     public static bool IsRsmuOpcode(uint opcode) => opcode is StapmRsmu or PptFastRsmu or PptSlowRsmu;
 }
 
-/// <summary>PM table 读取结果（SDS v1.1 §18.3）。值读不到时为 <c>null</c>，绝不用 0 兜底。</summary>
+/// <summary>PM table 读取结果。值读不到时为 <c>null</c>，绝不用 0 兜底。</summary>
 /// <param name="Ok">通道是否成功完成 resolve + read。</param>
 /// <param name="Version">PM table 版本（<c>ioctl_resolve_pm_table</c> 的 <c>out[0]</c>）。</param>
 /// <param name="TableBase">PM table 基址（诊断用，不参与判定）。</param>
@@ -75,9 +75,7 @@ public readonly record struct PmTableReadResult(
     double? SlowW,
     string Detail);
 
-/// <summary>
-/// SMU 邮箱（SDS v1.1 §18.2）：命令装箱、PM table 读取。
-/// </summary>
+/// <summary>SMU 邮箱：命令装箱、PM table 读取。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么双通道写在 provider、不在本层</b>：SDS v1.2 §2.2 要求"同一分量的 MP1 与 RSMU 都发完之后

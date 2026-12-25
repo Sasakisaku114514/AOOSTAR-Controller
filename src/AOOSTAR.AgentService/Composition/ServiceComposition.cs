@@ -60,9 +60,7 @@ public sealed record ServiceCompositionOptions
     public IAuditHeadStore? AuditHeadStore { get; init; }
 }
 
-/// <summary>
-/// <b>唯一装配点</b>（SDS §5.4；M4-A / M4-B 的移交项全部在这里落地）。
-/// </summary>
+/// <summary><b>唯一装配点</b>（SDS §5.4；M4-A / M4-B 的移交项全部在这里落地）。</summary>
 /// <remarks>
 /// <para>
 /// 本类存在的唯一理由是「同一个依赖只被接线一次」。M4-A/M4-B 的移交项全是
@@ -96,9 +94,7 @@ public sealed record ServiceCompositionOptions
 /// </remarks>
 public sealed class ServiceComposition : IAsyncDisposable
 {
-    /// <summary>
-    /// 手动控制的能力 id（SDS §3.3 规则 1 / §4.5）。
-    /// </summary>
+    /// <summary>手动控制的能力 id（SDS §3.3 规则 1 / §4.5）。</summary>
     /// <remarks>唯一定义在 <see cref="CapabilityFeatureIds"/>（M5 批次 1 审核修订 6），此处转发防字符串漂移。</remarks>
     public const string ManualFeatureId = CapabilityFeatureIds.ManualFeatureId;
 
@@ -150,9 +146,7 @@ public sealed class ServiceComposition : IAsyncDisposable
     /// </summary>
     public ISuperIoModelSource SuperIoModelSource => _superIoModelSource;
 
-    /// <summary>
-    /// 厂商工具互斥锁（SDS §8.4 / A-7）：<b>组合根持有唯一实例</b>，风扇写与功耗写共用同一个句柄。
-    /// </summary>
+    /// <summary>厂商工具互斥锁：<b>组合根持有唯一实例</b>，风扇写与功耗写共用同一个句柄。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么必须唯一</b>：锁的语义是「本进程声明要写硬件」。若两处各建一个实例，第二次
@@ -704,12 +698,10 @@ public sealed class ServiceComposition : IAsyncDisposable
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>
-    /// 建立协议分派器（每次调用都新建）。
-    /// </summary>
+    /// <summary>建立协议分派器（每次调用都新建）。</summary>
     /// <remarks>
     /// <para>
-    /// <b>信任锚（SDS §4.4.6）</b>：证书指纹来自安装器写入的注册表（root of trust），
+    /// <b>信任锚</b>：证书指纹来自安装器写入的注册表（root of trust），
     /// 镜像白名单来自 <c>capability.json</c> 的 <c>trust.imageSha256</c>（已与注册表锚交叉校验）。
     /// 两者都为空时 <see cref="TrustPolicy"/> 会拒绝任何客户端 —— 那是「未安装」的正确表现：
     /// <b>不得</b>退化成「接受任意签名」。
@@ -834,9 +826,7 @@ public sealed class ServiceComposition : IAsyncDisposable
     }
 #endif
 
-    /// <summary>
-    /// 创建厂商工具互斥锁，并做一次「开 → 关」启动自检（SDS §8.4 / A-7）。
-    /// </summary>
+    /// <summary>创建厂商工具互斥锁，并做一次「开 → 关」启动自检。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么启动时就试一次</b>：锁只在真正写硬件的那一刻才会拦人。若等到用户点「性能模式」
@@ -856,9 +846,7 @@ public sealed class ServiceComposition : IAsyncDisposable
     /// （Guardian 拿不到锁就只拉起、不写硬件），等于用一行自检把安全网关掉。
     /// </para>
     /// </remarks>
-    /// <summary>
-    /// 服务侧的写闸环境读取：DENY 读真实值（未设 = null，不触发停写）；ALLOW 未设时视为 "1"。
-    /// </summary>
+    /// <summary>服务侧的写闸环境读取：DENY 读真实值（未设 = null，不触发停写）；ALLOW 未设时视为 "1"。</summary>
     /// <param name="name">变量名。</param>
     /// <remarks>
     /// <b>为什么不能把两者合并成一个表达式</b>：DENY 未设必须返回 null，
@@ -972,7 +960,7 @@ public sealed class ServiceComposition : IAsyncDisposable
     }
 
     /// <summary>
-    /// 创建功耗写入门（SDS v1.1 §18.9）：只有 SKU + BIOS + CPUID Family/Model 命中白名单时才构造
+    /// 创建功耗写入门：只有 SKU + BIOS + CPUID Family/Model 命中白名单时才构造
     /// <see cref="PowerLimitService"/>；否则装一个<b>显式不可用</b>的门。
     /// </summary>
     /// <remarks>
@@ -986,7 +974,7 @@ public sealed class ServiceComposition : IAsyncDisposable
     /// </para>
     /// </remarks>
     /// <param name="temperatureSource">
-    /// 温度闸取数源（M10-2 §8.8.2）：LiveFacts 最新帧 + 关键温度监视器的组合。
+    /// 温度闸取数源：LiveFacts 最新帧 + 关键温度监视器的组合。
     /// </param>
     /// <param name="baselineStore">固件基线（确认闸参照，§8.8.3）。</param>
     /// <param name="presetStore">档位偏好存储（§8.6）。</param>
@@ -1058,9 +1046,7 @@ public sealed class ServiceComposition : IAsyncDisposable
             presetStore: presetStore);
     }
 
-    /// <summary>
-    /// 创建 svc 审计链（SDS §7 的双链之一）。目录不可用 → 配置错误。
-    /// </summary>
+    /// <summary>创建 svc 审计链（SDS §7 的双链之一）。目录不可用 → 配置错误。</summary>
     /// <remarks>
     /// 只创建目录与写入器，<b>不读也不写审计头</b>：头缺失不该在这里变成启动失败
     /// （B7：服务必须仍能启动，只把写类 op 关掉——否则连只读监控都没了）。
@@ -1077,9 +1063,7 @@ public sealed class ServiceComposition : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// 启动期审计自检（B7 最小版）：核对一次 svc 链，把结论变成服务日志 + 状态标记。
-    /// </summary>
+    /// <summary>启动期审计自检（B7 最小版）：核对一次 svc 链，把结论变成服务日志 + 状态标记。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么是「启动一次」而不是每 N 拍</b>：<see cref="AuditWriter.Verify"/> 会拿链级写锁
@@ -1130,9 +1114,7 @@ public sealed class ServiceComposition : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// 创建故障注入器（M7 SDS §4「IFaultInjector（新，仅诊断）」）。
-    /// </summary>
+    /// <summary>创建故障注入器（M7 SDS §4「IFaultInjector（新，仅诊断）」）。</summary>
     /// <remarks>
     /// <para>
     /// settings.json 的 <c>faultInjection</c> 键取逗号分隔的故障名（如 <c>"stale,rpm0"</c>）；
@@ -1187,7 +1169,7 @@ public sealed class ServiceComposition : IAsyncDisposable
         return injector;
     }
 
-    /// <summary>读机器级设置（SDS §7）。<b>非法 JSON = 配置错误</b>（退出码 1）。</summary>
+    /// <summary>读机器级设置。<b>非法 JSON = 配置错误</b>（退出码 1）。</summary>
     private static string? ReadMachineSettings(HostPaths paths, IHostDiagnostics diagnostics)
     {
         try

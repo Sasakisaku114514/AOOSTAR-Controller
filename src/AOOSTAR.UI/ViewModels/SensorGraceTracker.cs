@@ -34,9 +34,7 @@ public enum UiValueState
     Unsupported = 3,
 }
 
-/// <summary>
-/// 四态状态机（按传感器 id 逐键记账，帧级计数由页面级状态承担）。
-/// </summary>
+/// <summary>四态状态机（按传感器 id 逐键记账，帧级计数由页面级状态承担）。</summary>
 /// <remarks>
 /// <para>
 /// <b>规则表（docs/sds/2026-11-05-v07-data-stability-sds.md §4.1）</b>：

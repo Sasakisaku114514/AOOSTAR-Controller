@@ -5,9 +5,7 @@ using System.Text;
 
 namespace AOOSTAR.UI.Services.Diagnostics;
 
-/// <summary>
-/// 界面进程的运行期日志：内存环形缓冲 + 逐日文件，为「诊断报告」提供事实来源。
-/// </summary>
+/// <summary>界面进程的运行期日志：内存环形缓冲 + 逐日文件，为「诊断报告」提供事实来源。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么界面需要自己的日志</b>（2026-11-05 用户要求）：服务端审计只记录协议层发生了什么，

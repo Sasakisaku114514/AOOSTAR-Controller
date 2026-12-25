@@ -37,9 +37,7 @@ public sealed record PipeServerOptions
     /// <summary>写响应的超时（对端不读时 <c>WriteAsync</c> 会一直挂）。</summary>
     public TimeSpan WriteTimeout { get; init; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>
-    /// 单条连接的<b>最长存活时间</b>（默认 30 min，M4-B 修订 A4）。
-    /// </summary>
+    /// <summary>单条连接的<b>最长存活时间</b>（默认 30 min，M4-B 修订 A4）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么必须有上界</b>：本服务的实例模型是"4 个实例不排队"（第 5 个连接立刻失败）。
@@ -54,9 +52,7 @@ public sealed record PipeServerOptions
     /// </remarks>
     public TimeSpan MaxConnectionLifetime { get; init; } = TimeSpan.FromMinutes(30);
 
-    /// <summary>
-    /// 从建连到 <c>hello</c> 完成的最长时间（默认 10 s，M4-B 修订 A4）。
-    /// </summary>
+    /// <summary>从建连到 <c>hello</c> 完成的最长时间（默认 10 s，M4-B 修订 A4）。</summary>
     /// <remarks>
     /// <b>为什么不能只靠读超时</b>：读超时按"一条帧"计（5 s），一个每 4.9 s 说一句话的
     /// 未认证连接永不超时。A3 的"未知 op 必须断连"挡住了最常见的那条路，但"合法形态但
@@ -73,7 +69,7 @@ public sealed record PipeServerOptions
 }
 
 /// <summary>
-/// 命名管道服务端（SDS §4.4.1 / §4.4.3）：接受连接 → 每连接一个会话 → 长度前缀分帧 →
+/// 命名管道服务端：接受连接 → 每连接一个会话 → 长度前缀分帧 →
 /// 分派 → 写响应。
 /// </summary>
 /// <remarks>
@@ -464,9 +460,7 @@ public sealed class PipeServer : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// 连接寿命的两个硬上界（M4-B 修订 A4）：总存活与"建连到 hello 完成"。
-    /// </summary>
+    /// <summary>连接寿命的两个硬上界（M4-B 修订 A4）：总存活与"建连到 hello 完成"。</summary>
     /// <returns><see langword="false"/> = 已审计，调用方必须断连。</returns>
     /// <remarks>
     /// <b>为什么在"读下一帧之前"检查</b>：读超时按帧计（5 s），一个每 4.9 s 说一句话的连接

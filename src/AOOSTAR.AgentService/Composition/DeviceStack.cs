@@ -6,9 +6,7 @@ using AOOSTAR.Infrastructure.Devices;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 驱动可用性探测的生产实现：<b>能不能打开设备</b>就是唯一判据。
-/// </summary>
+/// <summary>驱动可用性探测的生产实现：<b>能不能打开设备</b>就是唯一判据。</summary>
 /// <remarks>
 /// <para>
 /// SDS §6.1 的「探测 PawnIO 状态」在实现上等价于「<c>LhmDeviceSession.OpenAsync</c> 是否成功」：
@@ -73,15 +71,7 @@ public sealed class LhmDriverProbe : IDriverProbe
 /// </remarks>
 public sealed class DeviceStack : IDeviceStack
 {
-    /// <summary>
-    /// 同一硬件的跳过告警最小间隔（M9.1 A4）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么要限频</b>：采样是 1 Hz，一个坏掉的 SuperIO 会<b>每秒</b>产生一条同样的告警，
-    /// 一天 8.6 万条——那会把主机日志里真正的异常淹掉。60 s 的依据与
-    /// <c>SamplingBridge.ReinitializeInterval</c> 同一口径：一次真正的硬件失联不会在 60 s 内
-    /// 自愈，而 60 s 一条对日志量与定位能力都足够。
-    /// </remarks>
+    /// <summary>同一硬件的跳过告警最小间隔。</summary>
     private static readonly TimeSpan CaptureSkipWarnInterval = TimeSpan.FromSeconds(60);
 
     private readonly ILhmDeviceSession _session;

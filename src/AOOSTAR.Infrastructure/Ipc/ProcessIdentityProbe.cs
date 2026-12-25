@@ -5,9 +5,7 @@ using static AOOSTAR.Infrastructure.Ipc.Native.NativeMethods;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 一个进程的身份快照（<c>hello</c> 第 2–3 步的产物，绑定在<b>同一个</b>进程句柄上）。
-/// </summary>
+/// <summary>一个进程的身份快照（<c>hello</c> 第 2–3 步的产物，绑定在<b>同一个</b>进程句柄上）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是一个"快照对象"而不是三个独立的查询方法</b>：镜像路径、创建时间、命令行三者必须
@@ -86,9 +84,7 @@ public interface IProcessIdentityProbe
     IProcessDescriptor OpenProcess(int processId);
 }
 
-/// <summary>
-/// <see cref="IProcessIdentityProbe"/> 的 Windows 实现。
-/// </summary>
+/// <summary><see cref="IProcessIdentityProbe"/> 的 Windows 实现。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么要一直握着进程句柄</b>（SDS §4.4.2 的隐含要求）：<c>OpenProcess</c> 拿到的是

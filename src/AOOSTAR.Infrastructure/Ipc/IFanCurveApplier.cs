@@ -2,9 +2,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 用户自定义曲线的应用入口（<c>fan.curve</c> 的唯一依赖，SDS #111）。
-/// </summary>
+/// <summary>用户自定义曲线的应用入口（<c>fan.curve</c> 的唯一依赖，SDS #111）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么与 <see cref="IFanPresetApplier"/> 分成两个接口而不是加两个方法</b>：两者共用同一套
@@ -19,12 +17,10 @@ namespace AOOSTAR.Infrastructure.Ipc;
 /// </remarks>
 public interface IFanCurveApplier
 {
-    /// <summary>
-    /// 按当前最热关键温度代入给定点集，求首拍应下发的占空比。
-    /// </summary>
+    /// <summary>按当前最热关键温度代入给定点集，求首拍应下发的占空比。</summary>
     /// <param name="points">已通过 fail-closed 校验的点集（3–8 点，温度严格递增）。</param>
     /// <returns>首拍占空比；<b>无有效关键温度时为 <c>null</c></b>——没有温度就没有可信档位，
-    /// 编一个默认值下发等于伪造数值（SDS §3.5）。</returns>
+    /// 编一个默认值下发等于伪造数值。</returns>
     double? EvaluateFirstDuty(IReadOnlyList<FanCurvePoint> points);
 
     /// <summary>把点集装入既有 1 Hz 曲线应用路径（换曲线实例 + 复位滞回状态）。</summary>
@@ -32,9 +28,7 @@ public interface IFanCurveApplier
     void Arm(IReadOnlyList<FanCurvePoint> points);
 }
 
-/// <summary>
-/// <c>fan.curve</c> 参数拒绝的<b>固定词表</b>（SDS #111）。
-/// </summary>
+/// <summary><c>fan.curve</c> 参数拒绝的<b>固定词表</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是固定词表而不是把校验错误原文回传</b>：<see cref="FanCurve"/> 的错误文本是

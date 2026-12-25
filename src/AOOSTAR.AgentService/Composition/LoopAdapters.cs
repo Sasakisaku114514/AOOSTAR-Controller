@@ -120,9 +120,7 @@ public sealed class LeaseServiceControl : ILeaseControl
     }
 }
 
-/// <summary>
-/// 管道端点的适配：<see cref="PipeServer"/> → <see cref="IIpcEndpoint"/>。
-/// </summary>
+/// <summary>管道端点的适配：<see cref="PipeServer"/> → <see cref="IIpcEndpoint"/>。</summary>
 /// <remarks>
 /// <b>为什么必须让「分派器每个端点私有」</b>：<c>PipeServer.DisposeAsync</c> 会顺带释放注入的
 /// 分派器（进而是写队列）。而端点的生命周期是「坏了就换一个」—— 若分派器跨端点共享，

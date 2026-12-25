@@ -8,9 +8,7 @@ using static AOOSTAR.Infrastructure.Ipc.Native.NativeMethods;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 管道名已被别人占用（SDS §4.4.1 的抢占场景）。<b>调用方必须拒绝启动并审计，不得降级重试</b>。
-/// </summary>
+/// <summary>管道名已被别人占用（SDS §4.4.1 的抢占场景）。<b>调用方必须拒绝启动并审计，不得降级重试</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是专用异常而不是 <see cref="Win32Exception"/></b>：抢占是"有人正在冒充我们"的
@@ -108,9 +106,7 @@ public interface IPipeInstanceFactory
     NamedPipeInstance CreateInstance();
 }
 
-/// <summary>
-/// 命名管道创建器（SDS §4.4.1）：<b>唯一</b>能创建 <c>AOOSTAR.Agent.v1</c> 实例的地方。
-/// </summary>
+/// <summary>命名管道创建器：<b>唯一</b>能创建 <c>AOOSTAR.Agent.v1</c> 实例的地方。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不能用 <see cref="NamedPipeServerStream"/> 的字符串构造函数</b>：
@@ -225,14 +221,7 @@ public sealed class NamedPipeListener : IPipeInstanceFactory
         }
     }
 
-    /// <summary>
-    /// 「本应是第一个实例却失败」后按自竞争重试的次数（诊断用）。
-    /// </summary>
-    /// <remarks>
-    /// <b>正常情况下必须是 0</b>：<see cref="CreateInstance"/> 的创建段在锁内，自竞争不可能发生。
-    /// 这个计数器存在是为了让"锁失效"这件事有一个可观测的产物——否则自竞争会被重试悄悄抹平，
-    /// 而"抹平"与"没有竞争"在外部看起来完全一样。
-    /// </remarks>
+    /// <summary>「本应是第一个实例却失败」后按自竞争重试的次数（诊断用）。</summary>
     public int CreateRetries => Volatile.Read(ref _createRetries);
 
     /// <summary>创建一个尚未连接的实例。</summary>

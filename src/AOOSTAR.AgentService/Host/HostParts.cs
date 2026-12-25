@@ -32,7 +32,7 @@ public sealed record HostParts
     /// <summary>审计链门面（服务链 <c>svc</c>）。</summary>
     public required IAuditSink Audit { get; init; }
 
-    /// <summary>崩溃熔断（SDS §5.4）。</summary>
+    /// <summary>崩溃熔断。</summary>
     public required CrashCircuitBreaker CircuitBreaker { get; init; }
 
     /// <summary>能力配置加载（SDS §6.1 第 2 步）。</summary>
@@ -81,7 +81,7 @@ public sealed record HostParts
     public required IFanCurveLoop FanCurve { get; init; }
 
     /// <summary>
-    /// Guardian 存活探测（M5）：每拍调用，true = <c>Global\AOOSTAR.Guardian.Alive</c> 存在。
+    /// Guardian 存活探测：每拍调用，true = <c>Global\AOOSTAR.Guardian.Alive</c> 存在。
     /// <c>null</c> = 未接线（测试夹具），此时 tick 跳过检测、不更新信号、不告警——
     /// 探测缺失必须等价于「不产生任何副作用」，而不是「当作缺席」。
     /// </summary>
@@ -90,12 +90,12 @@ public sealed record HostParts
     /// <summary>
     /// 功耗写入门（P0-R3 #6 缺项：停机功耗恢复）。宿主在停机路径调
     /// <see cref="IPowerApplyGate.RestoreAsync"/> 回启动基线——必须经门而不是裸 provider：
-    /// 恢复同样是写硬件，厂商工具互斥锁的语义（SDS §8.4）对它同样生效。
+    /// 恢复同样是写硬件，厂商工具互斥锁的语义对它同样生效。
     /// </summary>
     public required IPowerApplyGate Power { get; init; }
 
     /// <summary>
-    /// 档位自动恢复（M10-2，SDS v1.2 §8.6）。宿主在启动步骤 4（provider 就绪）之后、
+    /// 档位自动恢复。宿主在启动步骤 4（provider 就绪）之后、
     /// IPC 开始监听之前调用一次 <see cref="IPowerPresetAutoRestore.RunAsync"/>——
     /// 放在监听之前，用户点不到、不会与写路径撞车；safe-mode 在步骤 1 已提前返回，不会走到这里。
     /// </summary>

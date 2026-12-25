@@ -4,7 +4,7 @@ namespace AOOSTAR.Application.Safety;
 
 /// <summary>
 /// 关键温度「是否已满足再入窗口」的组装器：把每拍读数折算成
-/// <see cref="ControlContext.CriticalTempsValid"/>（SDS §3.6、§6.2、§6.3）。
+/// <see cref="ControlContext.CriticalTempsValid"/>。
 /// </summary>
 /// <remarks>
 /// <para>
@@ -131,9 +131,7 @@ public sealed class CriticalTemperatureMonitor
         }
     }
 
-    /// <summary>
-    /// 记录一轮采样（由 <c>TelemetryPump</c> 每拍调用）。
-    /// </summary>
+    /// <summary>记录一轮采样（由 <c>TelemetryPump</c> 每拍调用）。</summary>
     /// <param name="at">采样时刻（必须与时钟同源）。</param>
     /// <param name="readings">本轮全部读数；关键传感器缺失即视为无效。</param>
     /// <remarks>
@@ -259,9 +257,7 @@ public sealed class CriticalTemperatureMonitor
     private bool WindowElapsed(TimeSpan window, DateTimeOffset now) =>
         _validSince is { } since && now - since >= window;
 
-    /// <summary>
-    /// 单个关键传感器在这一轮是否可用。
-    /// </summary>
+    /// <summary>单个关键传感器在这一轮是否可用。</summary>
     /// <remarks>
     /// 四个条件缺一不可：①读数存在；②<see cref="SensorReading.Value"/> 非 <c>null</c>；
     /// ③可参与运算（<c>NaN</c>/<c>±Infinity</c> 与 <c>null</c> 同义，SDS §3.3 规则 4）；

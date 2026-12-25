@@ -5,9 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// <see cref="IManualTargetSink"/> 的生产实现：把协议层的窄接口接到 <see cref="ControlWorker"/>。
-/// </summary>
+/// <summary><see cref="IManualTargetSink"/> 的生产实现：把协议层的窄接口接到 <see cref="ControlWorker"/>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要这一层适配</b>：协议层的测试不该为了验证"租约/版本/参数校验的顺序"

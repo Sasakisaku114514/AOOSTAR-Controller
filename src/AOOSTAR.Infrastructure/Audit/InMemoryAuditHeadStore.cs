@@ -11,14 +11,7 @@ public sealed class InMemoryAuditHeadStore : IAuditHeadStore
     /// <summary>模拟 HKLM 不可写：<see cref="Set"/> 抛异常。</summary>
     public bool FailOnSet { get; set; }
 
-    /// <summary>
-    /// 成功写够这么多条之后开始失败（<c>null</c> = 不启用）。
-    /// </summary>
-    /// <remarks>
-    /// 用来构造"<b>后置</b>审计失败"这一个特定场景（M4-B 修订 A8）：写硬件的两条审计里，
-    /// 第一条（<c>attempt</c>）必须成功，第二条（结果）必须失败——只有这样才能验证
-    /// "已生效但未入审计"的响应形态。<see cref="FailOnSet"/> 是全有全无，做不到这件事。
-    /// </remarks>
+    /// <summary>成功写够这么多条之后开始失败（<c>null</c> = 不启用）。</summary>
     public int? FailAfterSets { get; set; }
 
     /// <summary>模拟注册表读取故障：<see cref="TryGet"/> 抛异常。</summary>

@@ -2,9 +2,7 @@
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>
-/// 界面用到的全部服务端数据源（组合根产出的<b>唯一</b>一组）。
-/// </summary>
+/// <summary>界面用到的全部服务端数据源（组合根产出的<b>唯一</b>一组）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么打包成一个类型</b>：数据源必须来自<b>同一条</b>连接——租约凭证绑在连接上，

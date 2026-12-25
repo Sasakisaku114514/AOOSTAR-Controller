@@ -1,8 +1,6 @@
 namespace AOOSTAR.Application.Display;
 
-/// <summary>
-/// 触控绑定判定（SDS §5.7 #76）：<b>纯函数</b>，输入"设备列表 + 显示器列表"，输出每台设备的绑定结果。
-/// </summary>
+/// <summary>触控绑定判定：<b>纯函数</b>，输入"设备列表 + 显示器列表"，输出每台设备的绑定结果。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么判据是"显示器身份"而不是设备自带的矩形</b>：370 实测
@@ -13,7 +11,7 @@ namespace AOOSTAR.Application.Display;
 /// </para>
 /// <para>
 /// <b>身份首选显示器设备路径（<see cref="DisplayTarget.MonitorDevicePath"/>），不是 GDI 名</b>
-/// （SDS §5.7）：<c>\\.\DISPLAYn</c> 在切换主屏后会重排，同一块内置屏在两次读回里可能是不同的
+/// ：<c>\\.\DISPLAYn</c> 在切换主屏后会重排，同一块内置屏在两次读回里可能是不同的
 /// 名字；拿名字做身份，"绑在另一块屏上"会被读成"已绑到小屏"。path 才是那块玻璃的身份。
 /// </para>
 /// <para>
@@ -170,9 +168,7 @@ public static class TouchBindingMatcher
         return null;
     }
 
-    /// <summary>
-    /// <paramref name="selection"/> 里的每台设备是否<b>全部</b>已绑到 <paramref name="display"/>（审核 P3-3 收拢）。
-    /// </summary>
+    /// <summary><paramref name="selection"/> 里的每台设备是否<b>全部</b>已绑到 <paramref name="display"/>（审核 P3-3 收拢）。</summary>
     /// <param name="matched"><see cref="Match"/> 现算出的绑定视图（与设置页的 ✓/✗ 同源）。</param>
     /// <param name="display">绑定目标（通常为内置屏）。</param>
     /// <param name="selection">要核验的设备集合（默认绑定集合或用户显式勾选的子集）。</param>

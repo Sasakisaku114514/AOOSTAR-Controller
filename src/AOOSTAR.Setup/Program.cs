@@ -1,31 +1,5 @@
-// AOOSTARController 一键安装 bootstrapper（M9 D1，docs/plans/2026-11-02-m9-ui-2-plan.md §3、2026-11-03-m9.1 §4）
-//
-// 流程：双击 → 检测管理员令牌，无则 runas 重启自身（UAC）→ 解压内嵌 zip 到
-// %TEMP%\AOOSTARSetup-<rand> → ① 安装位置页（默认值 + 浏览 + 校验）→ ② 调包内 install.cmd
-// （捕获输出，一行不改——它已过真机验证）→ 成功：绿字"安装完成"+ 桌面快捷方式复选框 + 启动按钮；
-//   失败：红字 + 退出码透传 + 安装日志路径。退出前清理解压目录。
-//
-// 硬约束：
-//  - 失败绝不静默：窗口可读错误 + 日志落盘（%TEMP%\AOOSTARController-Setup-<ts>.log）+ 退出码透传。
-//  - install.cmd / install_aoostar.ps1 既有安装语义零改动（只新增 -InstallRoot 的传递与路径变量化）。
-//  - dry-run（--dry-run）：跳过 UAC 与 UI，完整演练"解压 → 定位 install.cmd → 校验安装位置 →
-//    调用链"，但把 install.cmd 换成 cmd /c echo（不真装）；另做一次 child exit 42 的退出码透传演练。
-//    供 tools/verify_setup_exe.ps1 在本机做集成验证。
-//
-// 参数（内部）：
-//  --dry-run           演练模式，无窗口、无 UAC、不真装
-//  --install-root <p>  dry-run 下覆盖安装位置（用于验证自定义路径与非法路径两条分支）
-//  --machine-model <c> 机型预选（M14.1，auto|gem12|gem12max|gem12plus|macol|maco|aoostaramd|aoostarintel；
-//                      旧值 hx370 仍接收并迁移为 aoostaramd + cpu=hx370）：只预选安装页下拉 / dry-run 直送命令行
-//  --cpu-model <code>  CPU 预选（M14.1 成对校验：须 ∈ 所选机型的清单∪other，auto 时 ∈ 全集）：同上。
-//                      非法值/非法对均双双回缺省并留 machine-profile-arg-ignored 日志（预选失败不影响安装）
-//  --log <path>        显式指定日志路径（verify 脚本用；缺省落 %TEMP%）
-//  --result-file <p>   UAC 提权重启后，子进程把 "<退出码>\t<日志路径>" 写回该文件，
-//                      父进程读取后原样退出（runas 的子进程退出码不能可靠经句柄取回）
-//  --uninstall         卸载模式（控制面板的 UninstallString 指向本 exe 的这个开关）：
-//                      三步页 确认 → 进度 → 完成，实际删除由 uninstall.ps1 执行
-//  --wait-pid <pid>    卸载副本专用：先等该进程退出（父进程的 exe 映像锁会让目录删不掉）
-//  --probe-uninstall   SetupDriver 的探针形态 = --uninstall --dry-run（dry-run 也建窗口）
+// --dry-run 校验安装包与参数，跳过提权和真实安装。
+// --wait-pid 让卸载副本等到原进程释放文件锁。
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
@@ -65,18 +39,10 @@ internal static class Program
     /// <summary>目录里确实有卸载脚本（新布局或旧根均可）。</summary>
     private static bool HasUninstallPs1(string dir) => File.Exists(ResolveUninstallPs1(dir));
 
-    // 安装子进程的硬超时（N19）：install.ps1 自带 180 s/服务的启动等待、20 s/服务的删除等待，
-    // 加上数百 MB 分组件复制，正常升级在 2-3 分钟量级；15 分钟只会在真卡死时触发。
+    // 包含组件复制和各服务启动、停止的等待时间。
     private static readonly TimeSpan RunTimeout = TimeSpan.FromMinutes(15);
 
-    // 超时提示必须回答三件事：装到一半（不是"没装"）、回滚没有执行（快照因此还在）、
-    // 以及重试时可能撞上的那个守卫（装到一半时 manifest.json 还没落盘，重跑会被判"不是 AOOSTARController 安装"）。
-    // 旧文案对全新安装是错的：首装分支的快照是空的（install_aoostar.ps1 的 -Snapshot ''），
-    // 那句"已保留回滚快照"会让用户去一个不存在的地方找快照。
-    //
-    // 四句话是**一段完整提示**，不是四个可独立重排的句子：de/ru 里"日志："这半句要落在
-    // 不同的位置、安装目录必须跟在自己的定语后面，所以整段做成一个模板（SDS §3.3 / 风险 R2）。
-    // 换行留在模板里（JSON 的 \n 与源码的 "\n" 是同一个字符），不靠调用方拼 <br>。
+    // 超时不触发回滚。全新安装也可能没有快照。
     private static string RunTimeoutMessage(string installRoot) =>
         InstallerText.T("setup.fail.run-timeout", ("root", installRoot), ("log", _logPath));
 
@@ -191,9 +157,7 @@ internal static class Program
 
     // ------------------------------------------------------------------ 主流程
 
-    /// <summary>
-    /// 启动时的语言候选链：依次尝试直到有一张表真的能载入。
-    /// </summary>
+    /// <summary>启动时的语言候选链：依次尝试直到有一张表真的能载入。</summary>
     /// <remarks>
     /// <para>
     /// 顺序的理由：<c>SetupLanguage</c> 是用户上次在安装器里选的（含 fr/ru/es/ja），最能代表意图；
@@ -261,9 +225,7 @@ internal static class Program
         return null;
     }
 
-    /// <summary>
-    /// 只加载文案表并输出结果（诊断用，见 <c>--probe-text</c>）。
-    /// </summary>
+    /// <summary>只加载文案表并输出结果（诊断用，见 <c>--probe-text</c>）。</summary>
     /// <param name="which">语言代码；<c>null</c> 或 <c>all</c> = 全部已打包语言。</param>
     /// <returns>全部加载成功 <see cref="ExitOk"/>，否则 <see cref="ExitInternalError"/>。</returns>
     /// <remarks>
@@ -867,14 +829,7 @@ internal static class Program
         worker.Start();
     }
 
-    /// <summary>
-    /// 卸载脚本的参数行。
-    /// </summary>
-    /// <remarks>
-    /// <b>不传 -Silent</b>（SDS v1.1 修订 2）：静默模式下脚本把 <c>###</c> 行只写进日志文件，
-    /// 界面就收不到任何进度，进度条永远停在 0。此时进程已提权、会话可交互，脚本的 1223 分支不会触发。
-    /// <b>-KeepData 的语义</b>：勾"删除用户数据" = 不传（脚本默认删）；不勾 = 传（保留）。
-    /// </remarks>
+    /// <summary>卸载脚本的参数行。</summary>
     private static string UninstallArguments(string root, bool deleteData, bool dryRun, out string tempPs1)
     {
         // Run the embedded community script from a protected location outside the tree it removes.
@@ -898,14 +853,6 @@ internal static class Program
 
     /// <summary>非管理员时以管理员身份重启自己，<b>原样转发调用方的参数</b>。</summary>
     /// <param name="args">本进程收到的命令行。</param>
-    /// <remarks>
-    /// <b>为什么必须转发</b>（2026-11-13 审核 P1-9）：旧实现只拼 <c>--result-file</c>，把
-    /// <c>--install-root</c> 等入参全部丢掉——非管理员会话里指定目录启动时，提权后的子进程
-    /// 解析不到该参数，会静默装回默认目录。而 dry-run 不提权，反而能看到正确目录，
-    /// 正好把这条掩盖过去。
-    /// 用 <see cref="ProcessStartInfo.ArgumentList"/> 而不是拼字符串：路径含空格时拼串必然出错。
-    /// 调用方若自带 <c>--result-file</c> 先剥掉，避免两个值同时存在时胜出方不确定。
-    /// </remarks>
     private static int RelaunchElevated(string[] args)
     {
         string resultFile = Path.Combine(
@@ -1367,9 +1314,7 @@ internal static class Program
     }
 
 
-    /// <summary>
-    /// 跑安装脚本并按行读取输出：每个 <c>### key :: detail</c> 立刻投一条进度消息到 UI。
-    /// </summary>
+    /// <summary>跑安装脚本并按行读取输出：每个 <c>### key :: detail</c> 立刻投一条进度消息到 UI。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么必须流式</b>：install.ps1 的每一步都用 <c>T 'key' ...</c> 打点（27 个键），
@@ -1381,7 +1326,7 @@ internal static class Program
     /// 某个 SCM 调用或驱动器上时，界面会永远停在"正在安装"，而 <c>WM_CLOSE</c> 又被吞掉——
     /// 用户唯一的出路是任务管理器强杀，那正好留下半套安装（回滚没机会跑）。
     /// 超时判定放在这里而不是 <see cref="ProcessRunner"/> 里：进程执行与"等多久算超时"
-    /// 是两件事，后者是宿主的口径（SDS §2.4）。
+    /// 是两件事，后者是宿主的口径。
     /// </para>
     /// </remarks>
     private static (int Code, string Output) RunStreaming(
@@ -1927,15 +1872,13 @@ internal static class Program
     private static string NormalizeArgName(string raw) =>
         raw.TrimStart('-', '/').Replace("-", string.Empty).ToLowerInvariant();
 
-    /// <summary>
-    /// 机型/CPU 预选参数的成对归一（M14.1 SDS §4）。
-    /// </summary>
+    /// <summary>机型/CPU 预选参数的成对归一。</summary>
     /// <returns>归一后的 (机型 token, CPU token)；CPU 缺省为空串（= 未指定）。</returns>
     /// <remarks>
     /// <para>判定顺序：① 机型 ∈ 注册目录白名单（与 <see cref="MachineCatalog.AllMachineTokens"/> 同源，
     /// M14 旧值 <c>hx370</c> 仍接收——老脚本/文档在用）；② CPU 空串恒合法；③ CPU 成对校验：
     /// 机型非 auto 时 ∈ 该机型清单 ∪ other，auto 时 ∈ 全集。</para>
-    /// <para><b>为什么非法值/非法对要双双回缺省</b>（SDS §4）：只回 CPU 会留下"机型 gem12 + 未指定"
+    /// <para><b>为什么非法值/非法对要双双回缺省</b>：只回 CPU 会留下"机型 gem12 + 未指定"
     /// 的半残预选——用户从没给出一个成立过的成对意愿，安装记录却像他选过机型一样；整对作废让
     /// "这次预选没成立"成为唯一事实。</para>
     /// <para><b>为什么迁移直接走 <see cref="MachineModelMigration.Normalize"/></b>：hx370 → G-FLIP-AMD
@@ -2332,14 +2275,7 @@ internal static class Program
             _cliCpuModel = cpuModel;
         }
 
-        /// <summary>
-        /// 标记"本窗口处于 dry-run / 探针形态"（M15 §4）。
-        /// </summary>
-        /// <remarks>
-        /// <b>为什么 dry-run 不发声</b>：自动化环境（verify 脚本）里完成页一闪而过甚至立即自关，
-        /// 声音没有接收者，还会拖慢验具；发声只属于有人看着的真实安装/卸载。
-        /// 安装侧 dry-run 根本不建窗口（<c>Run</c> 提前返回），这条标记实际只作用于卸载侧。
-        /// </remarks>
+        /// <summary>标记"本窗口处于 dry-run / 探针形态"（M15 §4）。</summary>
         public static void SetDryRun(bool value) => _dryRunUi = value;
 
         public bool LaunchRequested => _launchRequested;
@@ -2410,14 +2346,7 @@ internal static class Program
             _ = Native.SetFocus(_btnInstall);
         }
 
-        /// <summary>
-        /// dry-run 全自动：确认页"点卸载"、完成页"点完成"都用消息模拟。
-        /// </summary>
-        /// <remarks>
-        /// <b>为什么需要</b>：tools/verify_setup_exe.ps1 用 <c>Start-Process -Wait</c> 等退出码，
-        /// 等人点击会让它永远等下去；而"建窗口"这件事仍必须发生（窗口/布局缺陷要在这一层暴露）。
-        /// 探针形态（<c>--probe-uninstall</c>）不走这里：它要停在确认页让驱动读复选框。
-        /// </remarks>
+        /// <summary>dry-run 全自动：确认页"点卸载"、完成页"点完成"都用消息模拟。</summary>
         public void AutoRun(bool? deleteData = null)
         {
             _autoRun = true;
@@ -2799,11 +2728,6 @@ internal static class Program
         }
 
         /// <summary>确认页的一行摘要：<c>已安装 V0.4.8 · C:\Program Files\AOOSTARController</c>。</summary>
-        /// <remarks>
-        /// 整句模板而不是 <c>"已安装 " + v + " · " + root</c>：分隔符与"已安装"的位置随语言变，
-        /// 拼接版在 de/ru 里会把版本号甩到句首（SDS §3.3）。版本缺失时嵌的是同一张表里的
-        /// <c>version-unknown</c>，两处不会各写一句"未知"。
-        /// </remarks>
         private static string UninstallSummary() =>
             InstallerText.T(
                 "setup.page.uninstall.summary",
@@ -3447,11 +3371,6 @@ internal static class Program
         }
 
         /// <summary>复选框子类过程：只接管绘制（见 PaintCheckbox），勾选状态机全部直通系统。</summary>
-        /// <remarks>
-        /// 为什么不用 owner-draw（计划初稿的方案，已撤回）：BS_OWNERDRAW 与 BS_AUTOCHECKBOX
-        /// 互斥，改了之后 BM_GETCHECK/BM_SETCHECK 一律返回 0——默认勾选（2835）、dry-run 自动勾、
-        /// SetupDriver 探针、业务读勾共 6 处全部失效。子类化只接管绘制，状态机零改动。
-        /// </remarks>
         private static IntPtr CheckboxSubclassProc(IntPtr h, uint m, IntPtr w, IntPtr l, IntPtr id, IntPtr data)
         {
             switch (m)
@@ -3717,9 +3636,7 @@ internal static class Program
             _onConfirm?.Invoke(root);
         }
 
-        /// <summary>
-        /// 切到进度页时的首帧状态行：安装 / 升级 / 修复三档各取一句**整句**模板。
-        /// </summary>
+        /// <summary>切到进度页时的首帧状态行：安装 / 升级 / 修复三档各取一句**整句**模板。</summary>
         /// <remarks>
         /// <b>为什么不是"动词 + 固定后缀"</b>：旧实现是 <c>Verb() + " AOOSTARController…"</c>，中文读得通，
         /// 但 de/ru 的语序会把动词放到句尾或把宾语提前，拼接必然错（SDS §3.3 / 风险 R2）。
@@ -3755,12 +3672,6 @@ internal static class Program
         }
 
         /// <summary>语言槽位的初值：已载入的表优先，其次系统 UI 语言。</summary>
-        /// <remarks>
-        /// <b>为什么不能只看系统 UI 语言</b>（G2 审核 B4）：Main 里已按
-        /// HKLM\SOFTWARE\AOOSTARController\InstallLanguage 载入了表，按钮却按系统语言显示别的项——
-        /// 用户看到"简体中文"选中、界面却是英文；一旦他在别的字段上点一下触发落盘，
-        /// 还会把 <c>en</c> 写回 HKLM，偏好被静默改掉。表是真相，按钮必须跟表走。
-        /// </remarks>
         private static int DefaultLanguageIndex()
         {
             for (int i = 0; i < Languages.Length; i++)
@@ -3828,14 +3739,14 @@ internal static class Program
                 && Native.SendMessageW(_chkAutoStart, BmGetCheck, IntPtr.Zero, IntPtr.Zero) == (IntPtr)BstChecked;
 
         /// <summary>
-        /// 把安装时选择的语言落盘，供主程序（M11）读取。
+        /// 把安装时选择的语言落盘，供主程序读取。
         /// 为什么写 HKLM 而不是 M11 的 %LocalAppData%\ui-settings.json：安装器是提权进程，
         /// 若是"其他管理员账号"提权，CurrentUser 的 LocalAppData 会落到那个账号下，用户自己
         /// 反而读不到。机器级键是"安装者选的默认值"，用户级 ui-settings 之后覆盖它——两层语义分开。
         /// 写失败不影响安装结论（语言只是偏好）。
         /// </summary>
         /// <remarks>
-        /// <b>机型/CPU（M14）刻意不在这里落盘</b>：它们经 install.cmd 转给 install.ps1 写 HKLM
+        /// <b>机型/CPU刻意不在这里落盘</b>：它们经 install.cmd 转给 install.ps1 写 HKLM
         /// （见 <see cref="InstallCommandLine"/> 的追加段）。Setup 若再写一份就是双真相源——
         /// 两条写入路径时机不同（脚本中途回滚时 Setup 侧不回滚），读侧无法判断哪份可信。
         /// </remarks>
@@ -3861,20 +3772,7 @@ internal static class Program
             }
         }
 
-        /// <summary>
-        /// 选中语言后立刻换表并重绘（M11-G G2a）。
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>失败要保留旧表</b>：<see cref="InstallerText.Load"/> 在资源缺失/JSON 坏掉时
-        /// 只降级 chrome、不清空已载入的表；这里把 <c>LastLoadError</c> 当判据——失败就不重绘，
-        /// 界面继续用上一种语言（并写日志），而不是让整屏变成 ⟦key⟧。
-        /// </para>
-        /// <para>
-        /// <b>不在这里落盘</b>：见 OnDone 的注释——升级路径的旧版卸载会清掉
-        /// <c>HKLM\SOFTWARE\AOOSTARController</c>，早写等于白写；落盘统一放在结束点。
-        /// </para>
-        /// </remarks>
+        /// <summary>选中语言后立刻换表并重绘（M11-G G2a）。</summary>
         private static void SwitchLanguage(string code)
         {
             if (string.Equals(code, InstallerText.CurrentLang, StringComparison.OrdinalIgnoreCase))
@@ -4087,17 +3985,7 @@ internal static class Program
             ScrollDrop(h, SetupLayout.PopupStart(_dropStart, row, _activeItems.Length));
         }
 
-        /// <summary>
-        /// 把弹窗里的选中结果同步回<b>该字段自己的按钮</b>（M14 v1.1 修订 5）。
-        /// </summary>
-        /// <remarks>
-        /// 旧实现硬编码 <c>SetWindowTextW(_langButton, …)</c>；通用化后弹窗可能服务三个字段中的任何一个，
-        /// 不按 <see cref="_activeField"/> 路由按钮句柄与文案函数，CPU 下拉里按 ↑↓ 就会改语言按钮的文字
-        /// ——索引写对了、回显写错了窗口，两者必须成对路由。
-        /// 级联触发点（M14.1 SDS §3/§4）：机型字段的选中一变，CPU 清单立即按新机型重灌。
-        /// 放在回显的汇合点而不是点击/键盘分支里——那两条路径共三处调用，漏改一处就会出现
-        /// "键盘换机型后 CPU 清单还是旧的"。语言字段不经此触发（只判 Model）。
-        /// </remarks>
+        /// <summary>把弹窗里的选中结果同步回<b>该字段自己的按钮</b>（M14 v1.1 修订 5）。</summary>
         private static void SyncDropSelection()
         {
             if (_activeField == DropField.Model)
@@ -4128,9 +4016,7 @@ internal static class Program
             }
         }
 
-        /// <summary>
-        /// 按当前机型重灌 CPU 下拉（M14.1 SDS §3 级联）。
-        /// </summary>
+        /// <summary>按当前机型重灌 CPU 下拉（M14.1 SDS §3 级联）。</summary>
         /// <remarks>
         /// 清单 = <see cref="MachineCatalog.CpusFor"/>(选中机型)（含末位 other；auto = 全集聚合）。
         /// 已选 CPU 不在新清单里 → 回退未指定并留 machine-cpu-reset 日志：绝不静默保留一个
@@ -4187,11 +4073,6 @@ internal static class Program
         }
 
         /// <summary>从 <paramref name="from"/> 沿 <paramref name="direction"/> 找下一个可选行（置灰行跳过）；没有返回 -1。</summary>
-        /// <remarks>
-        /// 键盘"跳过"而不是"把置灰行当墙"：auto 模式下灰字占绝大多数，当墙会让键盘永远
-        /// 到不了可选的 hx370/other；跳过与 WPF 对 IsEnabled=false 的方向键导航同语义，
-        /// 且从不把索引写到置灰行上（SDS §4"键盘选中忽略"）。
-        /// </remarks>
         private static int NextEnabledRow(int from, int direction)
         {
             for (int i = from + direction; i >= 0 && i < _activeItems.Length; i += direction)
@@ -4345,9 +4226,7 @@ internal static class Program
             _ = Native.SetWindowTextW(_error, "");
         }
 
-        /// <summary>
-        /// 切语言后的一次性重绘入口（M11-G G2a）：换表 → 重算文案 → 重排 → 重新上屏。
-        /// </summary>
+        /// <summary>切语言后的一次性重绘入口（M11-G G2a）：换表 → 重算文案 → 重排 → 重新上屏。</summary>
         /// <remarks>
         /// <para>
         /// <b>只做三件事</b>：文案、下拉项标签、布局。不碰工作线程、输出队列、进程与进度百分比——
@@ -4642,11 +4521,6 @@ internal static class Program
         }
 
         /// <summary>切进度页：只留进度条 + 一行说明（卸载不展示脚本原始输出，那是日志的活）。</summary>
-        /// <remarks>
-        /// <b>为什么卸载页不显示 detail</b>：卸载只有"做没做完"两个结果，逐步的脚本输出对用户
-        /// 没有决策价值，只会把进度条挤成一小条；失败时的输出已经在日志里，完成页给 [打开日志]。
-        /// 安装页相反（"卡在哪一步"是用户判断要不要强退的依据），行为保持不变。
-        /// </remarks>
         private static void SwapToUninstallProgressPage()
         {
             foreach (IntPtr c in new[] { _chkKeepData, _summary, _btnInstall, _btnCancel })
@@ -4916,17 +4790,7 @@ internal static class Program
             ("residual-", 92, "setup.stage.uninstall.residual-"),
         ];
 
-        /// <summary>
-        /// 卸载阶段名 → 用户可读的<b>一行</b>说明（进度页只显示这一行）。
-        /// </summary>
-        /// <remarks>
-        /// <b>为什么不复用 <see cref="UninstallStages"/> 的中文名</b>：那张表的名词是给
-        /// "正在卸载 AOOSTARController：xxx…" 这种句式用的（且安装页仍在用）；卸载页现在只剩一行，
-        /// 必须是"正在做什么"的完整句子。两套表各管一件事，改一套不会静默影响另一套。
-        /// 与 <see cref="UninstallStages"/> 同样按前缀匹配，具体键必须排在 <c>remove-</c> 之前。
-        /// <b>键名为什么多一层 <c>phrase.</c></b>：两张表的 <c>Key</c> 列同名（19×19），
-        /// 同一命名空间会让「确认安装位置」与「正在确认安装位置…」抢同一个键。
-        /// </remarks>
+        /// <summary>卸载阶段名 → 用户可读的<b>一行</b>说明（进度页只显示这一行）。</summary>
         private static readonly (string Key, string PhraseKey)[] UninstallStageLabels =
         [
             ("install-root", "setup.stage.uninstall.phrase.install-root"),
@@ -4975,7 +4839,7 @@ internal static class Program
         /// <remarks>
         /// 安装侧的句式由 <see cref="StageStatusText"/> 按判定给整句模板；卸载侧走
         /// <see cref="UninstallStagePhrase"/>（整句已键化在 <c>setup.stage.uninstall.phrase.*</c>）。旧实现传一个"动词"进来再拼
-        /// <c>verb + " AOOSTARController：" + label + "…"</c>，那是 G1a 明令禁止的前后缀拼接（SDS §3.3）。
+        /// <c>verb + " AOOSTARController：" + label + "…"</c>，那是 G1a 明令禁止的前后缀拼接。
         /// </remarks>
         private static void ApplyStage(int seq, string key, string detail,
             (string Key, int Percent, string LabelKey)[] stages, bool prefixMatch)
@@ -5020,15 +4884,7 @@ internal static class Program
             _ = detail.Length;
         }
 
-        /// <summary>
-        /// 在阶段表里找命中的下标：<b>精确命中优先</b>，没有精确命中才做前缀匹配。
-        /// </summary>
-        /// <remarks>
-        /// <b>为什么必须两轮</b>：卸载脚本里既有 <c>remove-cert</c> 这样的具体键，也有
-        /// <c>remove-&lt;路径&gt;</c> 这种前缀。单轮按表序前缀匹配时，具体键的表位置被迫排在
-        /// 通用行的前面，Percent 就只好跟着表序走（旧表因此出现 78 / 84 / 72 / 92 的非单调）。
-        /// 先扫一遍精确命中，表就可以按 Percent 单调排，顺序不再是暗规则。
-        /// </remarks>
+        /// <summary>在阶段表里找命中的下标：<b>精确命中优先</b>，没有精确命中才做前缀匹配。</summary>
         /// <returns>命中下标；未命中返回 -1（调用方不推进进度）。</returns>
         private static int FindStage((string Key, int Percent, string LabelKey)[] stages, string key, bool prefixMatch)
         {
@@ -5577,7 +5433,7 @@ internal static class Program
         public static extern int GetSystemMetrics(int index);
 
         /// <summary>
-        /// winmm 播放内存 WAV（M15）：<see cref="SndMemory"/> 直接吃完整的 WAV 文件映像
+        /// winmm 播放内存 WAV：<see cref="SndMemory"/> 直接吃完整的 WAV 文件映像
         /// （<c>BibiBobo.ToWav</c> 的输出就是它），<see cref="SndAsync"/> 让播放不占 UI 线程。
         /// </summary>
         /// <remarks>

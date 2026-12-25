@@ -1,8 +1,6 @@
 namespace AOOSTAR.Adapters.Smu.PawnIo;
 
-/// <summary>
-/// 一次 PawnIO 模块调用的通道状态（SDS v1.1 §18.2）。
-/// </summary>
+/// <summary>一次 PawnIO 模块调用的通道状态。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不是直接暴露 HRESULT/NTSTATUS</b>：上层只关心三件事——成功、SMU 说"不认识这条命令"
@@ -56,9 +54,7 @@ public readonly record struct PawnIoExecution(SmuChannelStatus Status, ulong[] O
         new(status, Array.Empty<ulong>(), detail);
 }
 
-/// <summary>
-/// PawnIO 执行器（SDS v1.1 §18.1）：<c>open → load(签名 blob) → execute → close</c>。
-/// </summary>
+/// <summary>PawnIO 执行器：<c>open → load(签名 blob) → execute → close</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么把"打开/加载"藏进每次 Execute</b>：SDS §18.2 要求句柄"每次操作后释放（不常驻）"。

@@ -18,9 +18,7 @@ public enum PowerWriteStatus
     Rejected = 1,
 }
 
-/// <summary>
-/// 一次功耗档位下发 / 偏好更新的结果。
-/// </summary>
+/// <summary>一次功耗档位下发 / 偏好更新的结果。</summary>
 /// <param name="Status">结论。</param>
 /// <param name="Code">错误码（成功为 <see cref="ErrorCode.Ok"/>）。</param>
 /// <param name="Reason">
@@ -28,11 +26,6 @@ public enum PowerWriteStatus
 /// <c>temperature-gate:unavailable</c> / <c>unknown-preset</c> 等），没有 reason 时是错误码描述；成功时为空串。
 /// </param>
 /// <param name="Readback1s">写入后约 1 s 的读回（W）；settings-only 成功或读不到为 <c>null</c>。</param>
-/// <remarks>
-/// <b>封印态不在这里表达</b>：<see cref="AOOSTAR.Application.Protocol.PowerApplyDto"/> 没有
-/// isApplied/providerSealed 字段（SDS v1.2 §8.9），封印与否由 <c>power.read</c> 的
-/// <see cref="AOOSTAR.Application.Protocol.PowerReadDto.IsSealed"/> 承担（M10-3 计划审核 P1-DTO）。
-/// </remarks>
 public sealed record PowerPresetResult(
     PowerWriteStatus Status,
     ErrorCode Code,
@@ -48,9 +41,7 @@ public sealed record PowerPresetResult(
     public bool Rejected => Status == PowerWriteStatus.Rejected;
 }
 
-/// <summary>
-/// 功耗控制数据源：三档预设下发 / 自动恢复偏好（<c>power.preset</c>）。
-/// </summary>
+/// <summary>功耗控制数据源：三档预设下发 / 自动恢复偏好（<c>power.preset</c>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么租约在这一层而不是视图模型</b>：与 <see cref="IFanControlSource"/> 同一条理由——
@@ -83,9 +74,7 @@ public interface IPowerControlSource
     /// <summary>只改"开机自动恢复"偏好，不碰硬件（settings-only：省略 preset）。</summary>
     Task<UiReadResult<PowerPresetResult>> SetAutoApplyOnBootAsync(bool enabled, CancellationToken ct);
 
-    /// <summary>
-    /// 探测本机真实可写功率区间（<c>power.probe</c>，只读；B3a-1）。
-    /// </summary>
+    /// <summary>探测本机真实可写功率区间（<c>power.probe</c>，只读；B3a-1）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么必须单独探一次</b>：功率页的滑块范围要按"本机真实可写区间"画，而区间只在服务端
@@ -156,9 +145,7 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
     public Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct) =>
         SendWhenConnectedAsync(() => WithSilentRetryAsync(epoch => SendApplyCustomCoreAsync(epoch, watts, userConfirmed, ct), ct));
 
-    /// <summary>
-    /// 通道自报未连接时直接给 <see cref="UiReadStatus.NotConnected"/>，连租约都不申请。
-    /// </summary>
+    /// <summary>通道自报未连接时直接给 <see cref="UiReadStatus.NotConnected"/>，连租约都不申请。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么要这一层</b>（B3）：断连时申请租约只会换回一句"租约申请失败：…"的

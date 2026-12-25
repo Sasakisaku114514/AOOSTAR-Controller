@@ -2,9 +2,7 @@ using AOOSTAR.Infrastructure.Devices;
 
 namespace AOOSTAR.Infrastructure.Display;
 
-/// <summary>
-/// 一次看门狗存活探测的完整结论（SDS §5.7 #80.2 的三合取 + 逐项证据）。
-/// </summary>
+/// <summary>一次看门狗存活探测的完整结论（SDS §5.7 #80.2 的三合取 + 逐项证据）。</summary>
 /// <param name="Alive">最终结论（已含"连续 2 次读不到新心跳才判死"的退避）。</param>
 /// <param name="MutexPresent">互斥体 <c>Local\AOOSTARController.DisplayWatchdog.Alive</c> 是否存在。</param>
 /// <param name="HeartbeatFresh">心跳 <c>Age</c> 是否在阈值内（含"未来时间戳"判陈旧）。</param>
@@ -23,9 +21,7 @@ public readonly record struct WatchdogLiveness(
     int ConsecutiveMisses,
     string Diagnostic);
 
-/// <summary>
-/// DisplayWatchdog 存活客户端（SDS §5.7 #80.1 / #80.2）：<b>三合取</b>判定，另加"连续两次"退避。
-/// </summary>
+/// <summary>DisplayWatchdog 存活客户端：<b>三合取</b>判定，另加"连续两次"退避。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是合取而不是"心跳够新就算活"</b>：心跳文件是磁盘上的一具尸体也能留下的东西

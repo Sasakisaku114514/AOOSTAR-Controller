@@ -1,8 +1,6 @@
 namespace AOOSTAR.Application.Power;
 
-/// <summary>
-/// 封装温度的新鲜读数端口（SDS v1.2 §8.8.2 温度闸的唯一取数口）。
-/// </summary>
+/// <summary>封装温度的新鲜读数端口（SDS v1.2 §8.8.2 温度闸的唯一取数口）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是 <c>double?</c> 而不是抛异常</b>：温度闸对"读不到"的处理是拒绝上浮

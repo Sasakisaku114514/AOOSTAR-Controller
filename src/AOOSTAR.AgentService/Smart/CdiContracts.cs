@@ -1,8 +1,6 @@
 namespace AOOSTAR.AgentService.Smart;
 
-/// <summary>
-/// SMART 属性表里的一行（SDS 2026-11-24-smart-attr-table §1）。
-/// </summary>
+/// <summary>SMART 属性表里的一行。</summary>
 /// <remarks>
 /// 来自 CDI 报告 <c>-- S.M.A.R.T. --</c> 段（<c>0D 000000000019 Unsafe Shutdowns</c> 格式）。
 /// <see cref="CdiDiskInfo.UnsafeShutdowns"/>/<see cref="CdiDiskInfo.MediaErrors"/> 仍单独存在：
@@ -17,21 +15,7 @@ namespace AOOSTAR.AgentService.Smart;
 /// </param>
 public sealed record CdiSmartAttribute(string Id, string Name, long RawValue);
 
-/// <summary>
-/// 一块盘在 CrystalDiskInfo 落盘文本里的一块盘记录（SDS §3.3 的解析产物）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>全部字段可 <c>null</c></b>：CDI 的输出随盘型（NVMe/SATA/USB 桥接）、语言、版本变化，
-/// 缺行是常态而不是异常。用 <c>null</c> 表达"这一行不存在"，<b>不得</b>用 0 顶替——
-/// 0 小时通电时间与"没读到"在界面上是两句完全不同的话。
-/// </para>
-/// <para>
-/// <b>它是解析器与 Runner 之间的唯一契约</b>：解析器不认识 IPC、不认识进程；Runner 不认识文本格式。
-/// 两侧唯一的共同知识就是本类型（字段名与 SDS §3.1 的 <c>detail</c> 一一对应，
-/// 只多出 <see cref="LifeRemainingPercent"/>&#32;这种"由健康状态衍生"的可空字段）。
-/// </para>
-/// </remarks>
+/// <summary>一块盘在 CrystalDiskInfo 落盘文本里的一块盘记录（SDS §3.3 的解析产物）。</summary>
 /// <param name="Model">型号（原样 Trim）。</param>
 /// <param name="Firmware">固件版本。</param>
 /// <param name="Serial">序列号（桥接盘常缺失）。</param>
@@ -50,7 +34,7 @@ public sealed record CdiSmartAttribute(string Id, string Name, long RawValue);
 /// <param name="UnsafeShutdowns">不安全关机次数（SMART 属性表 0D；无属性表时 <c>null</c>）。</param>
 /// <param name="MediaErrors">介质与数据完整性错误（SMART 属性表 0E；无属性表时 <c>null</c>）。</param>
 /// <param name="Attributes">
-/// 完整 SMART 属性表（SDS 2026-11-24-smart-attr-table §1）。报告里没有 S.M.A.R.T. 段时为
+/// 完整 SMART 属性表。报告里没有 S.M.A.R.T. 段时为
 /// <c>null</c>（而不是空数组：空数组是"读到了但一行都没有"，null 是"没有这张表"，两句不同的话）。
 /// </param>
 public sealed record CdiDiskInfo(
@@ -72,9 +56,7 @@ public sealed record CdiDiskInfo(
     // 2026-12-01：当前链路速率（CDI「传输模式」原样字符串；老报告没有这一项时为 null）。
     string? TransferMode = null);
 
-/// <summary>
-/// CrystalDiskInfo 落盘文本的解析器（SDS §3.3，纯函数）。
-/// </summary>
+/// <summary>CrystalDiskInfo 落盘文本的解析器（SDS §3.3，纯函数）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是接口而不是直接调静态类</b>：Runner 的用例（single-flight、8 s 超时、文件句柄重试、
@@ -95,9 +77,7 @@ public interface ICdiParser
     /// <param name="text">文件字节（含可能的 BOM）。</param>
     IReadOnlyList<CdiDiskInfo> Parse(byte[] text);
 
-    /// <summary>
-    /// 按 SDS §3.2 的置信度分级匹配一块盘。
-    /// </summary>
+    /// <summary>按 SDS §3.2 的置信度分级匹配一块盘。</summary>
     /// <param name="disks">解析出的全部盘。</param>
     /// <param name="serial">请求的序列号（首选）。</param>
     /// <param name="model">请求的型号（次选）。</param>

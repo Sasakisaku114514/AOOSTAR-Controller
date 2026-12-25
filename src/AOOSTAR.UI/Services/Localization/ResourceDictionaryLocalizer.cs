@@ -4,9 +4,7 @@ using System.Windows.Threading;
 
 namespace AOOSTAR.UI.Services.Localization;
 
-/// <summary>
-/// 基于两份 <c>ResourceDictionary</c> 的语言服务（UI 2.0 §4.1，B0-3）。
-/// </summary>
+/// <summary>基于两份 <c>ResourceDictionary</c> 的语言服务（UI 2.0 §4.1，B0-3）。</summary>
 /// <remarks>
 /// <para>
 /// <b>语言槽位</b>：本类持有一个空的 <see cref="ResourceDictionary"/>（<c>_slot</c>），把它 merge 进
@@ -30,15 +28,7 @@ public sealed class ResourceDictionaryLocalizer : ILocalizer
     /// <summary>字典资源的 pack 路径模板（程序集内资源，随 exe 走）。</summary>
     private const string DictionaryPathFormat = "/AOOSTARController.UI;component/Resources/Strings.{0}.xaml";
 
-    /// <summary>
-    /// 进程内唯一的语言槽位。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么是静态而不是每个实例一份</b>：语言是进程级状态。每 new 一个实例就往
-    /// <c>Application.Resources.MergedDictionaries</c> 里再塞一个槽位，切换几次之后旧槽位
-    /// （上一门语言）还挂在里面——查找是按"后 merge 者优先"，一旦新槽位没挂上就会读到旧语言。
-    /// 一个槽位只换内容，issue 面收窄到"换的是什么"。
-    /// </remarks>
+    /// <summary>进程内唯一的语言槽位。</summary>
     private static readonly ResourceDictionary Slot = new();
 
     private static readonly object SlotSync = new();

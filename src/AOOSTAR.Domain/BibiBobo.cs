@@ -38,12 +38,10 @@ using System.Text.RegularExpressions;
 
 namespace AOOSTAR.Domain;
 
-/// <summary>
-/// bibibobo 语音合成（MIT 移植，fish「大肥鱼」一条声线）。
-/// </summary>
+/// <summary>bibibobo 语音合成（MIT 移植，fish「大肥鱼」一条声线）。</summary>
 /// <remarks>
 /// <para>
-/// <b>为什么只有 fish 一条声线</b>：用户裁决（SDS §1）固定大肥鱼；上游的 lumo 等其他声线
+/// <b>为什么只有 fish 一条声线</b>：用户裁决固定大肥鱼；上游的 lumo 等其他声线
 /// 不移植——留一条没人用的声线等于给"将来悄悄换声线"留后门，而声线是产品听觉身份的一部分。
 /// </para>
 /// <para>

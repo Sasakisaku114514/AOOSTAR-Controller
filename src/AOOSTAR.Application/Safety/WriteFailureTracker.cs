@@ -98,7 +98,7 @@ public sealed class WriteFailureTracker
     /// <param name="policy">安全策略。</param>
     /// <param name="audit">
     /// 审计钩子（M4-C 接审计链）。只在"既不计入也不清零"的码上被调用（见类型注释的 B5），
-    /// 文案形如 <c>write-unattributed:Internal</c>，<b>不含用户输入</b>（SDS §8）。
+    /// 文案形如 <c>write-unattributed:Internal</c>，<b>不含用户输入</b>。
     /// 钩子抛出的异常会被收敛：计数口径的正确性优先于留痕。
     /// </param>
     public WriteFailureTracker(SafetyPolicy policy, Action<string>? audit = null)
@@ -140,9 +140,7 @@ public sealed class WriteFailureTracker
     public static bool IsCounted(ErrorCode code) =>
         code is ErrorCode.WriteVerifyFailed or ErrorCode.ReadbackMismatch;
 
-    /// <summary>
-    /// 该错误码是否属于「<b>已明确归类为不计入、且不需要留痕</b>」的那些码。
-    /// </summary>
+    /// <summary>该错误码是否属于「<b>已明确归类为不计入、且不需要留痕</b>」的那些码。</summary>
     /// <remarks>
     /// <para>
     /// 与 <see cref="IsCounted"/> 的关系：本方法只对「不计入」这一侧做细分，两条<b>互斥</b>

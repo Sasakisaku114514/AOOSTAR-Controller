@@ -5,9 +5,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// <c>gpu.rescan</c> 的生产实现：重开 LHM 硬件树 + 立刻取一帧刷新适配器事实。
-/// </summary>
+/// <summary><c>gpu.rescan</c> 的生产实现：重开 LHM 硬件树 + 立刻取一帧刷新适配器事实。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么"重开"和"取帧"必须在同一处完成</b>：重开之后事实汇集里的 <see cref="LiveFacts.GpuAdapters"/>

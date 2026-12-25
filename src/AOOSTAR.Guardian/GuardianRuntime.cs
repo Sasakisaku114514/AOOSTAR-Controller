@@ -80,9 +80,7 @@ public sealed class GuardianRuntime : IAsyncDisposable
     /// <summary>下一次允许 adopt 的时刻（失败退避 1 min；成功后由宽限期接管）。</summary>
     private DateTimeOffset _nextAdoptAt = DateTimeOffset.MinValue;
 
-    /// <summary>
-    /// 「启动中」宽限上限：180 s（= 6 × SCM waitHint 30 s）。
-    /// </summary>
+    /// <summary>「启动中」宽限上限：180 s（= 6 × SCM waitHint 30 s）。</summary>
     /// <remarks>
     /// <b>为什么需要这条规则</b>（2026-11-25 真机 204 实测）：服务启动要 64 s（写后 60 s 读回校验
     /// 卡在启动路径上），而判活窗口只有 6 s + 10 s。服务其实在 <c>StartPending</c>（SCM 里启动命令

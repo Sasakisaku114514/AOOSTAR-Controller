@@ -3,9 +3,7 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Infrastructure.Power;
 
-/// <summary>
-/// <see cref="ISystemPowerStatus"/> 的 Win32 实现（SDS §8.4 AC/DC 门）。
-/// </summary>
+/// <summary><see cref="ISystemPowerStatus"/> 的 Win32 实现（SDS §8.4 AC/DC 门）。</summary>
 /// <remarks>
 /// <para>
 /// <b>保留原始三值</b>：<c>ACLineStatus</c> 的 1/0/255 直接透传，不折叠成 <c>bool</c>。

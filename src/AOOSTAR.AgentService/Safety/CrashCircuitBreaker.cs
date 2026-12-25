@@ -4,9 +4,7 @@ using System.Text.Json;
 
 namespace AOOSTAR.AgentService.Safety;
 
-/// <summary>
-/// 崩溃熔断（SDS §5.4「崩溃熔断：启动计数落盘，连续崩溃 3 次 → SafeMode 只读」）。
-/// </summary>
+/// <summary>崩溃熔断（SDS §5.4「崩溃熔断：启动计数落盘，连续崩溃 3 次 → SafeMode 只读」）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么只能靠「上次有没有走到 running」判定</b>：真正的崩溃（<c>Environment.FailFast</c>、
@@ -83,15 +81,8 @@ public sealed class CrashCircuitBreaker
     /// <summary>计数是否落盘成功（<c>false</c> 时一定已进 SafeMode，除 <see cref="MarkRunning"/> 的失败重试）。</summary>
     public bool IsPersisted { get; private set; } = true;
 
-    /// <summary>
-    /// 启动第一步：读上次计数 → +1 → 落盘。
-    /// </summary>
+    /// <summary>启动第一步：读上次计数 → +1 → 落盘。</summary>
     /// <returns><see langword="true"/> = 必须进入只读安全模式。</returns>
-    /// <remarks>
-    /// <b>为什么门限判定用 <c>&gt;= 3</c> 而不是 <c>&gt; 3</c></b>：第 3 次启动时，
-    /// 前两次已经崩掉、这一次也还没走到就绪 —— 即「连续三次启动都没成功」这一事实已经成立，
-    /// 此时再放行一次就等于允许第三次写入。第 4 次才拦已经晚了。
-    /// </remarks>
     public bool BeginStartup()
     {
         var read = TryReadCount();

@@ -20,20 +20,7 @@ public readonly record struct InstallerMachineProfile(MachineModel Model, string
     public static InstallerMachineProfile Empty => new(MachineModel.Auto, string.Empty);
 }
 
-/// <summary>
-/// 读取安装器写下的机型档案（M14，SDS v1.0 §6.1）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么读 HKLM 而不是偏好文件</b>：安装器跑在管理员上下文里，写用户偏好文件时还不知道
-/// 是哪个用户；HKLM 是两方约定好的交接点，与安装器写值的路径同源（注册表键名与 token 形态
-/// 两边一致，改一边必须改两边）。
-/// </para>
-/// <para>
-/// <b>读不到 ≠ 出错</b>：便携版、旧版本安装包、非本机安装都会让键不存在——那语义上就是
-/// "安装器没记"，回缺省即可，只记一条 UiLog 供排障，不向调用方抛。
-/// </para>
-/// </remarks>
+/// <summary>读取安装器写下的机型档案（M14，SDS v1.0 §6.1）。</summary>
 public static class InstallerMachineProfileReader
 {
     /// <summary>安装器写机型档案的注册表键。</summary>
@@ -45,16 +32,14 @@ public static class InstallerMachineProfileReader
     /// <summary>CPU 值名（与安装脚本第 [49] 步写值同名）。</summary>
     private const string CpuValueName = "CpuModel";
 
-    /// <summary>
-    /// 读 HKLM\SOFTWARE\AOOSTARController 的 MachineModel / CpuModel。
-    /// </summary>
+    /// <summary>读 HKLM\SOFTWARE\AOOSTARController 的 MachineModel / CpuModel。</summary>
     /// <returns>
     /// 安装器档案；键不存在、读不到值、取值无法识别或任何异常一律回
     /// (<see cref="MachineModel.Auto"/>, "")（= 安装器没记，语义等同缺省）。
     /// </returns>
     /// <remarks>
     /// <para>
-    /// <b>旧 token hx370 的迁移与偏好读侧同一条规则</b>（SDS §2）：注册表里的 MachineModel=hx370
+    /// <b>旧 token hx370 的迁移与偏好读侧同一条规则</b>：注册表里的 MachineModel=hx370
     /// 是 M14 的旧写法，M14.1 起 HX370 只是 G-FLIP-AMD 机型下的一颗 CPU——读出来折成
     /// (G-FLIP-AMD, cpu 为空 ? hx370 : cpu)，注册表旧值不改写。迁移与成对校验
     /// （CPU 不在机型清单 → 清空）统一经 <see cref="MachineModelMigration.Normalize"/>，

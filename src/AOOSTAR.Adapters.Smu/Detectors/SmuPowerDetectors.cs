@@ -2,9 +2,7 @@ using AOOSTAR.Infrastructure.Capability;
 
 namespace AOOSTAR.Adapters.Smu.Detectors;
 
-/// <summary>
-/// <see cref="DetectorId.SmuMailboxWritable"/> 探测器（SDS v1.1 §18.7）。
-/// </summary>
+/// <summary><see cref="DetectorId.SmuMailboxWritable"/> 探测器。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么只读环境 + 闸，不做写入探测</b>：探测器会在每次能力复核时被调用（启动、配置变化），
@@ -91,13 +89,11 @@ public sealed class SmuFamilyGateDetector : IDetector
     }
 }
 
-/// <summary>
-/// <see cref="DetectorId.SmuReadbackStable"/> 探测器（SDS v1.1 §18.7 / 计划 Q4）。
-/// </summary>
+/// <summary><see cref="DetectorId.SmuReadbackStable"/> 探测器（SDS v1.1 §18.7 / 计划 Q4）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么本轮恒为 Fail</b>：该能力的判据是 G5 的"写后 10 s/60 s 读回与写入值差 ≤ ±1 W"
-/// （SDS §18.4）。G5 尚未在 370 上执行，任何返回 true 的实现都是在没有证据的情况下
+/// 。G5 尚未在 370 上执行，任何返回 true 的实现都是在没有证据的情况下
 /// 放行 FR-05 的"读回稳定"前提。探测器只报告"证据是否已登记"，证据本身由
 /// <paramref name="g5Evidence"/> 的接线方在 G5 签字后翻真——本轮组合根传 <c>false</c>。
 /// </para>

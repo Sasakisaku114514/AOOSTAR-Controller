@@ -17,7 +17,7 @@ namespace AOOSTAR.Infrastructure.Capability;
 /// </para>
 /// <list type="bullet">
 /// <item>本类型只应出现在 <c>tests/</c> 工程的<b>源码字面量</b>里，发布产物中不得出现（CI grep 项）；</item>
-/// <item>生产组合根（M4）必须硬编码 <see cref="CmsSignatureVerifier"/>，不得把它做成可配置开关；</item>
+/// <item>生产组合根必须硬编码 <see cref="CmsSignatureVerifier"/>，不得把它做成可配置开关；</item>
 /// <item>类型名刻意不含 <c>Test</c> 之外的修饰，便于 CI 用 <c>MetadataLoadContext</c> 断言产物里没有它。</item>
 /// </list>
 /// </remarks>

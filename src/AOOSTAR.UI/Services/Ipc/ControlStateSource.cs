@@ -3,14 +3,7 @@ using AOOSTAR.Application.Protocol;
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>
-/// 控制状态数据源（<c>state.get</c>）。
-/// </summary>
-/// <remarks>
-/// <b>写前必取</b>：<c>fan.set</c> 的 <c>expectedStateVersion</c> 只能来自这里（或 <c>fan.set</c> 的响应）。
-/// 拿旧版本硬写会被判 <c>Stale</c>，而用户看到的是"点了没反应"——所以版本号必须由写路径现取，
-/// 不能由页面缓存。
-/// </remarks>
+/// <summary>控制状态数据源（<c>state.get</c>）。</summary>
 public interface IControlStateSource
 {
     /// <summary>取一份状态快照（三态）。</summary>

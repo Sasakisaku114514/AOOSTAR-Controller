@@ -3,9 +3,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.Services.Ipc;
 
-/// <summary>
-/// 把"内部原因"折成用户能读的一句话（M9.1 E2：界面文案治理）。
-/// </summary>
+/// <summary>把"内部原因"折成用户能读的一句话（M9.1 E2：界面文案治理）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要这一层而不是直接拼接服务端 reason</b>：<c>reason</c> 有两类来源——
@@ -28,9 +26,7 @@ namespace AOOSTAR.UI.Services.Ipc;
 /// </remarks>
 public static class UiText
 {
-    /// <summary>
-    /// 把 <see cref="DisplayCode"/> 折成状态条上的短句（M9.1 P1-5；文案随当前语言）。
-    /// </summary>
+    /// <summary>把 <see cref="DisplayCode"/> 折成状态条上的短句（M9.1 P1-5；文案随当前语言）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么枚举名不能出现在界面上</b>：<c>PlatformUnavailable</c> 是给代码与证据串看的标识，
@@ -47,7 +43,7 @@ public static class UiText
     public static string DescribeCode(DisplayCode code, ILocalizer? localizer = null) =>
         LocalizedText.Format(localizer, DisplayKeyFor(code));
 
-    /// <summary>显示码 → 字典键（M11-A1）。</summary>
+    /// <summary>显示码 → 字典键。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么是显式字典而不是 <c>switch</c> + <c>_</c> 兜底</b>：兜底会把"新增枚举值忘了配文案"

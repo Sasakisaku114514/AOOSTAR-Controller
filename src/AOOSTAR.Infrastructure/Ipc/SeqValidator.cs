@@ -1,8 +1,6 @@
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 每连接一个的 <c>seq</c> 校验器（SDS §4.4.3：<c>seq</c> 必须<b>严格递增</b>，回退或重复即 <c>Unauthorized</c>）。
-/// </summary>
+/// <summary>每连接一个的 <c>seq</c> 校验器（SDS §4.4.3：<c>seq</c> 必须<b>严格递增</b>，回退或重复即 <c>Unauthorized</c>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是"严格大于"而不是"大于等于"</b>：等于意味着同一个 <c>seq</c> 可以被用两次，

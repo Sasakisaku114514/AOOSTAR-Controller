@@ -1,8 +1,6 @@
 namespace AOOSTAR.Application.Protocol;
 
-/// <summary>
-/// IPC 协议的常量（SDS §4.4）。
-/// </summary>
+/// <summary>IPC 协议的常量。</summary>
 /// <remarks>
 /// <para>
 /// <b>这里的每个值都是线路契约</b>，不是可调参数：管道名决定"谁能连上我们"，
@@ -25,7 +23,7 @@ public static class ProtocolConstants
     /// <summary>管道名（SDS §4.4.1，逐字）。</summary>
     public const string PipeName = @"\\.\pipe\AOOSTAR.Agent.v1";
 
-    /// <summary>最大实例数（SDS §4.4.1）。同时是并发连接上限：第 5 个连接必须立刻失败，不得挂着。</summary>
+    /// <summary>最大实例数。同时是并发连接上限：第 5 个连接必须立刻失败，不得挂着。</summary>
     public const int MaxInstances = 4;
 
     /// <summary>in/out 缓冲区（SDS §4.4.1 的 64 KB）。</summary>

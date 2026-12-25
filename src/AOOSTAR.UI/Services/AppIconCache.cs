@@ -1,8 +1,6 @@
 ﻿namespace AOOSTAR.UI.Services;
 
-/// <summary>
-/// 托盘图标的句柄缓存：只加载一次，销毁时按"谁创建谁释放"归还。
-/// </summary>
+/// <summary>托盘图标的句柄缓存：只加载一次，销毁时按"谁创建谁释放"归还。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么要缓存</b>：<see cref="NativeUi.ExtractIconEx"/> 每调用一次就<b>新建</b>一个

@@ -17,9 +17,7 @@ public sealed record SignatureVerificationResult(
     public static SignatureVerificationResult Rejected(string detail) => new(false, detail);
 }
 
-/// <summary>
-/// 配置验签抽象（SDS §4.5 规则 7：detached CMS，因为 JSON 没有 Authenticode 内嵌签名概念）。
-/// </summary>
+/// <summary>配置验签抽象（SDS §4.5 规则 7：detached CMS，因为 JSON 没有 Authenticode 内嵌签名概念）。</summary>
 /// <remarks>
 /// 抽象出来的两个实际用途：
 /// <list type="bullet">

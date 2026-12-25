@@ -4,9 +4,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Application.Protocol;
 
-/// <summary>
-/// 协议层需要、但不由它自己产生的<b>只读事实</b>（M4-C 装配时接真实实现）。
-/// </summary>
+/// <summary>协议层需要、但不由它自己产生的<b>只读事实</b>（M4-C 装配时接真实实现）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是一组只读事实而不是把 <c>TelemetryPump</c> / <c>CapabilityCatalog</c> 直接塞进来的接口</b>：
@@ -25,9 +23,7 @@ public interface IProtocolFacts
     /// <summary>最近一帧读数（可能为空集合：从未采样成功）。</summary>
     IReadOnlyList<SensorReading> LatestReadings { get; }
 
-    /// <summary>
-    /// GPU 适配器枚举（SDS #110，<c>sense.read.gpuAdapters[]</c> 的来源）。
-    /// </summary>
+    /// <summary>GPU 适配器枚举（SDS #110，<c>sense.read.gpuAdapters[]</c> 的来源）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么放只读事实而不是采样读数</b>：<see cref="ReadingDto"/> 没写错——
@@ -56,9 +52,7 @@ public interface IProtocolFacts
     /// </summary>
     JsonElement MachineSettings { get; }
 
-    /// <summary>
-    /// Guardian 是否在场（M5，SDS §5.5 #69）：<c>Global\AOOSTAR.Guardian.Alive</c> 最近一次探测的结果。
-    /// </summary>
+    /// <summary>Guardian 是否在场（M5，SDS §5.5 #69）：<c>Global\AOOSTAR.Guardian.Alive</c> 最近一次探测的结果。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么放只读事实而不是 StateStore</b>：它不是状态机的一部分（不参与状态迁移、
@@ -96,18 +90,11 @@ public interface IGpuRescanPort
     Task<GpuRescanResult> RescanAsync(CancellationToken ct);
 }
 
-/// <summary>
-/// 一次 <c>gpu.rescan</c> 的结论。
-/// </summary>
+/// <summary>一次 <c>gpu.rescan</c> 的结论。</summary>
 /// <param name="Succeeded">驱动枚举是否被成功重开。</param>
 /// <param name="AdapterCount">重扫后事实汇集里的适配器数（失败时为 0）。</param>
 /// <param name="HardwareCount">重开后 LHM 顶层硬件对象数（失败时为 0；它是"树里到底有多少东西"的旁证）。</param>
 /// <param name="Reason">失败原因（成功时为 <c>null</c>）；只进日志/审计与 UI 提示，不回显给客户端。</param>
-/// <remarks>
-/// <b>为什么失败也要带两个计数（0）</b>：客户端拿到的要么是成功响应带两个数，要么是失败响应带
-/// 错误码；这里把 0 写死而不是留给调用方"猜"——猜出来的 0 会被 UI 显示成"共 0 张显卡"，
-/// 与"刷新失败"是两句完全不同的话。
-/// </remarks>
 public sealed record GpuRescanResult(bool Succeeded, int AdapterCount, int HardwareCount, string? Reason = null)
 {
     /// <summary>成功。</summary>
@@ -122,9 +109,7 @@ public sealed record GpuRescanResult(bool Succeeded, int AdapterCount, int Hardw
     }
 }
 
-/// <summary>
-/// <c>smart.detail</c> 的应用层入口（内置 CrystalDiskInfo 读一块盘的完整 SMART 明细，SDS §3.1）。
-/// </summary>
+/// <summary><c>smart.detail</c> 的应用层入口（内置 CrystalDiskInfo 读一块盘的完整 SMART 明细，SDS §3.1）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么它是协议层的端口而不是让分派器直接起进程</b>：分派器必须在没有 <c>DiskInfo64S.exe</c>、
@@ -148,9 +133,7 @@ public interface ISmartDetailPort
     Task<SmartDetailResult> ReadAsync(string? serial, string? model, CancellationToken ct);
 }
 
-/// <summary>
-/// 一次 <c>smart.detail</c> 的结论（SDS §3.1 的 <c>detail</c> 或一个失败码）。
-/// </summary>
+/// <summary>一次 <c>smart.detail</c> 的结论（SDS §3.1 的 <c>detail</c> 或一个失败码）。</summary>
 /// <param name="Code">结果码；<see cref="ErrorCode.Ok"/> 时 <paramref name="Data"/> 非空。</param>
 /// <param name="Data">成功时的明细；失败时为 <c>null</c>（失败响应不带 data，见信封注释）。</param>
 /// <param name="Reason">
@@ -185,9 +168,7 @@ public sealed record SmartDetailResult(ErrorCode Code, SmartDetailData? Data, st
     }
 }
 
-/// <summary>
-/// 服务端当前登记的租约凭证的<b>摘要</b>视图（M4-B 修订 A5：写闸门的第二道判据）。
-/// </summary>
+/// <summary>服务端当前登记的租约凭证的<b>摘要</b>视图（M4-B 修订 A5：写闸门的第二道判据）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要它</b>：写闸门原先只比 <c>lease.holderSessionId == connection.sessionId</c>。
@@ -244,9 +225,7 @@ public static class LeaseCredentials
     }
 }
 
-/// <summary>
-/// <c>fan.set</c> 的应用层入口（<see cref="ControlWorker.SetManualTargetAsync"/> 的窄接口）。
-/// </summary>
+/// <summary><c>fan.set</c> 的应用层入口（<see cref="ControlWorker.SetManualTargetAsync"/> 的窄接口）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不让协议层直接依赖 <see cref="ControlWorker"/></b>：那是一个有九个构造参数、

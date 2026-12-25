@@ -2,9 +2,7 @@ using System.Globalization;
 
 namespace AOOSTAR.UI.Services.Localization;
 
-/// <summary>
-/// 界面语言的唯一入口（UI 2.0 §4.1，B0-3）。
-/// </summary>
+/// <summary>界面语言的唯一入口（UI 2.0 §4.1，B0-3）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么要有接口而不是直接 static 方法</b>：语言切换要能被用例观察（<see cref="LanguageChanged"/>）、

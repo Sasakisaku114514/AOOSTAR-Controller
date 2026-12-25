@@ -7,9 +7,7 @@ namespace AOOSTAR.UI.Services.Ipc;
 /// <param name="Watts">稳态整包功耗（W）；<c>null</c> = 服务端没给出该字段或这一拍读不到（不是 0）。</param>
 public sealed record SteadyPowerSample(double? Watts);
 
-/// <summary>
-/// CPU 稳态整包功耗数据源（U9：SMU 直读 <c>power.read</c> 的 <c>steadyPackagePowerW</c>）。
-/// </summary>
+/// <summary>CPU 稳态整包功耗数据源（U9：SMU 直读 <c>power.read</c> 的 <c>steadyPackagePowerW</c>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么独立于 1 s 的 sense.read</b>：SMU 直读有自己的节拍（本批约定 5 s 独立请求，

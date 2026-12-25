@@ -2,9 +2,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 读数 → 展示文本（<b>无值一律 <c>--</c>，绝不写 0</b>）。
-/// </summary>
+/// <summary>读数 → 展示文本（<b>无值一律 <c>--</c>，绝不写 0</b>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么统一在这里格式化</b>：四个监控页 + 风扇区共用同一套单位换算（MHz → GHz、

@@ -120,24 +120,7 @@ internal static class NativeUi
         public int Y;
     }
 
-    /// <summary>
-    /// <c>MONITORINFOEXW</c>：显示器矩形、<b>工作区</b>与 GDI 设备名。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么用 EX 版而不是 <c>MONITORINFO</c></b>：悬浮框要把"上次在哪块屏"写进偏好，
-    /// 而偏好里可持久化的标识只有 GDI 设备名（<c>\\.\DISPLAY1</c>）；<c>MONITORINFO</c> 里没有它。
-    /// </para>
-    /// <para>
-    /// <b><c>CbSize</c> 必须由调用方写成 <c>Marshal.SizeOf</c></b>：写错（或少写 <c>SzDevice</c>）
-    /// 时 <c>GetMonitorInfo</c> 返回 false，落点会静默退回主屏——看起来"能用"，但用户拖到副屏的
-    /// 位置永远记不住。
-    /// </para>
-    /// <para>
-    /// <b>吸附用 <c>Work</c> 不用 <c>Monitor</c></b>：<c>Monitor</c> 含任务栏那一条，
-    /// 贴底时悬浮框会有一半被任务栏盖住（5 寸屏上就是整块看不见）。
-    /// </para>
-    /// </remarks>
+    /// <summary><c>MONITORINFOEXW</c>：显示器矩形、<b>工作区</b>与 GDI 设备名。</summary>
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     public struct MonitorInfoEx
     {
@@ -159,9 +142,7 @@ internal static class NativeUi
         public IntPtr LpData;
     }
 
-    /// <summary>
-    /// <c>NOTIFYICONDATAW</c>（V3 全字段）。
-    /// </summary>
+    /// <summary><c>NOTIFYICONDATAW</c>（V3 全字段）。</summary>
     /// <remarks>
     /// 必须给全字段并传 <c>cbSize = sizeof</c>：只声明到 <c>szTip</c> 的旧版本在
     /// <c>NIM_ADD</c> 时也能过，但后续 <c>szInfo</c> 越界写会把栈打坏——这类崩溃

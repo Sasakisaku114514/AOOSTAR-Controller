@@ -5,9 +5,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 采样帧 → 控制事件的桥（<c>TelemetryPump.onFrame</c> 的实现）。
-/// </summary>
+/// <summary>采样帧 → 控制事件的桥（<c>TelemetryPump.onFrame</c> 的实现）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须存在</b>：SDS §3.6 I2 把「关键温度失效 → 必须投 <c>TempInvalidatedEvent</c>」
@@ -27,7 +25,7 @@ namespace AOOSTAR.AgentService.Composition;
 /// </remarks>
 public sealed class SamplingBridge
 {
-    /// <summary>连续失败多少拍后重建 provider（SDS §10）。</summary>
+    /// <summary>连续失败多少拍后重建 provider。</summary>
     public const int ReinitializeAfterFailures = 10;
 
     /// <summary>
@@ -78,7 +76,7 @@ public sealed class SamplingBridge
     /// （<c>HostParts.cs</c>）本轮不为 GPU 列表开新成员，而「漏接线就静默空列表」是本项目最怕的失败形态——
     /// 必填参数让编译器替装配点把关，测试也能传一个捕获动作来断言「每帧恰好推进一次」。
     /// 也不能放进 <c>RequestDispatcher</c>：那是每连接新建 + 请求驱动，同一帧被两个客户端读两次
-    /// 会算两个「缺席」（SDS §3.3）。
+    /// 会算两个「缺席」。
     /// </param>
     public SamplingBridge(
         IControlLoop control,
@@ -126,9 +124,7 @@ public sealed class SamplingBridge
         }
     }
 
-    /// <summary>
-    /// 关键温度失效 → <c>TempInvalidatedEvent</c>，<b>只在「失效集合发生变化的那一拍」投递</b>。
-    /// </summary>
+    /// <summary>关键温度失效 → <c>TempInvalidatedEvent</c>，<b>只在「失效集合发生变化的那一拍」投递</b>。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不是每拍都投</b>：SDS §3.6 的矩阵里，Auto 态收到 <c>TempInvalidated</c>

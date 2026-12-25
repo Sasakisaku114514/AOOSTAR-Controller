@@ -3,21 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace AOOSTAR.Domain;
 
-/// <summary>
-/// 一个出厂风扇曲线预设（SDS #106）：中文名 + 稳定键 + 曲线 + 滞回带宽 + 最低启动占空比。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么带 <see cref="Key"/></b>：<see cref="Name"/> 是给人看的（会随文案调整），
-/// 落盘/日志/测试需要一份不随文案变的值，否则「用户选的是安静」这件事会因为改名而失联。
-/// </para>
-/// <para>
-/// <b>为什么带 <see cref="MinStartupPercent"/></b>：曲线首点是 15 %，而
-/// <see cref="FanCurveEvaluator"/> 在输出端会把低于最低启动值的结果<b>抬高</b>。若预设不自带
-/// 15 % 的启动阈值，首点会被抬回默认值，最低点固化就<b>在成品层面失效</b>——曲线看起来低，
-/// 实际下发却是更高的占空比。故阈值必须与曲线一起出厂，二者不可分开配置。
-/// </para>
-/// </remarks>
+/// <summary>一个出厂风扇曲线预设：中文名 + 稳定键 + 曲线 + 滞回带宽 + 最低启动占空比。</summary>
 /// <param name="Key">稳定键（<c>quiet</c>/<c>standard</c>/<c>aggressive</c>），落盘与诊断用。</param>
 /// <param name="Name">显示名（安静/平衡/性能），只给人看，不参与任何判断。</param>
 /// <param name="Curve">曲线（构造期已过生产限值校验，见 <see cref="FanCurvePresets"/>）。</param>
@@ -34,9 +20,7 @@ public sealed record FanCurvePreset(
     public IReadOnlyList<FanCurvePoint> Points => Curve.Points;
 }
 
-/// <summary>
-/// 出厂三档风扇曲线预设：<b>安静（Quiet）/ 平衡（Balanced）/ 性能（Performance）</b>（SDS #106、§7.7）。
-/// </summary>
+/// <summary>出厂三档风扇曲线预设：<b>安静（Quiet）/ 平衡（Balanced）/ 性能（Performance）</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>显示名为什么与功率档同词</b>：2026-11-12 用户裁决 D1 推翻 SDS #102/#106 的「风扇另起一套名」。

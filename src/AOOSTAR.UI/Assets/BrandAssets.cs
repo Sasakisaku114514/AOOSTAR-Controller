@@ -3,9 +3,7 @@ using System.Windows.Media.Imaging;
 
 namespace AOOSTAR.UI.Assets;
 
-/// <summary>
-/// 品牌图片的取用入口（M6 计划 §11.1）。
-/// </summary>
+/// <summary>品牌图片的取用入口（M6 计划 §11.1）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么抽接口</b>：WPF 的 <c>&lt;Resource&gt;</c> 是编译期内嵌，运行时删不掉，

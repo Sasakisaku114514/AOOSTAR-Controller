@@ -3,9 +3,7 @@ using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Application.Power;
 
-/// <summary>
-/// 档位判定结果（SDS v1.2.9 #108 的"区间推断 · 占位"）。
-/// </summary>
+/// <summary>档位判定结果（SDS v1.2.9 #108 的"区间推断 · 占位"）。</summary>
 /// <remarks>
 /// <para>
 /// <b>"读不到"与"无法判定"必须是两个值</b>：前者是三分量有 <c>null</c>（通道没读上来），
@@ -39,9 +37,7 @@ public sealed record PowerTierResult(PowerTierKind Kind)
     public bool IsDetermined => Kind is PowerTierKind.Silent or PowerTierKind.Balanced or PowerTierKind.Performance;
 }
 
-/// <summary>
-/// 由功耗三元组推断所处档位（档位带来源 = <see cref="PowerPreset.BandOf"/>，2026-11-04 统一）。
-/// </summary>
+/// <summary>由功耗三元组推断所处档位（档位带来源 = <see cref="PowerPreset.BandOf"/>，2026-11-04 统一）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是"推断"</b>：应用能看到的只是 PM table 里的当前 limit，而不是"哪个档位被选中"这个事件。
@@ -61,9 +57,7 @@ public sealed record PowerTierResult(PowerTierKind Kind)
 /// </remarks>
 public static class PowerTier
 {
-    /// <summary>
-    /// 档位<b>识别</b>是否已用真机指纹校准（仍为 <c>false</c>：没做过 BIOS 三档指纹采集）。
-    /// </summary>
+    /// <summary>档位<b>识别</b>是否已用真机指纹校准（仍为 <c>false</c>：没做过 BIOS 三档指纹采集）。</summary>
     /// <remarks>
     /// <para>
     /// <b>2026-11-04 复核后维持在 false</b>（曾一度置 true，被独立审核打回）。原因是两件事被混为一谈：

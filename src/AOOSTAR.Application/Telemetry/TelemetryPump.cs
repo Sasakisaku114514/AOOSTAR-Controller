@@ -4,12 +4,10 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Application.Telemetry;
 
-/// <summary>
-/// 一拍采样结果（SDS §5.3 的 1 s 采样循环产物）。
-/// </summary>
+/// <summary>一拍采样结果（SDS §5.3 的 1 s 采样循环产物）。</summary>
 /// <param name="Readings">
 /// 本轮读数。采样失败时是"上一帧的 ID 集合 + 全部 <see cref="CapabilityState.UnavailableStale"/>"
-/// （从未成功过则为空集合）——<b>ID 集合不得因失败而消失</b>，否则 UI 卡片会闪（SDS §4.1）。
+/// （从未成功过则为空集合）——<b>ID 集合不得因失败而消失</b>，否则 UI 卡片会闪。
 /// </param>
 /// <param name="At">本拍时刻。</param>
 /// <param name="AnyCriticalInvalid">关键温度是否至少有一个无效（供投 <see cref="TempInvalidatedEvent"/>）。</param>
@@ -31,9 +29,7 @@ public sealed record TelemetryFrame(
     string? DegradedReason,
     int ConsecutiveFailures);
 
-/// <summary>
-/// 1 s 采样泵（SDS §5.3 / §4.1 / §10）：唯一的采样循环，产出 <see cref="TelemetryFrame"/>。
-/// </summary>
+/// <summary>1 s 采样泵：唯一的采样循环，产出 <see cref="TelemetryFrame"/>。</summary>
 /// <remarks>
 /// <para>
 /// <b>不引入设备访问门（这是刻意的，不要"补上"）</b>：SDS §5.1 的设备门在
@@ -106,7 +102,7 @@ public sealed class TelemetryPump : IAsyncDisposable
     /// 每拍回调。<b>不得在其中阻塞</b>：它在采样循环线程上同步执行，
     /// 一段慢逻辑会直接把采样节拍拖长（而这正是"1 s 采样"要保证的东西）。
     /// </param>
-    /// <param name="period">采样周期，默认 1 s（SDS §5.3）。</param>
+    /// <param name="period">采样周期，默认 1 s。</param>
     /// <param name="audit">诊断钩子（M4-C 接审计/结构化日志）；只收固定串。</param>
     public TelemetryPump(
         ISensorProvider provider,
@@ -324,12 +320,8 @@ public sealed class TelemetryPump : IAsyncDisposable
 
     /// <summary>
     /// 构造"全部陈旧"的一帧：沿用上一帧的 ID 集合、单位与<b>硬件名</b>，值置 <c>null</c>。
-    /// <b>不得</b>返回空集合或 0——空集合会让 UI 丢卡片，0 会被当成真实读数（SDS §3.5）。
+    /// <b>不得</b>返回空集合或 0——空集合会让 UI 丢卡片，0 会被当成真实读数。
     /// </summary>
-    /// <remarks>
-    /// <c>Hardware</c> 必须继承：一次读失败不等于那张卡/那块盘被拔掉，硬件名丢了会让保留层
-    /// 的「按硬件在场过滤」（SDS §3.1 规则 5）把在插的卡也判成缺席，3 帧后从 GPU 列表里消失。
-    /// </remarks>
     private IReadOnlyList<SensorReading> StaleFrame(DateTimeOffset at)
     {
         if (_lastGood.Count == 0)

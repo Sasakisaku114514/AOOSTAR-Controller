@@ -181,9 +181,7 @@ public sealed class StatusMessageViewModel : ObservableObject, IDisposable
     public void Report(string? codeText, string message, bool isError) =>
         Report(isError ? StatusSeverity.Danger : StatusSeverity.Normal, codeText, message);
 
-    /// <summary>
-    /// 上一条消息（带严重程度的重载，SDS §5.4 的三态）。
-    /// </summary>
+    /// <summary>上一条消息（带严重程度的重载，SDS §5.4 的三态）。</summary>
     /// <param name="severity">
     /// 严重程度：决定颜色、时长（非 <see cref="StatusSeverity.Normal"/> 走错误档 10 s）与到期形态（留标记 / 清空）。
     /// </param>

@@ -5,9 +5,7 @@ using LibreHardwareMonitor.Hardware;
 
 namespace AOOSTAR.Adapters.Lhm;
 
-/// <summary>
-/// LHM 设备会话：<b>本适配器唯一触碰 LibreHardwareMonitor / PawnIO 的地方</b>（SDS §4.1、§5.6）。
-/// </summary>
+/// <summary>LHM 设备会话：<b>本适配器唯一触碰 LibreHardwareMonitor / PawnIO 的地方</b>。</summary>
 /// <remarks>
 /// <para>
 /// 存在的意义是把「句柄生命周期」与「映射规则」隔开：<see cref="SensorMap"/> 一行 LHM 代码都没有，
@@ -207,9 +205,7 @@ public sealed class LhmHardwareTree
     public IReadOnlyList<LhmControlChannel> Controls { get; }
 }
 
-/// <summary>
-/// <see cref="ILhmDeviceSession"/> 的真实实现：六类开关全开、每次访问经设备门、异常不外抛。
-/// </summary>
+/// <summary><see cref="ILhmDeviceSession"/> 的真实实现：六类开关全开、每次访问经设备门、异常不外抛。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须六类开关全开</b>（SDS §4.1 实测）：只开 Motherboard + Controller 时，
@@ -235,9 +231,7 @@ public sealed class LhmHardwareTree
 /// </remarks>
 public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
 {
-    /// <summary>
-    /// <c>Computer.Open()</c> 的显式预算。超时后按「驱动不可用」收敛。
-    /// </summary>
+    /// <summary><c>Computer.Open()</c> 的显式预算。超时后按「驱动不可用」收敛。</summary>
     /// <remarks>
     /// <para>
     /// <b>60 s 的依据是实测，不是估算</b>：目标机（G-FLIP / IT8613E）上全开关 <c>Open()</c>
@@ -695,9 +689,7 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
         }
     }
 
-    /// <summary>
-    /// 在门线程上 Update 整棵树并拍平。<c>ct</c> 在每层检查，软抢占才能生效。
-    /// </summary>
+    /// <summary>在门线程上 Update 整棵树并拍平。<c>ct</c> 在每层检查，软抢占才能生效。</summary>
     /// <remarks>
     /// <para>
     /// <b>逐硬件容错是这一帧唯一的目的</b>（M9.1 批 A 的真机根因）：55 个硬件对象里只要有一个
@@ -813,9 +805,7 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
         }
     }
 
-    /// <summary>
-    /// 拍平一棵子树。<b>跳过失败硬件，且跳过它的整棵子树</b>。
-    /// </summary>
+    /// <summary>拍平一棵子树。<b>跳过失败硬件，且跳过它的整棵子树</b>。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么必须跳过子树，而不是「沿用旧值先顶上」</b>（审核红线）：LHM 的 <c>ISensor.Value</c>
@@ -1018,11 +1008,9 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
         Volatile.Write(ref _lastSkipReason, reason);
     }
 
-    /// <summary>
-    /// 在门线程上定位控制硬件（<b>不</b>做整树 <c>Update()</c>）。
-    /// </summary>
+    /// <summary>在门线程上定位控制硬件（<b>不</b>做整树 <c>Update()</c>）。</summary>
     /// <remarks>
-    /// 写路径刻意不在这里刷新：一次写只有 200 ms 预算（SDS §5.1），而整树刷新要挨个
+    /// 写路径刻意不在这里刷新：一次写只有 200 ms 预算，而整树刷新要挨个
     /// <c>Update()</c> 55 个硬件对象；调用方只需要在<b>写完之后</b>刷新承载 Control 的那一个对象
     /// （<see cref="LhmFanControlHardwareSession"/> 的 <c>Refresh</c>）。控制传感器的存在性与
     /// <c>ISensor.Control</c> 在 <c>Computer.Open()</c> 激活时就已确定，不需要先 Update 才能枚举。

@@ -7,9 +7,7 @@ using AOOSTAR.Infrastructure.Capability;
 
 namespace AOOSTAR.AgentService.Host;
 
-/// <summary>
-/// 宿主：把 M4-A（编排）与 M4-B（IPC）装配成一条有顺序的生命周期（SDS §6.1 / §6.4 / §5.4）。
-/// </summary>
+/// <summary>宿主：把 M4-A（编排）与 M4-B（IPC）装配成一条有顺序的生命周期。</summary>
 /// <remarks>
 /// <para>
 /// <b>本类唯一的职责是「顺序」</b>。所有业务判定都已经在别处（状态机、租约、审计、适配器），
@@ -602,7 +600,7 @@ public sealed class AgentHost : IAgentHost
     }
 
     /// <summary>
-    /// 开机档位自动恢复（SDS v1.2 §8.6）的一次执行：内部五步（pending 四态分派 → 偏好 →
+    /// 开机档位自动恢复的一次执行：内部五步（pending 四态分派 → 偏好 →
     /// 可自动应用条件 → Apply → 不重试）在组件内，失败只审计。
     /// </summary>
     /// <remarks>
@@ -626,9 +624,7 @@ public sealed class AgentHost : IAgentHost
         }
     }
 
-    /// <summary>
-    /// SDS §6.1 的硬要求：上次是 Manual（或 Locked）→ <c>RestoreAllAsync()</c> + 读回校验。
-    /// </summary>
+    /// <summary>SDS §6.1 的硬要求：上次是 Manual（或 Locked）→ <c>RestoreAllAsync()</c> + 读回校验。</summary>
     /// <remarks>
     /// 跳过这一步的后果是「用户上次的手动设置残留在硬件上」，而服务的状态是 Auto ——
     /// 屏幕写「自动」，风扇却按上次的软件占空比转。这正是 §6.3 要防的「状态说谎」。
@@ -685,9 +681,7 @@ public sealed class AgentHost : IAgentHost
         return true;
     }
 
-    /// <summary>
-    /// 等控制事件生效：先用短预算排空队列，必要时再按「状态是否回到 Auto」确认。
-    /// </summary>
+    /// <summary>等控制事件生效：先用短预算排空队列，必要时再按「状态是否回到 Auto」确认。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不直接用 <c>DrainAsync(grace)</c></b>：<c>ControlWorker</c> 的「空闲」判定在
@@ -753,9 +747,7 @@ public sealed class AgentHost : IAgentHost
     /// <summary>停机关键节点通知（SCM 薄壳借此重报 STOP_PENDING + checkPoint++，B2）。</summary>
     private void OnStopProgress(string stage) => StopProgress?.Invoke(stage);
 
-    /// <summary>
-    /// 停机功耗恢复（P0-R3 实现报告缺项 #6）：服务停止时把 SMU 功耗三元组写回启动基线。
-    /// </summary>
+    /// <summary>停机功耗恢复（P0-R3 实现报告缺项 #6）：服务停止时把 SMU 功耗三元组写回启动基线。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不能阻塞停机</b>：PRESHUTDOWN 的默认窗口只有约 10 s（#65 自实现 SCM 交互的理由之一），
@@ -839,9 +831,7 @@ public sealed class AgentHost : IAgentHost
         _ = transition;
     }
 
-    /// <summary>
-    /// 执行一步清理：失败只留痕，<b>不中断</b>后续步骤。
-    /// </summary>
+    /// <summary>执行一步清理：失败只留痕，<b>不中断</b>后续步骤。</summary>
     /// <remarks>
     /// <b>为什么不能让它抛</b>：停机路径的每一步都排除了「失败就跳过剩下所有步骤」这个选项 ——
     /// 例如「关闭 provider 抛异常」如果让流程停在它前面，租约就没被释放、审计尾也没写，

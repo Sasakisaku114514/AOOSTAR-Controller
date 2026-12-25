@@ -1,8 +1,6 @@
 namespace AOOSTAR.Domain.Power;
 
-/// <summary>
-/// 一对功耗限值三元组（W），语义顺序 <c>STAPM / PPT-fast / PPT-slow</c>（SDS v1.2 §8.7）。
-/// </summary>
+/// <summary>一对功耗限值三元组（W），语义顺序 <c>STAPM / PPT-fast / PPT-slow</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么在 Domain 里再定义一个而不是复用 provider 的私有类型</b>：pending 的读取方是
@@ -16,7 +14,7 @@ namespace AOOSTAR.Domain.Power;
 /// </remarks>
 public readonly record struct PowerLimitTriple(double StapmW, double FastW, double SlowW);
 
-/// <summary>写事务 pending 文件的四态（SDS v1.2 §8.7.2）。</summary>
+/// <summary>写事务 pending 文件的四态。</summary>
 /// <remarks>
 /// 用四态而不是 bool，是因为"文件不存在"与"文件存在但读不出来"必须区分：
 /// 前者是干净的（从没写过），后者不能当成干净（读失败 ≠ 没写过）。
@@ -43,9 +41,7 @@ public enum PowerTransactionState
 /// <param name="Target">上次提交的写入目标（仅诊断/审计，恢复不用它）。</param>
 public sealed record PowerSealSnapshot(PowerTransactionState State, PowerLimitTriple? Target);
 
-/// <summary>
-/// pending 状态读取端口（provider 构造期与 Service 自动恢复共用，SDS v1.2 §8.7.2）。
-/// </summary>
+/// <summary>pending 状态读取端口（provider 构造期与 Service 自动恢复共用，SDS v1.2 §8.7.2）。</summary>
 /// <remarks>
 /// <b>判据写死在这里</b>（SDS v1.2 §8.7.2 要求）：<br/>
 /// - <see cref="PowerTransactionState.Absent"/> 是 <c>File.Exists</c> 为 false，
@@ -62,9 +58,7 @@ public interface IPowerSealInspector
     PowerSealSnapshot Read();
 }
 
-/// <summary>
-/// 固件基线端口（SDS v1.2 §8.7.3）：<c>%ProgramData%\AOOSTARController\trust\power-baseline.json</c>。
-/// </summary>
+/// <summary>固件基线端口：<c>%ProgramData%\AOOSTARController\trust\power-baseline.json</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>只捕获一次、永不覆盖</b>：覆盖等于把用户改过的值当固件值。

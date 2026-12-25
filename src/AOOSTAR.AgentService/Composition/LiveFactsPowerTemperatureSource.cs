@@ -5,7 +5,7 @@ using AOOSTAR.Domain;
 namespace AOOSTAR.AgentService.Composition;
 
 /// <summary>
-/// 温度闸的取数实现（SDS v1.2 §8.8.2）：<see cref="LiveFacts"/> 最新帧的封装温度 +
+/// 温度闸的取数实现：<see cref="LiveFacts"/> 最新帧的封装温度 +
 /// <see cref="CriticalTemperatureMonitor.IsCurrentlyValid"/>。
 /// </summary>
 /// <remarks>

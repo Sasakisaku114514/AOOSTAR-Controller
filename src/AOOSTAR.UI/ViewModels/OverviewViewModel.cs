@@ -70,49 +70,7 @@ public sealed record OverviewStorageRow(
 /// <param name="Order">同档内的业务次序（CPU 风扇 → SSD 风扇 → 功率模式）。</param>
 public sealed record OverviewStatusItem(string Label, string Value, StatusSeverity Severity, int Order);
 
-/// <summary>
-/// 总览页（UI 2.0 SDS §2.3，B2 布局重做）：2×2 四张信息卡 + 页标题徽标 + 底部三格状态。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么重做（用户否决了 B1 的四区竖排）</b>：B1 把六个环形仪表换成四张可点大卡、
-/// 下面再竖排"图形 / 存储 / 状态"三块，结果同一屏里数值的长相不统一：温度在大卡里是 56 号，
-/// 在图形区是 32 号；占用率在大卡里是数字，在存储区是条。<b>一条读数只能有一种长相</b>——
-/// 本批按 HWiNFO 的信息布局重排：温度只以大字号（<c>Text.Hero</c>）出现，
-/// 占用率只以"进度条 + 百分比"出现，谁也不再重复谁。
-/// </para>
-/// <para>
-/// <b>为什么四张卡是 CPU / 处理器与内存 / 图形 / 存储</b>：这四块回答四个不同的问题
-/// （热不热 / 卡不卡、内存够不够 / 显卡在干什么 / 盘满没满）。环形仪表删掉后，
-/// 2×2 是唯一能把四个答案同时放在首屏、且每块都有 900 DIP 宽的排法。
-/// </para>
-/// <para>
-/// <b>为什么控制器状态搬到页标题徽标</b>：它回答的是"现在谁在控制"，属于全局状态而不是
-/// 某一项读数；放在底部三格会与"风扇转速 / 功率模式"这类读数混在一起，而且异常时
-/// 顶部比底部更容易被看到。底部因此只剩三格：CPU 风扇 / SSD 风扇 / 功率模式。
-/// </para>
-/// <para>
-/// <b>为什么状态格仍按严重度重排</b>：底部是"扫一眼有没有事"的位置。异常项若固定在第三格，
-/// 侧视角度下只会看到前两格的正常值；按 <see cref="StatusRow.SortKey"/> 排序后，
-/// 有事的永远在最左边。排序键来自控件（唯一来源），排序本身在这里——控件看不见其他行。
-/// </para>
-/// <para>
-/// <b>为什么功率模式要从 <c>power.read</c> 取、而不是自己维护一份"用户点过哪档"</b>：写入到生效
-/// 有 60 s 稳定窗口，界面上的"当前档位"只能是硬件此刻的限额推断（<see cref="PowerTier.Infer"/>）。
-/// 拿点击记录冒充现状，会在温度闸拒绝时继续显示一个没生效的档位。
-/// </para>
-/// <para>
-/// <b>为什么不新建第二份连接</b>：功耗读源与控制源都由 <see cref="UiDataSources"/> 的组合根产出，
-/// 控制源又和风扇页共享同一个 <c>ControlLease</c>（控制权属于连接，不属于页面）。
-/// 本类只持有注入进来的实例，既不 new <c>AgentPowerControlSource</c>，也不申请租约——
-/// 总览是只读页，一旦它自己申租约，风扇页的续租会被顶掉。
-/// </para>
-/// <para>
-/// <b>为什么文案不在这里拼中文</b>：新文案一律走字典（<c>S.Overview.*</c>），本类只拿
-/// <see cref="ILocalizer"/> 取词。缺省（用例不注入）时回落到键名——键名上屏能一眼看出漏了哪条，
-/// 比在 VM 里再写一份中文、再由门禁追着记账要干净。语言切换后下一拍（1 s）即刷新。
-/// </para>
-/// </remarks>
+/// <summary>总览复用连接上的数据源，只读取当前状态，不申请控制租约。</summary>
 public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
 {
     /// <summary>CPU 风扇的通道号（370 实机 <c>fan.rpm.2</c>；见 <see cref="FanReadings"/> 的通道语义）。</summary>
@@ -121,29 +79,12 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
     /// <summary>底部 SSD 散热风扇的通道号（370 实机 <c>fan.rpm.3</c>）。</summary>
     public const int SsdFanChannel = 3;
 
-    /// <summary>
-    /// 图形卡里"次卡"最多画几行（主卡占大字号那一行，所以总覆盖仍是两张卡）。
-    /// </summary>
+    /// <summary>图形卡里"次卡"最多画几行（主卡占大字号那一行，所以总覆盖仍是两张卡）。</summary>
     /// <remarks>
     /// 没有上限时机型差异会直接顶破 800 DIP：每多一行 48 DIP，而总览的高度预算
     /// 是"页标题 96 + 2×2 + 底部 48"。超出部分不画，而不是让页面悄悄长高。
     /// </remarks>
-    /// <summary>
-    /// 图形区最多列几张卡（**含主卡**）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// 上一版把主卡摘出去单独用一条"占用"行、只列次卡，结果是同一张卡里出现两种行结构：
-    /// 主卡的行叫"占用"（没有名字），次卡的行以型号开头。用户要的是"每张卡一行：名称 + 占用 + 显存"，
-    /// 所以主卡也回到 <see cref="GpuRows"/> 里。
-    /// </para>
-    /// <para>
-    /// <b>2 → 3（2026-11-11 真机）</b>：用户在 370 上加了第三块显卡（核显 890M + RX 7600M +
-    /// RTX 3060），上限 2 会把刚插上的那张直接吞掉——而"插了卡看不见"正是用户报的形态。
-    /// 3 覆盖"核显 + 双独显"这种游戏本/迷你主机常见搭配；超过 3 块仍合并成"另有 N 块"附注
-    /// （GPU 页列全量），避免总览被显卡占满。
-    /// </para>
-    /// </remarks>
+    /// <summary>图形区最多列几张卡（**含主卡**）。</summary>
     public const int MaxGpuRows = 3;
 
     /// <summary>存储区最多列几张卷（2026-12-03：改为滚动容器，不再折叠）。</summary>
@@ -157,15 +98,7 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
     /// <summary>温度告警阈值（℃，严格大于才升级）：>75 → Warn。</summary>
     public const double TemperatureWarnCelsius = 75d;
 
-    /// <summary>
-    /// 温度危险阈值（℃，严格大于才升级）：>85 → Danger。
-    /// </summary>
-    /// <remarks>
-    /// <b>与 SDS v1.2 §8.8.2 的上浮温度闸同源</b>：直接引用
-    /// <see cref="PowerPreset.UpshiftTemperatureLimitC"/>，不写第二份 85.0——
-    /// 否则闸与界面会在某次调参后各说一套，而这种不一致没有任何运行期信号。
-    /// 判据同为严格大于：85.0 仍算正常，85.1 才是危险。
-    /// </remarks>
+    /// <summary>温度危险阈值（℃，严格大于才升级）：>85 → Danger。</summary>
     public const double TemperatureDangerCelsius = PowerPreset.UpshiftTemperatureLimitC;
 
     /// <summary>占用率告警阈值（%）：>90 → Warn（占用没有 Danger 档：跑满不是故障）。</summary>
@@ -452,17 +385,8 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
         NotifyReadings();
     }
 
-    /// <summary>
-    /// 把驱动给的显卡全名压成能在 200 DIP 里认出来的短名。
-    /// </summary>
+    /// <summary>把驱动给的显卡全名压成能在 200 DIP 里认出来的短名。</summary>
     /// <param name="name">适配器全名，如 <c>AMD Radeon(TM) 890M Graphics</c>。</param>
-    /// <remarks>
-    /// <b>为什么必须短名</b>：真机上两张卡的全名是
-    /// <c>AMD Radeon(TM) 890M Graphics</c> 与 <c>AMD Radeon RX 7600M</c>，
-    /// 在 2×2 的卡里型号列只有约 200 DIP，两条都会被截成 <c>AMD Radeo...</c>——
-    /// <b>看起来像同一张卡写了两遍</b>，用户完全分不清哪个是核显、哪个是独显。
-    /// 这里只做机械压缩（去商标符号、去厂商前缀、去 "Graphics" 后缀），不改写型号本身。
-    /// </remarks>
     public static string ShortGpuName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -494,21 +418,7 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
         return text.Length == 0 ? name : text;
     }
 
-    /// <summary>
-    /// 逐卡重建 GPU 行：<b>每张卡一行，各自带温度与占用</b>，虚拟适配器不当显卡列。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么不再有"主卡大字号"</b>（2026-11-11 用户裁决）：原来只有主卡有大字温度，
-    /// 第二张卡既没有温度也没有同口径的读数，两张卡的信息量不对等；而"温度只给一个"
-    /// 在双卡机上等于让用户猜另一张卡多少度。现在每行都是
-    /// <c>型号 · 温度 · 占用条 · 占用% · 显存已用</c>，字段顺序与字号完全一致。
-    /// </para>
-    /// <para>
-    /// 数值取 <see cref="GpuViewModel.BuildAdapterViews"/> 的<b>原始值</b>，不解析格式化文本：
-    /// 文本的小数位与单位是展示口径，本地化后反推会失效。
-    /// </para>
-    /// </remarks>
+    /// <summary>逐卡重建 GPU 行：<b>每张卡一行，各自带温度与占用</b>，虚拟适配器不当显卡列。</summary>
     private void RebuildGpu(SensorSnapshot snapshot)
     {
         // 独显在前、核显在后（同为独显时保持服务端顺序）：独显是用户真正在跑负载的那张，
@@ -554,10 +464,6 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
     }
 
     /// <summary>一个卷一行（使用率条 + 剩余）；两侧容量缺一整块跳过，不按 0 计。</summary>
-    /// <remarks>
-    /// <b>为什么缺一侧就跳过</b>：按 0 计会得到"盘满"或"盘空"两个凭空的结论，
-    /// 而存储页对同一个卷显示的是"剩余 --"。两页各说一套时，界面上不会有任何东西报错。
-    /// </remarks>
     private void RebuildStorageRows(SensorSnapshot snapshot)
     {
         var rows = new List<OverviewStorageRow>();

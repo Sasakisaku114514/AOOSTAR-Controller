@@ -38,9 +38,7 @@ public sealed class ControlWriteRejectedException : Exception
     public ErrorCode Code => ProtocolErrors.Map(Rejection);
 }
 
-/// <summary>
-/// 硬件写入的串行队列（深度 8，M4-A 移交项）。
-/// </summary>
+/// <summary>硬件写入的串行队列（深度 8，M4-A 移交项）。</summary>
 /// <remarks>
 /// <para>
 /// <b>它解决的到底是什么问题</b>：应用层<b>不做</b>累积限斜率（SDS §3.4 把限斜率放在适配器，
@@ -141,9 +139,7 @@ public sealed class ControlWriteQueue : IAsyncDisposable
         return (T)(await completion.Task.ConfigureAwait(false))!;
     }
 
-    /// <summary>
-    /// 清空队列：所有<b>尚未开始执行</b>的写入以 <see cref="ErrorCode.ControlUnavailable"/> 结束。
-    /// </summary>
+    /// <summary>清空队列：所有<b>尚未开始执行</b>的写入以 <see cref="ErrorCode.ControlUnavailable"/> 结束。</summary>
     /// <param name="reason">原因（进审计）。</param>
     /// <returns>被清空的条目数。</returns>
     /// <remarks>

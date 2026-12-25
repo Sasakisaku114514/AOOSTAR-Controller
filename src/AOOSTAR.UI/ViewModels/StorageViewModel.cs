@@ -100,22 +100,13 @@ public sealed record StoragePartitionView(
     /// <summary>同 <see cref="GpuAdapterItemView.ToString"/>：只把盘名给 UI Automation。</summary>
     public override string ToString() => Name;
 
-    /// <summary>
-    /// 健康列的值：有寿命百分比就显示它，否则退回 SMART 结论（健康 / 警告 / 未读取到）。
-    /// </summary>
+    /// <summary>健康列的值：有寿命百分比就显示它，否则退回 SMART 结论（健康 / 警告 / 未读取到）。</summary>
     /// <remarks>
     /// 2026-11-27 用户裁决："健康 / 什么健康"两行同词等于没信息；能算就写成"寿命 99 %"。
     /// 拿不到寿命（非 NVMe、健康日志读失败）时才退回结论文案——那条红线的语义不能丢：
     /// 健康度只认 SMART/厂商结论，不用温度推算。
     /// </remarks>
     /// <summary>当前链路速率（CDI「传输模式」原文；读不到显「—」）。</summary>
-    /// <remarks>
-    /// 2026-12-01 用户要求：详情卡显示"接口速率"。数据来自 CDI 的「传输模式」
-    /// （如 <c>PCIe 4.0 x4 | PCIe 4.0 x4</c>），不是从 <see cref="InterfaceText"/> 猜的。
-    /// 做成 init 属性而不是位置参数：这条记录已有 30+ 个位置参数，再插一个会波及全部夹具。
-    /// 2026-12-03：USB 桥接盘上 CDI 报的是 NVMe 协议链路，不是 USB 物理速率——
-    /// 为避免把 PCIe 链路冒充接口速率，USB 盘由 ShowTransferMode=false 整行隐藏。
-    /// </remarks>
     public string TransferModeText { get; init; } = "—";
 
     /// <summary>是否显示「接口速率」行：USB 盘隐藏（CDI 的 PCIe 链路 ≠ USB 物理速率）。</summary>
@@ -127,9 +118,7 @@ public sealed record StoragePartitionView(
     public string HealthCardLabelText => LifeLabelText ?? HealthLabelText;
 }
 
-/// <summary>
-/// 存储页：各分区容量（已用/总/剩 + 占用条）+ 读/写两列 + 温度 + 三个灰掉的入口。
-/// </summary>
+/// <summary>存储页：各分区容量（已用/总/剩 + 占用条）+ 读/写两列 + 温度 + 三个灰掉的入口。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么按容量通道分组而不是按 id 排序</b>：服务端按 <c>storage.*.N</c> 的 N 对齐同一块盘的
@@ -536,10 +525,6 @@ public sealed class StorageViewModel : SensorPageViewModel
     public bool DetailsWarmed => Partitions.Count == 0 || Partitions.All(row => row.LifeText is not null);
 
     /// <summary>字段占位：掩蔽期加载中给「…」、失败后给「—」，其余情况原样。</summary>
-    /// <remarks>
-    /// <b>为什么不是留空</b>：空白既像"这块盘没有这个字段"也像"界面坏了"；「…」与「—」
-    /// 分别是"正在读"与"读不到"的既有约定（列表页四态同款）。
-    /// </remarks>
     private static string Slot(string value, bool masked, bool loading) =>
         !masked ? value : loading ? "…" : "—";
 
@@ -670,9 +655,7 @@ public sealed class StorageViewModel : SensorPageViewModel
         _ => "—",
     };
 
-    /// <summary>
-    /// 描述符层 SMART 与 CDI 明细的合并（SDS §4 覆盖语义：<b>两源冲突以 CDI 为准</b>）。
-    /// </summary>
+    /// <summary>描述符层 SMART 与 CDI 明细的合并（SDS §4 覆盖语义：<b>两源冲突以 CDI 为准</b>）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么逐字段取"CDI 有值才覆盖"而不是整条替换</b>：CDI 的某些行可能缺（SATA 的
@@ -716,12 +699,6 @@ public sealed class StorageViewModel : SensorPageViewModel
     }
 
     /// <summary>CDI 健康状态文本 → 枚举；认不出时 <c>null</c>（保留描述符层结论，不猜）。</summary>
-    /// <remarks>
-    /// <b>为什么中文别名也要认</b>：内置 CDI 的 <c>DiskInfo.ini</c> 预设 en，但用户机器上
-    /// 语言资源落地不全时会退到中文输出，而"健康状态"恰是最不能解析失败的一行。
-    /// <b>这些中文是 CDI 原文（数据），不是界面文案</b>，因此逐行标 <c>i18n:ignore</c>——
-    /// 它们不翻译、也不该被"只减不增"的界面串门禁记成待办。
-    /// </remarks>
     private static SmartHealthKind? HealthOf(SmartDetailData detail)
     {
         var label = Clean(detail.HealthLabel);
@@ -855,10 +832,6 @@ public sealed class StorageViewModel : SensorPageViewModel
     public DelegateCommand ClearSelectionCommand { get; }
 
     /// <summary>扩展 SMART（<c>smart.detail</c>）正在读取。</summary>
-    /// <remarks>
-    /// <b>为什么是公开属性而不是内部字段</b>：XAML 用它显示加载行，uicap 取证用它显式等待
-    /// 最终态（SDS §4：固定 4 s 会拍到加载态）。
-    /// </remarks>
     public bool DetailLoading
     {
         get => _detailLoading;
@@ -877,10 +850,6 @@ public sealed class StorageViewModel : SensorPageViewModel
     /// 扩展 SMART 读取失败的一句话<b>字典键</b>（<see cref="IpcErrorText.KeyFor"/> 的结果）；
     /// <c>null</c> = 没有失败。
     /// </summary>
-    /// <remarks>
-    /// <b>为什么存键不存渲染结果</b>：切语言后这一格必须跟着变（M11-A2 的口径）。
-    /// 渲染在 <see cref="DetailErrorText"/>，XAML 绑那一个。
-    /// </remarks>
     public string? DetailErrorKey
     {
         get => _detailErrorKey;
@@ -1097,9 +1066,7 @@ public sealed class StorageViewModel : SensorPageViewModel
         _ = StartDetailLoad(row, generation);
     }
 
-    /// <summary>
-    /// 后台预热每块盘的 SMART 详情（存储页可见时由壳层调用）。
-    /// </summary>
+    /// <summary>后台预热每块盘的 SMART 详情（存储页可见时由壳层调用）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么需要预热</b>：卡片的健康列在 2026-11-27 改成显示「剩余寿命百分比」，
@@ -1274,12 +1241,6 @@ public sealed class StorageViewModel : SensorPageViewModel
     }
 
     /// <summary>起一次扩展 SMART 读取（同步入口：先把加载态画出来，再后台跑）。</summary>
-    /// <remarks>
-    /// <b>为什么把加载态放在发请求之前</b>：卡壳立即打开（保住 <c>HasSelection</c> 的即时断言与
-    /// uicap 4 s 截图口径），卡内字段区立刻进入「…」，不会先闪一下旧的描述符值。
-    /// 异常在 <see cref="LoadDetailAsync"/> 内收敛：这里被同步命令 fire-and-forget 调用，
-    /// 漏出去就是"点一下程序崩"。
-    /// </remarks>
     private Task StartDetailLoad(StoragePartitionView row, long generation)
     {
         var (serial, model, hasUnambiguousIdentity) = IdentityOf(row);

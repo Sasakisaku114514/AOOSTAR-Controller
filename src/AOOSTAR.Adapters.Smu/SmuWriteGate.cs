@@ -19,9 +19,7 @@ public interface ISmuWriteGate
     SmuWriteGateVerdict Evaluate();
 }
 
-/// <summary>
-/// 395 三层硬闸（SDS v1.1 §18.5 / 计划 v0.4 §1）。
-/// </summary>
+/// <summary>395 三层硬闸（SDS v1.1 §18.5 / 计划 v0.4 §1）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是三层而不是一层</b>：任何单独一层都能被"人"绕过——编译期闸挡不住"在 395 上跑
@@ -49,9 +47,7 @@ public sealed class SmuWriteGate : ISmuWriteGate
     /// <summary>解锁值：只有字面量 <c>1</c> 才算解锁（<c>true</c>/<c>yes</c> 一律不放行）。</summary>
     public const string AllowWriteValue = "1";
 
-    /// <summary>
-    /// 运行期"立刻停写"开关：机器级环境变量，值为 <c>1</c> 时无论其它层是否放行一律拒写。
-    /// </summary>
+    /// <summary>运行期"立刻停写"开关：机器级环境变量，值为 <c>1</c> 时无论其它层是否放行一律拒写。</summary>
     /// <remarks>
     /// <b>为什么要有它</b>（2026-11-13 审核 P1-4）：服务进程是功耗写的生产主体，组合根把
     /// <c>AOOSTAR_ALLOW_SMU_WRITE</c> 短路成常量 <c>"1"</c>（否则服务永远写不了），代价是

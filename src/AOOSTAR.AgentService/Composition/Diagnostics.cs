@@ -6,9 +6,7 @@ using AOOSTAR.AgentService.Host;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 控制台诊断（<b>服务模式与控制台模式共用</b>）。
-/// </summary>
+/// <summary>控制台诊断（<b>服务模式与控制台模式共用</b>）。</summary>
 /// <remarks>
 /// <para>
 /// <b>服务模式黑洞警告（M4-C 裁决，B5/B6）</b>：服务进程没有控制台，本实现的服务模式输出
@@ -128,9 +126,7 @@ public sealed class FileDiagnostics : IHostDiagnostics
     }
 }
 
-/// <summary>
-/// 审计链门面：把 <see cref="AuditWriter"/> 的 fail-closed 异常收敛成返回值。
-/// </summary>
+/// <summary>审计链门面：把 <see cref="AuditWriter"/> 的 fail-closed 异常收敛成返回值。</summary>
 /// <remarks>
 /// <b>为什么宿主侧不复用协议层那套 fail-closed</b>：协议层可以「审计不可用 → 拒绝这次写」，
 /// 因为写还没发生。而宿主记的是已经发生的事实（服务启动、熔断、管道故障），

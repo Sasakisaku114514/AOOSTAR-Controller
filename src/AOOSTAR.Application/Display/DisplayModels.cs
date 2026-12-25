@@ -51,21 +51,7 @@ public readonly record struct DisplayMode(int Width, int Height, int RefreshHz, 
     public override string ToString() => $"{Width}x{Height}@{RefreshHz}";
 }
 
-/// <summary>
-/// 扩展态下内置屏相对外接屏的位置（SDS §5.2 阶段 B / §5.9 设置页「相对位置」）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么默认是右侧</b>：370 出厂与既有文档（可行性 §C8）都按"外接在 (0,0)、内置在右"约定；
-/// 默认值必须与既有实测布局一致，否则第一次 <c>EnsureExtendedAsync</c> 会把两块屏平移一次，
-/// 用户看到的是"设置了一下就闪屏"。
-/// </para>
-/// <para>
-/// <b>只影响内置屏的坐标</b>：外接屏默认占据桌面原点 (0,0)——这是<b>默认初始布局</b>而不是硬约束
-/// （B1.5-d §3.5：主屏可被「设为主屏」改到任一屏），所以这里只有两个成员，没有对称形态。
-/// 需要任意偏移时走 <see cref="LayoutOffset"/>（相对主屏定义）。
-/// </para>
-/// </remarks>
+/// <summary>扩展态下内置屏相对外接屏的位置（SDS §5.2 阶段 B / §5.9 设置页「相对位置」）。</summary>
 public enum ExtendedLayout
 {
     /// <summary>内置屏在外接屏右侧：内置摆到 <c>(外接宽, 0)</c>。</summary>
@@ -75,19 +61,7 @@ public enum ExtendedLayout
     BuiltInLeft = 1,
 }
 
-/// <summary>
-/// 一块屏相对<b>主屏</b>（锚）的桌面偏移（B1.5-d §3.5 第 6 条：物理像素，可为负）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么是相对主屏而不是绝对坐标</b>：主屏可任一屏（「设为主屏」），以主屏为 (0,0) 锚后，
-/// 同一份 offset 在"换主屏"与"整体平移"下语义都稳定——UI 画布拖出来的值可以直接存档复放。
-/// </para>
-/// <para>
-/// <b>为什么不用 <c>System.Windows.Point</c></b>：本工程是 <c>net10.0</c>（无 <c>-windows</c>），
-/// Application 层不得引入任何 WPF 类型；两个 int 的 record struct 就是全部所需。
-/// </para>
-/// </remarks>
+/// <summary>一块屏相对<b>主屏</b>（锚）的桌面偏移（B1.5-d §3.5 第 6 条：物理像素，可为负）。</summary>
 public readonly record struct LayoutOffset(int X, int Y);
 
 /// <summary>
@@ -101,9 +75,7 @@ public readonly record struct LayoutOffset(int X, int Y);
 /// </remarks>
 public readonly record struct DisplayAdapterId(string AdapterDeviceName, uint HighPart, uint LowPart);
 
-/// <summary>
-/// 一块显示器（物理或虚拟）的只读视图。
-/// </summary>
+/// <summary>一块显示器（物理或虚拟）的只读视图。</summary>
 /// <param name="GdiDeviceName">
 /// GDI 设备名（形如 <c>\\.\DISPLAY1</c>）。这是跨层<b>唯一</b>的显示器身份：
 /// 句柄值在拓扑变化后可能被回收，且数值不允许进日志（#76.1）。
@@ -127,9 +99,7 @@ public sealed record DisplayTarget(
     bool TargetAvailable,
     DisplayMode? CurrentMode)
 {
-    /// <summary>
-    /// target 编号（<c>DISPLAYCONFIG_PATH_TARGET_INFO.targetId</c> 的纯 <c>uint</c> 投影）。
-    /// </summary>
+    /// <summary>target 编号（<c>DISPLAYCONFIG_PATH_TARGET_INFO.targetId</c> 的纯 <c>uint</c> 投影）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么这一层必须带 id</b>（SDS §4.7 第 8 条 / #79.7）：读回校验要求"活动集合里
@@ -143,9 +113,7 @@ public sealed record DisplayTarget(
     /// </remarks>
     public uint TargetId { get; init; }
 
-    /// <summary>
-    /// 是否为 Windows 主屏（<c>GetMonitorInfo</c> 的 <c>MONITORINFOF_PRIMARY</c> 位）。
-    /// </summary>
+    /// <summary>是否为 Windows 主屏（<c>GetMonitorInfo</c> 的 <c>MONITORINFOF_PRIMARY</c> 位）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不用"源位置 == (0,0)"推断</b>（B1.5-d §3.1）：克隆态两块屏的 Bounds 都在原点，
@@ -172,12 +140,10 @@ public sealed record DisplayTarget(
 /// <param name="IsPhysicalHid">是否物理 HID（#78 的分类结果，应用层不重新分类）。</param>
 public sealed record TouchDeviceView(string DevicePath, string ProductName, string? MonitorGdiName, bool IsPhysicalHid)
 {
-    /// <summary>
-    /// 该触控设备所映射显示器的<b>设备接口路径</b>（<c>\\?\DISPLAY#…</c>），<c>null</c> = 未知。
-    /// </summary>
+    /// <summary>该触控设备所映射显示器的<b>设备接口路径</b>（<c>\\?\DISPLAY#…</c>），<c>null</c> = 未知。</summary>
     /// <remarks>
     /// <para>
-    /// <b>它只是身份，不是绑定入参</b>（SDS §5.7）：绑定 API 是
+    /// <b>它只是身份，不是绑定入参</b>：绑定 API 是
     /// <c>NtUserSetDisplayMapping(handle, HMONITOR)</c>，只吃句柄；实际调用链仍是
     /// path → GDI 名 → <c>HMONITOR</c>。把 path 当入参传下去会在句柄解析那一步直接断掉。
     /// </para>
@@ -212,28 +178,14 @@ public sealed record TouchDeviceView(string DevicePath, string ProductName, stri
 /// </param>
 public sealed record TouchBindingView(TouchDeviceView Device, string? MappedGdiName, DisplayRect DisplayRect)
 {
-    /// <summary>
-    /// 命中（<see cref="MappedGdiName"/> 在显示器列表里解析出）的那块屏；未映射/未命中为 <c>null</c>。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么把整块 <see cref="DisplayTarget"/> 留在视图里</b>：身份比对退化时要用
-    /// <c>IsInternal + TargetId</c>（SDS §5.7），而 <see cref="MappedGdiName"/> 只有一个字符串，
-    /// 拿它回查显示器列表会让 <see cref="TouchBindingMatcher.IsBoundTo"/> 多一个"显示器列表"入参——
-    /// 五个调用点各传一次，任何一处传错（例如传了活动集合而不是全部集合）都会静默变成假判定。
-    /// 命中结果在 <see cref="TouchBindingMatcher.Match"/> 里已经算过，这里原样留下即可。
-    /// </remarks>
+    /// <summary>命中（<see cref="MappedGdiName"/> 在显示器列表里解析出）的那块屏；未映射/未命中为 <c>null</c>。</summary>
     public DisplayTarget? MappedDisplay { get; init; }
 
     /// <summary>本次判定实际使用的身份口径（证据里据此标 <c>identity=path</c> / <c>identity=degraded</c>）。</summary>
     public TouchIdentity Identity { get; init; }
 }
 
-/// <summary>触控绑定判定所使用的显示器身份口径（SDS §5.7）。</summary>
-/// <remarks>
-/// <b>为什么要把它显式写出来</b>：两种口径的可靠性差一个量级，而界面上"✓"长得一样。
-/// 不标出来时，一次"退化成 target 编号"的判定与"按显示器路径逐字相等"的判定在证据里无法区分，
-/// 事后排查"为什么换了个扩展坞就绑错了"时没有任何线索。
-/// </remarks>
+/// <summary>触控绑定判定所使用的显示器身份口径。</summary>
 public enum TouchIdentity
 {
     /// <summary>没有可用的身份口径：未映射，或映射名在本次枚举里找不到那块屏。</summary>
@@ -246,9 +198,7 @@ public enum TouchIdentity
     Degraded = 2,
 }
 
-/// <summary>
-/// 一次 <c>ReadState</c> 的完整显示状态快照。
-/// </summary>
+/// <summary>一次 <c>ReadState</c> 的完整显示状态快照。</summary>
 /// <param name="AllTargets">全部 target（含不可用/不活动的）。</param>
 /// <param name="ActiveTargets">当前活动拓扑里的 target（读回校验的对象，#79.7）。</param>
 /// <param name="BuiltIn">识别出的自带显示器；未识别为 <c>null</c>（不猜）。</param>
@@ -279,9 +229,7 @@ public sealed record DisplayState(
     TopologyKind Topology,
     IReadOnlyList<DisplayTarget> PhysicalExternalTargets);
 
-/// <summary>
-/// 一条显示路径的快照（#80.3 <c>paths[]</c> 的元素）。
-/// </summary>
+/// <summary>一条显示路径的快照（#80.3 <c>paths[]</c> 的元素）。</summary>
 /// <remarks>
 /// <para>
 /// <b>rotation / scaling / scanLineOrdering / refreshRate 必须在这里</b>：395 实测这四项位于
@@ -321,9 +269,7 @@ public sealed record PathSnapshot(
     bool Active,
     uint PathFlags)
 {
-    /// <summary>
-    /// path 生效刷新率的<b>原始有理数分子</b>（<c>DISPLAYCONFIG_RATIONAL.Numerator</c>）。
-    /// </summary>
+    /// <summary>path 生效刷新率的<b>原始有理数分子</b>（<c>DISPLAYCONFIG_RATIONAL.Numerator</c>）。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不能只留 <see cref="RefreshRate"/></b>（M6x 审核 P1-2）：<see cref="DisplayMode.RefreshHz"/>
@@ -343,22 +289,7 @@ public sealed record PathSnapshot(
     public uint RefreshDen { get; init; }
 }
 
-/// <summary>
-/// 模式快照（<c>modes[]</c> 的元素，#80.3）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// 字段足够实现层原序回灌即可：<see cref="InfoType"/> 区分 source/target 模式记录，
-/// <see cref="Id"/> 是该记录的自编号，<see cref="AdapterId"/> 与 <see cref="Width"/> 等是回灌内容。
-/// <b>不裁剪、不重排</b>（#4.7 第 5 条）——裁剪或重排会换来 87 或静默换模式。
-/// </para>
-/// <para>
-/// <b>target 模式的计时参数必须逐字段存</b>（M6x 审核 P1-2）：<see cref="PixelRate"/>、
-/// <see cref="HSyncNum"/>/<see cref="HSyncDen"/>、<see cref="TotalWidth"/>/<see cref="TotalHeight"/>、
-/// <see cref="VideoStandard"/>、<see cref="ScanLineOrdering"/> 都不能由尺寸与刷新率反推。
-/// 反推出来的是一条"自洽但不属于该显示器"的模式：轻则 87，重则被系统改成另一条模式而读回看不出原因。
-/// </para>
-/// </remarks>
+/// <summary>模式快照（<c>modes[]</c> 的元素，#80.3）。</summary>
 /// <param name="InfoType">模式记录类型（source / target）。</param>
 /// <param name="Id">模式记录编号。</param>
 /// <param name="AdapterId">所属适配器。</param>
@@ -385,9 +316,7 @@ public readonly record struct ModeSnapshot(
     uint VsyncNum,
     uint VsyncDen)
 {
-    /// <summary>
-    /// 像素时钟（<c>targetVideoSignalInfo.pixelRate</c>，Hz）。
-    /// </summary>
+    /// <summary>像素时钟（<c>targetVideoSignalInfo.pixelRate</c>，Hz）。</summary>
     /// <remarks>
     /// <b>为什么必须原样存</b>（M6x 审核 P1-2）：它<b>不能</b>由"宽 × 高 × 刷新"推出来——
     /// 那个乘积只是可见像素率，真实像素时钟还含消隐（1920×1080@60 是 148.5 MHz，不是 124.4 MHz）。
@@ -433,9 +362,7 @@ public sealed record DisplayConfigBackup(
     TopologyKind Topology,
     DateTimeOffset CapturedAt);
 
-/// <summary>
-/// <c>pending-topology.json</c> 的阶段（SDS #80.3 的 <c>phase</c> 字段，取值钉死为三个）。
-/// </summary>
+/// <summary><c>pending-topology.json</c> 的阶段（SDS #80.3 的 <c>phase</c> 字段，取值钉死为三个）。</summary>
 /// <remarks>
 /// <b>为什么阶段必须落盘</b>：看门狗的兜底判据是「<c>deadlineUtc</c> 已过 ∧ <c>phase != committed</c>」。
 /// 若不带阶段，UI 正常提交之后那一份残留文件会让看门狗在下一次启动时把一份<b>用户已经确认过</b>的
@@ -453,9 +380,7 @@ public enum PendingPhase
     Committed = 2,
 }
 
-/// <summary>
-/// pending 的<b>变更种类</b>（B3b-1：拓扑变更 / 分辨率变更共用同一份 pending）。
-/// </summary>
+/// <summary>pending 的<b>变更种类</b>（B3b-1：拓扑变更 / 分辨率变更共用同一份 pending）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不做成两个文件</b>（<c>pending-topology.json</c> + <c>pending-mode.json</c>）：
@@ -479,9 +404,7 @@ public enum PendingKind
     Mode = 1,
 }
 
-/// <summary>
-/// 模式 pending 的回滚依据：<b>哪块屏</b> + <b>改之前的具体宽×高</b>。
-/// </summary>
+/// <summary>模式 pending 的回滚依据：<b>哪块屏</b> + <b>改之前的具体宽×高</b>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不复用 <see cref="DisplayConfigBackup"/> 的整套快照</b>：分辨率变更只动了这块屏的
@@ -503,9 +426,7 @@ public readonly record struct PendingModeTarget(string GdiDeviceName, int Width,
     public override string ToString() => $"{GdiDeviceName} {Width}x{Height}";
 }
 
-/// <summary>
-/// <c>pending-topology.json</c> 的内容（SDS #80.3 的 schema v1，纯数据投影）。
-/// </summary>
+/// <summary><c>pending-topology.json</c> 的内容（SDS #80.3 的 schema v1，纯数据投影）。</summary>
 /// <remarks>
 /// <para>
 /// 这份文件是"未完成的拓扑变更"的唯一凭证：UI 与看门狗<b>都</b>只通过它判断"是否需要回滚"，
@@ -588,15 +509,6 @@ public sealed record DisplayOperationResult(bool Ok, DisplayCode Code, string Me
 }
 
 /// <summary>触控<b>自动</b>重绑（B1.5-d §3.2 quiet 内层函数）的子结果状态。</summary>
-/// <remarks>
-/// <para>
-/// <b>为什么不是复用 <see cref="DisplayCode"/></b>：自动重绑是"成功拓扑的下游补偿动作"，
-/// 它的三种结局（绑好 / 没什么可绑 / 绑失败）与"拓扑操作本身的成败"是两个维度；
-/// 混进 <see cref="DisplayCode"/> 会让调用方把"没绑"误读成"没切"。
-/// 失败时的<b>原因码</b>仍用 <see cref="DisplayCode"/>（端口码原样透出，#81.2），见
-/// <see cref="TouchRebindOutcome.Code"/>。
-/// </para>
-/// </remarks>
 internal enum TouchRebindStatus
 {
     /// <summary>重绑已执行且读回确认全部绑上。</summary>

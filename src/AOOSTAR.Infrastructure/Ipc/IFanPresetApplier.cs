@@ -1,8 +1,6 @@
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// 出厂风扇曲线预设的应用入口（<c>fan.preset</c> 的唯一依赖）。
-/// </summary>
+/// <summary>出厂风扇曲线预设的应用入口（<c>fan.preset</c> 的唯一依赖）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要这个端口</b>：预设的落地分两半——首拍立即写（分派器经既有写队列做，
@@ -19,9 +17,7 @@ namespace AOOSTAR.Infrastructure.Ipc;
 /// </remarks>
 public interface IFanPresetApplier
 {
-    /// <summary>
-    /// 按当前关键温度代入预设曲线，求首拍应下发的占空比。
-    /// </summary>
+    /// <summary>按当前关键温度代入预设曲线，求首拍应下发的占空比。</summary>
     /// <param name="presetKey">领域稳定键。</param>
     /// <returns>
     /// 首拍占空比；<b>无有效关键温度或键未知时为 <c>null</c></b>——没有温度就没有可信的档位，

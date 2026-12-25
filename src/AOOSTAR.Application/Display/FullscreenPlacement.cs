@@ -1,8 +1,6 @@
 namespace AOOSTAR.Application.Display;
 
-/// <summary>
-/// 全屏摆放的几何计算（SDS §5.7 #73.2–#73.4、#75.4）。
-/// </summary>
+/// <summary>全屏摆放的几何计算。</summary>
 /// <remarks>
 /// <para>
 /// <b>只算，不做</b>：真正的 <c>SetWindowPos</c> 在 UI 层（那需要窗口句柄，而句柄不许进
@@ -17,11 +15,9 @@ namespace AOOSTAR.Application.Display;
 /// </remarks>
 public static class FullscreenPlacement
 {
-    /// <summary>
-    /// 窗口化排障态的窗口宽（物理像素）。
-    /// </summary>
+    /// <summary>窗口化排障态的窗口宽（物理像素）。</summary>
     /// <remarks>
-    /// <b>1280 是按"页签格仍然可读"取的</b>（SDS §5.5 / U-04）：内容坐标系恒为 1920 设计 DIP，
+    /// <b>1280 是按"页签格仍然可读"取的</b>：内容坐标系恒为 1920 设计 DIP，
     /// 窗口化后由 <c>LayoutTransform</c> 缩到 <c>1280/1920 = 0.667</c>；等分导航每格 258 设计 DIP
     /// （≈172 物理 px），「图标 32 + 间距 8 + 页名 133」的自然宽 205 设计 DIP 仍装得下，
     /// 122 高的页签缩到 ≈81 物理 px 也仍在 44 DIP 触控下限之上。
@@ -71,15 +67,7 @@ public static class FullscreenPlacement
         return false;
     }
 
-    /// <summary>
-    /// 窗口化窗口在给定视口里的左上角（居中 + 钳进视口）。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么要单独一个函数</b>（SDS §5.5）：旧实现居中到 <c>SystemParameters.WorkArea</c>，
-    /// 那是<b>主屏 = 外接</b>的工作区——内置屏（5 寸面板）上的窗口会跑到用户没在看的那块屏上。
-    /// 视口由调用方按"内置矩形/缓存"算好后传进来，这里只做纯几何，于是"居中到哪块屏"
-    /// 可以被单测钉死，而不必把机器改成双屏。
-    /// </remarks>
+    /// <summary>窗口化窗口在给定视口里的左上角（居中 + 钳进视口）。</summary>
     /// <param name="viewport">居中目标矩形（内置屏整屏矩形，或退化的活动屏矩形）。</param>
     /// <param name="width">窗口宽（物理像素）。</param>
     /// <param name="height">窗口高（物理像素）。</param>

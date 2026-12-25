@@ -4,9 +4,7 @@ using System.Text;
 
 namespace AOOSTAR.Infrastructure.Audit;
 
-/// <summary>
-/// 审计记录的规范化 JSON（SDS §7 规则 4）：<b>哈希链能不能对账，全看这一层。</b>
-/// </summary>
+/// <summary>审计记录的规范化 JSON（SDS §7 规则 4）：<b>哈希链能不能对账，全看这一层。</b></summary>
 /// <remarks>
 /// <para>
 /// 规范形式（写死，改动即等同换链，历史记录全部校验失败）：

@@ -5,7 +5,7 @@ using AOOSTAR.Domain.Power;
 namespace AOOSTAR.Application.Power;
 
 /// <summary>
-/// 开机档位自动恢复（SDS v1.2 §8.6）：宿主在"provider 就绪、IPC 未监听"的窗口调用一次
+/// 开机档位自动恢复：宿主在"provider 就绪、IPC 未监听"的窗口调用一次
 /// <see cref="RunAsync"/>；内部按五步顺序执行，失败不重试。
 /// </summary>
 /// <remarks>
@@ -203,7 +203,7 @@ public sealed class PowerPresetAutoRestore : IPowerPresetAutoRestore
     }
 
     /// <summary>
-    /// 固件基线捕获（SDS v1.2 §8.7.3）：仅当 pending 为 <see cref="PowerTransactionState.Absent"/>
+    /// 固件基线捕获：仅当 pending 为 <see cref="PowerTransactionState.Absent"/>
     /// 且基线文件不存在时，把当前三元组捕获一次、永不覆盖。
     /// </summary>
     /// <remarks>
@@ -343,7 +343,7 @@ public sealed class PowerPresetAutoRestore : IPowerPresetAutoRestore
 }
 
 /// <summary>
-/// 档位自动恢复的宿主侧端口（SDS v1.2 §8.6）：宿主只负责"什么时候跑"（provider 就绪之后、
+/// 档位自动恢复的宿主侧端口：宿主只负责"什么时候跑"（provider 就绪之后、
 /// IPC 监听之前、safe-mode 判定之后），判定全部在实现内。
 /// </summary>
 public interface IPowerPresetAutoRestore

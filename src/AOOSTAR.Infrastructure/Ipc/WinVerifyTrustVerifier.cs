@@ -6,9 +6,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// <c>WinVerifyTrust</c> 实现的 Authenticode 验签（SDS §4.4.2 第 4 步）。
-/// </summary>
+/// <summary><c>WinVerifyTrust</c> 实现的 Authenticode 验签（SDS §4.4.2 第 4 步）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不用 <c>X509Chain</c> 自己拼</b>：Authenticode 的签名不在证书链里，
@@ -145,9 +143,7 @@ public sealed partial class WinVerifyTrustVerifier : IAuthenticodeVerifier
         }
     }
 
-    /// <summary>
-    /// 用<b>非托管块里的那份</b> <see cref="WinTrustData"/> 发一次 <c>WTD_STATEACTION_CLOSE</c>。
-    /// </summary>
+    /// <summary>用<b>非托管块里的那份</b> <see cref="WinTrustData"/> 发一次 <c>WTD_STATEACTION_CLOSE</c>。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不能直接用托管副本</b>：<c>WTD_STATEACTION_VERIFY</c> 会往

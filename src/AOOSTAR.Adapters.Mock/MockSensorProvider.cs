@@ -3,9 +3,7 @@ using AOOSTAR.Domain.Ports;
 
 namespace AOOSTAR.Adapters.Mock;
 
-/// <summary>
-/// 按脚本产出读数的传感器源，供 UI 开发、单测与故障注入使用（SDS §5.6）。
-/// </summary>
+/// <summary>按脚本产出读数的传感器源，供 UI 开发、单测与故障注入使用。</summary>
 /// <remarks>
 /// <para>
 /// <b>它存在的理由是复刻目标机形态，不是「随机造点数据」</b>：
@@ -19,7 +17,7 @@ namespace AOOSTAR.Adapters.Mock;
 /// </para>
 /// <para>
 /// <b>ID 集合恒定</b>：驱动丢失、坏值、能力不支持都只改变每条的 <c>State</c>/<c>Value</c>，
-/// 不改变集合本身——UI 的卡片集合不能随读数抖动（SDS §4.1）。
+/// 不改变集合本身——UI 的卡片集合不能随读数抖动。
 /// </para>
 /// </remarks>
 public sealed class MockSensorProvider : ISensorProvider

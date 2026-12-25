@@ -2,9 +2,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.AgentService.Host;
 
-/// <summary>
-/// 管道端点槽：持有「当前正在监听的端点」，并负责用新实例替换坏掉的那个。
-/// </summary>
+/// <summary>管道端点槽：持有「当前正在监听的端点」，并负责用新实例替换坏掉的那个。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么需要这一层</b>：<c>PipeServer</c> 的生命周期是「建实例 → 接受 → 停止」，

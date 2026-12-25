@@ -4,7 +4,7 @@ namespace AOOSTAR.Domain;
 public sealed record FanCurvePoint(double TempC, double DutyPercent);
 
 /// <summary>
-/// 风扇曲线（SDS §3.4）。插值方式为<b>阶梯保持 + 变化沿限斜率</b>，不做线性插值：
+/// 风扇曲线。插值方式为<b>阶梯保持 + 变化沿限斜率</b>，不做线性插值：
 /// 线性插值会产生未经验证的中间占空比（P0-R1 只验证 20/50/80/100 % 四点）。
 /// </summary>
 /// <remarks>

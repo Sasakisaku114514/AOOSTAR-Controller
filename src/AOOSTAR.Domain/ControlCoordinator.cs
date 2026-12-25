@@ -17,7 +17,7 @@ namespace AOOSTAR.Domain;
 /// <param name="Version">
 /// 版本号：<see cref="ControlState"/> 变化<b>或</b> <see cref="ManualEntryBlocked"/> 翻转时 +1，
 /// 其余情况原样返回。原 v3 只在状态变化时 +1，会让 UI 用版本号判新鲜度时看不到
-/// 「回退失败 → 封锁」这一安全关键事件（SDS v3.1 §3.6 I5）。
+/// 「回退失败 → 封锁」这一安全关键事件。
 /// </param>
 /// <param name="Reason">机器可读的原因串（拒绝原因用 <c>missing:...</c> 标识）。</param>
 public readonly record struct StateChange(
@@ -70,9 +70,7 @@ public interface IFallbackExecutor
 /// <param name="Error">失败时的错误码。</param>
 public sealed record FallbackOutcome(bool Written, bool Verified, double? ReadbackPercent, ErrorCode Error);
 
-/// <summary>
-/// 回退状态机（SDS §3.6）：<b>纯决策 + 外部执行器 + 单线程入口</b>。
-/// </summary>
+/// <summary>回退状态机：<b>纯决策 + 外部执行器 + 单线程入口</b>。</summary>
 /// <remarks>
 /// <para>
 /// <see cref="Handle"/> 是<b>总函数</b>：对 <see cref="ControlState"/> × <see cref="ControlEvent"/>
@@ -84,7 +82,7 @@ public sealed record FallbackOutcome(bool Written, bool Verified, double? Readba
 /// <para>
 /// 未实现的组合<b>不得</b>静默通过：三处 <c>switch</c> 的 default 分支会 <see cref="Debug.Fail(string)"/>
 /// （Debug 期直接炸出来，Release 期被编译掉，保持总函数性），并返回固定串
-/// <c>"unknown-event"</c> / <c>"unknown-state"</c> 供测试白名单拦截（SDS v3.1 §3.6 I4）。
+/// <c>"unknown-event"</c> / <c>"unknown-state"</c> 供测试白名单拦截。
 /// </para>
 /// <para>线程约束：只允许 ControlWorker 单线程调用，因此内部无锁。</para>
 /// </remarks>

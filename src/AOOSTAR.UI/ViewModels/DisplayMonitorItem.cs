@@ -5,9 +5,7 @@ using AOOSTAR.UI.Services.Localization;
 
 namespace AOOSTAR.UI.ViewModels;
 
-/// <summary>
-/// 设置页逐显示器列表的一行（B1.5-d）：友好名、内置/外接、连接状态、主屏徽标、分辨率、相对位置。
-/// </summary>
+/// <summary>设置页逐显示器列表的一行（B1.5-d）：友好名、内置/外接、连接状态、主屏徽标、分辨率、相对位置。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么是不可变的普通对象而不是带通知的 VM</b>：列表在每次 <see cref="SettingsViewModel.Refresh"/>

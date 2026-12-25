@@ -28,9 +28,7 @@ public sealed class MockFanChannel
     /// <summary>软件占空比窗口下界（百分比）。</summary>
     public int RawMin { get; init; }
 
-    /// <summary>
-    /// 软件占空比窗口上界（<b>百分比</b>，默认 100）。
-    /// </summary>
+    /// <summary>软件占空比窗口上界（<b>百分比</b>，默认 100）。</summary>
     /// <remarks>
     /// 曾经默认 255（8 位寄存器的原始上限），但 <see cref="AOOSTAR.Domain.Ports.FanChannel.RawMin"/>/
     /// <c>RawMax</c> 的语义是「百分比窗口」：SuperIO 路径上 LHM 用 <c>new Control(sensor, settings, 0, 100)</c>

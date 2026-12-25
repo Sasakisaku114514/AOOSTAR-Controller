@@ -3,9 +3,7 @@ using Microsoft.Win32;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 把"显卡名"映射到显存总量（MB）。来源：注册表 <c>HardwareInformation.qwMemorySize</c>。
-/// </summary>
+/// <summary>把"显卡名"映射到显存总量（MB）。来源：注册表 <c>HardwareInformation.qwMemorySize</c>。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么不用 DXGI</b>：服务是 LocalSystem、跑在 session 0，没有图形会话。

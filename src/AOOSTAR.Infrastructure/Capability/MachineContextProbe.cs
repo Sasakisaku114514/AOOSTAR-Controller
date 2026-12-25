@@ -6,9 +6,7 @@ using Microsoft.Win32;
 
 namespace AOOSTAR.Infrastructure.Capability;
 
-/// <summary>
-/// 机器的匹配上下文探测（SDS §4.5 <c>match</c> 的五个维度）。
-/// </summary>
+/// <summary>机器的匹配上下文探测（SDS §4.5 <c>match</c> 的五个维度）。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么下沉到 Infrastructure（M5 批次 2）</b>：Guardian 是独立进程，不引用 AgentService，
@@ -76,9 +74,7 @@ public static class MachineContextProbe
             Sac: NormalizeGuard(sac));
     }
 
-    /// <summary>
-    /// DeviceGuard 返回值的归一化（SDS §5.5 #67，钉死）：<b>0→0、1→1、2→null、其他→null</b>。
-    /// </summary>
+    /// <summary>DeviceGuard 返回值的归一化（SDS §5.5 #67，钉死）：<b>0→0、1→1、2→null、其他→null</b>。</summary>
     /// <remarks>
     /// 2 = AuditMode（HVCI）/ Evaluation（SAC），是「未强制/观察期」的暧昧态——把它当 1（Enforce）
     /// 放行等于用「大概已经开了」替代「已验证」，违反 fail-closed；把它当 0（Off）则会在
@@ -179,9 +175,7 @@ public static class MachineContextProbe
         }
     }
 
-    /// <summary>
-    /// 从 <c>Win32_DeviceGuard</c> 实例读一个原始属性值；<b>属性不在实例上时返回 <c>null</c> 而不是抛</b>。
-    /// </summary>
+    /// <summary>从 <c>Win32_DeviceGuard</c> 实例读一个原始属性值；<b>属性不在实例上时返回 <c>null</c> 而不是抛</b>。</summary>
     /// <remarks>
     /// <para>
     /// <b>为什么不用 <c>GetPropertyValue</c></b>（M6 B0 真机缺陷）：WMI 对空值属性是**整个键不返回**，

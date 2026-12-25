@@ -2,9 +2,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace AOOSTAR.Infrastructure.Ipc;
 
-/// <summary>
-/// Authenticode 验签失败的<b>可区分</b>原因。
-/// </summary>
+/// <summary>Authenticode 验签失败的<b>可区分</b>原因。</summary>
 /// <remarks>
 /// <para>
 /// <b>为什么必须区分</b>（SDS §4.4.2 第 4 步）：<see cref="NoSignature"/> 与
@@ -77,9 +75,7 @@ public sealed record AuthenticodeResult(bool Verified, string? SignerThumbprint,
             : $"authenticode-failed:{Failure}:0x{Win32Error:X8}";
 }
 
-/// <summary>
-/// Authenticode 验签（SDS §4.4.2 第 4 步）。
-/// </summary>
+/// <summary>Authenticode 验签（SDS §4.4.2 第 4 步）。</summary>
 /// <remarks>
 /// 抽象成接口是为了让七步校验链的其余六步能在<b>没有签名产物</b>的环境里被测试
 /// （测试宿主的 <c>testhost.exe</c> 没有签名，也不可能为每次 CI 运行去签一次）。
