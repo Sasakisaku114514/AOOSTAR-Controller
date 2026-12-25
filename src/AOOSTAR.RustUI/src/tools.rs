@@ -46,6 +46,8 @@ struct Prompt {
 }
 #[derive(Clone, Deserialize)]
 struct Row {
+    #[serde(default)]
+    controls: Vec<String>,
     label: String,
     value: String,
     op: String,
@@ -159,6 +161,109 @@ impl Tools {
             self.submit(c, op, -1, x, y);
         }
     }
+    fn preference_row(&mut self, ui: &mut Ui, b: &Board, c: &Console, row: &Row) {
+        let s = b.s;
+        let t = b.t;
+        let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), 94. * s), Sense::hover());
+        let b = b.section(ui, area.min);
+        b.rect(area, 12., t.bg);
+        let mid = area.center().y;
+        let toggle = row.controls.len() == 1;
+        let left = if toggle {
+            area.right() - 86. * s
+        } else {
+            area.left() + area.width() * 0.36
+        };
+        let text = |y: f32| {
+            Rect::from_min_max(
+                pos2(area.left() + 22. * s, y - 13. * s),
+                pos2(left - 16. * s, y + 13. * s),
+            )
+        };
+        let heading = if row.value.is_empty() {
+            mid
+        } else {
+            mid - 14. * s
+        };
+        b.fit_raw(text(heading), &row.label, 18., true, t.fg);
+        if !row.value.is_empty() {
+            b.fit_raw(text(mid + 15. * s), &row.value, 15., false, t.muted);
+        }
+        let step = (area.right() - left - 10. * s) / row.controls.len() as f32;
+        for (i, op) in row.controls.iter().enumerate() {
+            let Some(a) = c.actions.iter().find(|a| a.op == *op) else {
+                continue;
+            };
+            let rect = Rect::from_center_size(
+                pos2(left + (i as f32 + 0.5) * step, mid),
+                vec2(step - 10. * s, 46. * s),
+            );
+            let enabled = ui.is_enabled() && self.can_trigger(c, a);
+            let hit = ui.interact(
+                if toggle { area } else { rect },
+                ui.id().with(op),
+                if enabled {
+                    Sense::click()
+                } else {
+                    Sense::hover()
+                },
+            );
+            let hit = if enabled {
+                hit.on_hover_cursor(CursorIcon::PointingHand)
+            } else {
+                hit
+            };
+            let highlight = if enabled { t.accent } else { t.muted };
+            if toggle {
+                let track = Rect::from_center_size(rect.center(), vec2(54., 30.) * s);
+                b.rect(track, 15., if a.active { highlight } else { t.line });
+                let dx = if a.active { 12. } else { -12. };
+                b.p.circle_filled(
+                    track.center() + vec2(dx * s, 0.),
+                    11. * s,
+                    if a.active { t.bg } else { t.fg },
+                );
+                if hit.hovered() && enabled {
+                    b.stroke(area, 12., t.accent);
+                }
+            } else {
+                b.rect(rect, 9., if a.active { t.subtle } else { t.panel });
+                b.stroke(
+                    rect,
+                    9.,
+                    if a.active || (enabled && hit.hovered()) {
+                        highlight
+                    } else {
+                        t.line
+                    },
+                );
+                let fg = if a.active {
+                    highlight
+                } else if enabled {
+                    t.fg
+                } else {
+                    t.muted
+                };
+                b.center_fit_raw(rect.shrink(7. * s), &a.label, 15., a.active, fg);
+            }
+            if enabled && hit.clicked() && (toggle || !a.active) {
+                if a.confirm.is_empty() {
+                    self.trigger(c, op);
+                } else {
+                    self.confirm = Some(a.clone());
+                }
+            }
+        }
+    }
+
+    fn can_trigger(&self, c: &Console, a: &Action) -> bool {
+        a.enabled
+            && !c.busy
+            && self
+                .pending
+                .is_none_or(|p| p.elapsed() > Duration::from_millis(350))
+    }
+
     fn contents(&mut self, ui: &mut Ui, b: &Board, c: &Console) {
         let s = b.s;
         let t = b.t;
@@ -224,10 +329,16 @@ impl Tools {
             }
             _ => (),
         }
+        for row in c.rows.iter().filter(|row| !row.controls.is_empty()) {
+            self.preference_row(ui, b, c, row);
+        }
         if !c.actions.is_empty() {
             ui.add_space(7. * s);
             ui.horizontal_wrapped(|ui| {
                 for a in &c.actions {
+                    if c.rows.iter().any(|r| r.controls.contains(&a.op)) {
+                        continue;
+                    }
                     if self.page == "fan"
                         && !matches!(a.op.as_str(), "new" | "save" | "copy" | "delete" | "revert")
                     {
@@ -263,17 +374,7 @@ impl Tools {
                         .stroke(Stroke::new(s, if a.active { t.accent } else { t.line }))
                         .corner_radius(9.)
                         .min_size(vec2(104. * s, 43. * s));
-                    if ui
-                        .add_enabled(
-                            a.enabled
-                                && !c.busy
-                                && self
-                                    .pending
-                                    .is_none_or(|p| p.elapsed() > Duration::from_millis(350)),
-                            button,
-                        )
-                        .clicked()
-                    {
+                    if ui.add_enabled(self.can_trigger(c, a), button).clicked() {
                         if a.op == "watts" {
                             let mut ask = a.clone();
                             ask.confirm =
@@ -293,7 +394,7 @@ impl Tools {
             ui.label(c.label(8));
         }
         for (i, r) in c.rows.iter().enumerate() {
-            if self.page == "fan" && r.op != "profile" {
+            if !r.controls.is_empty() || (self.page == "fan" && r.op != "profile") {
                 continue;
             }
             let tint = if r.active { t.accent } else { t.fg };
@@ -822,6 +923,71 @@ mod tests {
             assert!(!app.tools.active() && app.page == Page::Storage);
             SENT.with_borrow(|sent| assert_eq!(sent.as_slice(), ["view-close"]));
         }
+    }
+
+    #[test]
+    fn grouped_preferences_respect_enabled_selection_and_busy_state() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        let mut tools = Tools::default();
+        tools.open("settings");
+        let mut c: Console = serde_json::from_value(json!({
+            "page":"settings", "title":"Preferences",
+            "rows":[
+                {"label":"Start", "value":"", "op":"", "index":0, "active":false, "controls":["start"]},
+                {"label":"Fan", "value":"Ask", "op":"", "index":0, "active":false, "controls":["ask","always","never"]}
+            ],
+            "actions":(["start","ask","always","never"]).map(|op|json!({
+                "op":op,"label":op,"active":op=="ask","enabled":op!="always","confirm":""
+            }))
+        })).unwrap();
+        let mut click = |c: &Console, x, y, expected: Option<&str>| {
+            tools.pending = None;
+            SENT.with_borrow_mut(Vec::clear);
+            let pos = pos2(x, y);
+            let mut draw = |events| {
+                let _ = ctx.run(
+                    RawInput {
+                        events,
+                        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        CentralPanel::default()
+                            .frame(egui::Frame::NONE)
+                            .show(ctx, |ui| {
+                                let mut fields = ui.new_child(UiBuilder::new());
+                                let b = Board::new(ui, palette(false), 1280., 800.);
+                                tools.show(&b, &mut fields, c, true, &[]);
+                            });
+                    },
+                );
+            };
+            draw(vec![]);
+            draw(vec![Event::PointerMoved(pos)]);
+            for pressed in [true, false] {
+                draw(vec![Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Modifiers::NONE,
+                }]);
+            }
+            SENT.with_borrow(|sent| {
+                assert_eq!(sent.len(), usize::from(expected.is_some()), "{x}, {y}");
+                if let Some(op) = expected {
+                    let cmd: serde_json::Value =
+                        serde_json::from_str(sent[0].strip_prefix("ui:").unwrap()).unwrap();
+                    assert_eq!(cmd["op"], op);
+                }
+            });
+        };
+        click(&c, 1170., 231., Some("start"));
+        click(&c, 710., 334., None);
+        click(&c, 905., 334., None);
+        click(&c, 1100., 334., Some("never"));
+        c.busy = true;
+        click(&c, 1170., 231., None);
     }
 
     #[test]

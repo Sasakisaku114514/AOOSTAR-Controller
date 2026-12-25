@@ -553,37 +553,46 @@ impl Desktop {
         hit
     }
 
-    fn compact_style(&self, b: &Board) {
-        b.fit(b.r(730., 287., 142., 42.), "小窗样式", 16., true, b.t.fg);
-        for (x, cmd, label, active) in [
-            (877., "compact-panel", "小屏看板", self.frame.panel_window()),
-            (
-                1052.,
-                "compact-capsule",
-                "悬浮胶囊",
-                self.frame.prefer_capsule,
-            ),
-        ] {
-            let hit = Self::choice(b, b.r(x, 287., 165., 42.), cmd, label, active);
-            if hit.clicked() && (!active || self.frame.style_unsaved) {
-                send(cmd);
+    fn window_preferences(&self, b: &Board, capsule: bool) {
+        let t = b.t;
+        let panel = self.frame.panel();
+        b.panel(b.r(251., 379., 996., 126.));
+        if panel && capsule {
+            b.line((279., 440.), (1219., 440.), 1., t.line);
+        }
+        if panel {
+            let mid = if capsule { 410. } else { 442. };
+            b.fit(b.r(279., mid - 15., 282., 30.), "小窗样式", 19., true, t.fg);
+            for (x, cmd, label, active) in [
+                (586., "compact-panel", "小屏看板", self.frame.panel_window()),
+                (
+                    908.,
+                    "compact-capsule",
+                    "悬浮胶囊",
+                    self.frame.prefer_capsule,
+                ),
+            ] {
+                let hit = Self::choice(b, b.r(x, mid - 21., 311., 42.), cmd, label, active);
+                if hit.clicked() && (!active || self.frame.style_unsaved) {
+                    send(cmd);
+                }
             }
         }
-    }
-
-    fn capsule_policy(&self, b: &Board) {
-        let t = b.t;
+        if !capsule {
+            return;
+        }
+        let mid = if panel { 472. } else { 442. };
         b.fit(
-            b.r(280., 432., 302., 22.),
+            b.r(279., mid - 25., 286., 25.),
             "应用全屏时的悬浮小窗",
-            16.,
+            18.,
             true,
             t.fg,
         );
         b.fit(
-            b.r(280., 456., 302., 22.),
+            b.r(279., mid + 3., 286., 21.),
             "鼠标穿透，退出全屏后可操作",
-            13.,
+            14.,
             false,
             t.muted,
         );
@@ -595,7 +604,7 @@ impl Desktop {
         .into_iter()
         .enumerate()
         {
-            let rect = b.r(595. + 211. * i as f32, 434., 201., 42.);
+            let rect = b.r(586. + 215. * i as f32, mid - 21., 203., 42.);
             let active = key == capsule::policy(&self.frame.capsule_fullscreen);
             let hit = Self::choice(b, rect, command, label, active);
             if hit.clicked() && (!active || self.frame.capsule_unsaved) {
@@ -610,23 +619,28 @@ impl Desktop {
             self.languages(b);
             return;
         }
-        b.panel(b.r(251., 91., 996., 164.));
-        b.icon(293., 133., '\u{e770}', 19., t.accent);
-        b.text(318., 133., "当前设备", 16., false, t.muted);
-        let name = self.frame.profile_name(if self.frame.selected == "auto" {
-            &self.frame.detected
-        } else {
-            &self.frame.selected
-        });
+        b.panel(b.r(251., 91., 996., 110.));
+        b.rect(b.r(279., 116., 60., 60.), 14., t.subtle);
+        b.icon(309., 146., '\u{e770}', 29., t.accent);
+        let name = self
+            .frame
+            .profile_name(if self.frame.selected == "auto" {
+                &self.frame.detected
+            } else {
+                &self.frame.selected
+            })
+            .unwrap_or_else(|| i18n::tr("本机设备"));
+        let width = b.text_width(name, 24., true).min(460.);
+        b.fit_raw(b.r(359., 111., width, 36.), name, 24., true, t.fg);
         b.fit(
-            b.r(280., 153., 730., 48.),
-            name.unwrap_or("本机设备"),
-            27.,
-            true,
-            t.fg,
+            b.r(375. + width, 113., 180., 32.),
+            "当前设备",
+            15.,
+            false,
+            t.accent,
         );
-        b.fit(
-            b.r(280., 200., 693., 37.),
+        b.fit_raw(
+            b.r(359., 150., 645., 30.),
             &self.live.cpu_name,
             16.,
             false,
@@ -634,7 +648,7 @@ impl Desktop {
         );
         if b.act(
             "settings-picker",
-            b.r(1034., 149., 183., 47.),
+            b.r(1036., 122., 183., 48.),
             "选择机型",
             true,
         ) {
@@ -642,33 +656,32 @@ impl Desktop {
         }
 
         let capsule = !self.frame.panel_window() && (self.hosted || cfg!(feature = "preview"));
-        b.panel(b.r(251., 275., 996., 218.));
-        if self.frame.panel() {
-            self.compact_style(b);
+        let window = self.frame.panel() || capsule;
+        if window {
+            self.window_preferences(b, capsule);
         }
-        if capsule {
-            self.capsule_policy(b);
-        }
-        b.text(280., 313., "外观", 20., true, t.fg);
+        let height = if window { 146. } else { 288. };
+        let mid = 217. + height / 2.;
+        b.panel(b.r(251., 217., 996., height));
+        b.fit(b.r(279., mid - 32., 286., 30.), "外观", 20., true, t.fg);
+        let unsaved = self.frame.theme_unsaved
+            || (capsule && self.frame.capsule_unsaved)
+            || (self.frame.panel() && self.frame.style_unsaved);
+        let hint = if unsaved {
+            "偏好未能写入，仅本次生效"
+        } else if !self.hosted {
+            "独立监控仅本次生效"
+        } else if self.frame.panel_window() {
+            "桌面与四季小窗同步"
+        } else {
+            "桌面与悬浮球同步"
+        };
         b.fit(
-            b.r(380., 293., 330., 40.),
-            if self.frame.theme_unsaved
-                || (capsule && self.frame.capsule_unsaved)
-                || (self.frame.panel() && self.frame.style_unsaved)
-            {
-                "偏好未能写入，仅本次生效"
-            } else if self.hosted {
-                if self.frame.panel_window() {
-                    "桌面与四季小窗同步"
-                } else {
-                    "桌面与悬浮球同步"
-                }
-            } else {
-                "独立监控仅本次生效"
-            },
-            15.,
+            b.r(279., mid + 6., 286., 26.),
+            hint,
+            14.,
             false,
-            t.muted,
+            if unsaved { t.accent } else { t.muted },
         );
         let theme = if self.hosted {
             self.frame.theme.as_str()
@@ -685,9 +698,8 @@ impl Desktop {
         .into_iter()
         .enumerate()
         {
-            let x = 279. + i as f32 * 318.;
-            let (y, height) = if capsule { (339., 82.) } else { (348., 117.) };
-            let r = b.r(x, y, 303., height);
+            let x = 586. + i as f32 * 215.;
+            let r = b.r(x, mid - 55., 203., 110.);
             let active = theme == option;
             let can_use = self.hosted || i != 0;
             let hit = b.hit(&format!("theme-{i}"), r);
@@ -701,9 +713,9 @@ impl Desktop {
                     t.line
                 },
             );
-            let mid = y + height / 2.;
-            let mut preview = b.section(b.ui, b.pos(x + 19., mid - (height - 22.) / 2.));
-            preview.layout.y *= (height - 22.) / 79.;
+            let mut preview =
+                b.section(b.ui, b.pos(x + 101.5, mid - 12.) - vec2(36., 29.625) * b.s);
+            preview.layout = Vec2::splat(b.s * 0.75);
             for part in 0..2 {
                 let light = match i {
                     0 => part == 1,
@@ -721,16 +733,21 @@ impl Desktop {
                 paint.rect_filled(preview.r(63., 37., 26., 35.), 4. * b.s, sample.panel);
             }
             b.stroke(preview.r(0., 0., 96., 79.), 7., t.line);
-            b.text(
-                x + 137.,
-                mid,
+            b.center_fit(
+                b.r(x + 9., mid + 20., 185., 26.),
                 label,
-                17.,
+                16.,
                 true,
-                if can_use { t.fg } else { t.muted },
+                if !can_use {
+                    t.muted
+                } else if active {
+                    t.accent
+                } else {
+                    t.fg
+                },
             );
             if active {
-                b.icon(x + 271., mid, '\u{e73e}', 18., t.accent);
+                b.icon(x + 181., mid - 34., '\u{e73e}', 16., t.accent);
             }
             if hit.clicked() && can_use && (!active || self.frame.theme_unsaved) {
                 if self.hosted {
@@ -741,19 +758,19 @@ impl Desktop {
             }
         }
         for (i, (label, sub, glyph, action)) in [
-            (
-                "账号、反馈与更新",
-                "登录、提交反馈或检查更新",
-                '\u{e77b}',
-                "account",
-            ),
+            ("显示语言", "桌面、小窗与托盘", '\u{e774}', "language"),
             (
                 "启动与偏好",
                 "开机启动、采样间隔与退出行为",
                 '\u{e713}',
                 "settings",
             ),
-            ("显示语言", "桌面、小窗与托盘", '\u{e774}', "language"),
+            (
+                "账号、反馈与更新",
+                "登录、提交反馈或检查更新",
+                '\u{e77b}',
+                "account",
+            ),
             (
                 "硬件与诊断",
                 "查看设备档案并导出诊断报告",
@@ -764,29 +781,29 @@ impl Desktop {
         .into_iter()
         .enumerate()
         {
-            let x = 251. + (i % 2) as f32 * 508.;
-            let y = 513. + (i / 2) as f32 * 137.;
-            let rect = b.r(x, y, 488., 118.);
+            let x = 251. + (i % 2) as f32 * 506.;
+            let y = 521. + (i / 2) as f32 * 132.;
+            let rect = b.r(x, y, 490., 116.);
             let hit = b.hit(action, rect);
             b.panel(rect);
+            let accent = if i % 2 == 0 { t.accent } else { t.violet };
             if hit.hovered() {
-                b.stroke(rect, 16., t.accent);
+                b.stroke(rect, 16., accent);
             }
-            b.icon(
-                x + 45.,
-                y + 59.,
-                glyph,
-                24.,
-                if i % 2 == 0 { t.accent } else { t.violet },
+            b.rect(
+                b.r(x + 28., y + 35., 46., 46.),
+                12.,
+                accent.gamma_multiply(0.10),
             );
+            b.icon(x + 51., y + 58., glyph, 22., accent);
             let headline = if action == "language" && i18n::active().0 != "en" {
                 format!("{}   /   Language", i18n::tr(label))
             } else {
                 i18n::tr(label).to_owned()
             };
-            b.fit(b.r(x + 83., y + 22., 348., 36.), &headline, 18., true, t.fg);
+            b.fit(b.r(x + 92., y + 23., 339., 36.), &headline, 18., true, t.fg);
             b.fit(
-                b.r(x + 83., y + 60., 348., 36.),
+                b.r(x + 92., y + 58., 339., 36.),
                 if action == "language" {
                     i18n::active().1
                 } else if action == "account" && !self.frame.cloud {
@@ -798,7 +815,13 @@ impl Desktop {
                 false,
                 t.muted,
             );
-            b.icon(x + 450., y + 59., '\u{e76c}', 16., t.muted);
+            b.icon(
+                x + 453.,
+                y + 58.,
+                '\u{e76c}',
+                16.,
+                if hit.hovered() { accent } else { t.muted },
+            );
             if hit.clicked() {
                 if action == "language" {
                     self.language_open = true;
@@ -953,41 +976,41 @@ mod tests {
         assert!(!app.graphics_open);
         app.page = Page::Settings;
         draw(&mut app, vec![]);
-        click(&mut app, 400., 554., &["account"]);
-        click(&mut app, 901., 456., &["dark"]);
-        click(&mut app, 965., 306., &[]);
-        click(&mut app, 1134., 306., &["compact-capsule"]);
+        click(&mut app, 400., 710., &["account"]);
+        click(&mut app, 901., 290., &["dark"]);
+        click(&mut app, 735., 442., &[]);
+        click(&mut app, 1134., 442., &["compact-capsule"]);
         app.frame.prefer_capsule = true;
         draw(&mut app, vec![]);
         assert!(!app.frame.panel_window() && app.frame.touch_mapping());
-        click(&mut app, 901., 456., &["capsule-edge"]);
-        click(&mut app, 965., 306., &["compact-panel"]);
+        click(&mut app, 901., 472., &["capsule-edge"]);
+        click(&mut app, 735., 410., &["compact-panel"]);
         app.frame.prefer_capsule = false;
         app.frame.device.as_mut().unwrap().panel = false;
         draw(&mut app, vec![]);
-        click(&mut app, 901., 456., &["capsule-edge"]);
-        click(&mut app, 1123., 456., &["capsule-top"]);
+        click(&mut app, 901., 442., &["capsule-edge"]);
+        click(&mut app, 1123., 442., &["capsule-top"]);
         app.frame.capsule_fullscreen = "top".into();
-        click(&mut app, 1123., 456., &[]);
-        click(&mut app, 694., 456., &["capsule-hide"]);
+        click(&mut app, 1123., 442., &[]);
+        click(&mut app, 694., 442., &["capsule-hide"]);
         app.frame.cloud = true;
         draw(&mut app, vec![]);
         for (x, y, key) in [
-            (710., 411., "dark"),
-            (1060., 405., "light"),
-            (400., 554., "account"),
+            (865., 290., "dark"),
+            (1060., 290., "light"),
+            (400., 710., "account"),
             (928., 554., "settings"),
             (980., 712., "hardware"),
         ] {
             click(&mut app, x, y, &[key]);
         }
-        click(&mut app, 410., 704., &[]);
+        click(&mut app, 410., 560., &[]);
         assert!(app.language_open);
         click(&mut app, 410., 507., &["locale:en"]);
         click(&mut app, 1100., 172., &[]);
         assert!(!app.language_open);
         app.frame.theme = "Dark".into();
-        click(&mut app, 392., 396., &["system"]);
+        click(&mut app, 685., 290., &["system"]);
     }
 
     #[test]

@@ -239,16 +239,36 @@ internal sealed partial class MainWindow
                 break;
             case "hardware":
             case "panel":
-            case "settings":
-            case "language":
-                title = T(_page == "hardware" ? "Settings.Diagnostics.Title" : "Settings.Software.Title");
+                title = T(_page == "hardware" ? "Settings.Diagnostics.Title" : "Settings.Display.Title");
                 Row("AOOSTAR", _ad);
-                Row(T("Settings.FanTakeover.Title"), T(s.IsFanTakeoverAlways ? "Settings.FanTakeover.Always" : s.IsFanTakeoverNever ? "Settings.FanTakeover.Never" : "Settings.FanTakeover.Ask"));
                 Row(T("Settings.Machine.Title"), s.MachineProfileSummary);
                 Row(T("Platform.Installed"), s.VersionText);
-                Row(T("Settings.Software.RefreshRate"), s.RefreshIntervalMs + " ms");
-                Row(T("Settings.Software.AutoStart"), s.AutoStartText);
-                Row(T("Settings.Diagnostics.Title"), s.ReportPathText);
+                if (_page == "hardware")
+                {
+                    Row("CPU", _cpu.CpuModelText);
+                    foreach (var g in _gpu.Adapters)
+                        if (!g.IsVirtual) Row("GPU", Join(g.Name, g.PciId));
+                    Row(T("Settings.Diagnostics.Title"), s.ReportPathText);
+                    Cmd("report", "Settings.Diagnostics.Generate", s.GenerateReportCommand);
+                    Btn("release-notes", "Platform.NoticeTitle");
+                }
+                else
+                {
+                    Row(T("Settings.Display.Mode"), Join(s.DisplayStatusText, s.DisplayModeHint));
+                    Row(T("Settings.Display.Layout"), s.LayoutHint);
+                }
+                if (s.CanUsePanel) Btn("move", "Platform.Move", s.CanMoveWindows && !s.IsBusy);
+                break;
+            case "settings":
+            case "language":
+                title = T("Settings.Software.Title");
+                void Preference(string key, string value, params string[] controls) =>
+                    rows.Add(new { label = T(key), value, op = "", index = 0, active = false, controls });
+                Preference("Settings.Software.AutoStart", s.AutoStartText, "start");
+                Preference("Settings.CloseConfirm.Title", "", "confirm");
+                Preference("Settings.Software.RefreshRate", s.RefreshIntervalMs + " ms", "slow", "normal", "fast");
+                Preference("Settings.FanTakeover.Title", T(s.IsFanTakeoverAlways ? "Settings.FanTakeover.Always" :
+                    s.IsFanTakeoverNever ? "Settings.FanTakeover.Never" : "Settings.FanTakeover.Ask"), "ask", "always", "never");
                 Btn("release-notes", "Platform.NoticeTitle");
                 Btn("start", "Settings.Software.AutoStart", true, s.AutoStartEnabled);
                 Btn("confirm", "Settings.CloseConfirm.Title", true, s.ConfirmOnClose);
@@ -258,8 +278,6 @@ internal sealed partial class MainWindow
                 Btn("ask", "Settings.FanTakeover.Ask", true, s.IsFanTakeoverAsk);
                 Btn("always", "Settings.FanTakeover.Always", !App.ReadOnly, s.IsFanTakeoverAlways);
                 Btn("never", "Settings.FanTakeover.Never", true, s.IsFanTakeoverNever);
-                Cmd("report", "Settings.Diagnostics.Generate", s.GenerateReportCommand);
-                if (s.CanUsePanel) Btn("move", "Platform.Move", s.CanMoveWindows && !s.IsBusy);
                 break;
         }
         var prompt = _prompt switch
