@@ -33,6 +33,10 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
     /// </summary>
     private static readonly string[] GpuMetricSuffixes =
     [
+        ".shared.used",
+        ".shared.total",
+        ".clock.core",
+        ".clock.memory",
         ".memory.total",
         ".memory.used",
         ".temperature",
@@ -60,19 +64,19 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
     private IReadOnlyList<SensorReading> _readings = Array.Empty<SensorReading>();
     private int _guardianPresent;
     private bool _disposed;
+    private readonly string? _detectedCpu;
 
     /// <summary>按机器级设置的 JSON 文本创建（<c>null</c> 或空串 → <c>{}</c>）。</summary>
     /// <param name="machineSettingsJson">设置文件内容。</param>
-    /// <param name="gpuAdapterSource">
-    /// GPU 适配器枚举源（组合根接 <see cref="Gpu.Infrastructure.GpuAdapterEnumerator.Enumerate"/>）。
-    /// <b>降级为可选增强</b>：列表主来源是逐帧读数（<see cref="UpdateGpuAdapters"/>），
-    /// 它只在首帧到达前兜底、并为「主显」提供口径；<c>null</c> = 未装配（测试场景）。
-    /// </param>
+    /// <param name="gpuAdapterSource">提供 PCI ID、主显示器归属与显存容量。</param>
+    /// <param name="detectedCpu">实机 CPU 的目录标记。</param>
     /// <exception cref="JsonException">设置文件不是合法 JSON（由组合根翻译成配置错误）。</exception>
-    public LiveFacts(string? machineSettingsJson, Func<IReadOnlyList<GpuAdapterInfo>?>? gpuAdapterSource = null)
+    public LiveFacts(string? machineSettingsJson, Func<IReadOnlyList<GpuAdapterInfo>?>? gpuAdapterSource = null,
+        string? detectedCpu = null)
     {
         _settings = JsonDocument.Parse(string.IsNullOrWhiteSpace(machineSettingsJson) ? "{}" : machineSettingsJson);
         _gpuAdapterSource = gpuAdapterSource;
+        _detectedCpu = detectedCpu;
     }
 
     /// <inheritdoc />
@@ -95,19 +99,8 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
     {
         get
         {
-            // 列表的主来源是逐帧读数（SDS §3.3）：UI 的 1 s 节拍就是数据源，插拔在两三帧内可见。
-            // 枚举只在「首帧还没到」时兜底——它答的是「D3D 看到了哪些适配器」，与 LHM 的硬件名
-            // 不一定同名，长期用它会让列表与 GPU 页的其他数据（占用/显存）分成两套身份。
-            var fromFrames = Volatile.Read(ref _gpuAdapters);
-            if (fromFrames is not null)
-            {
-                // 2026-12-03：逐帧路径读不到显存总量（LHM 对部分 N 卡不产 Dedicated Memory），
-                // 用注册表驱动键按名字补；只补 null，已有值不覆盖。
-                // 不用枚举：服务在 session 0，D3DKMT/DXGI 拿不到真实适配器（实测 34 个空名）。
-                return MergeStaticFacts(fromFrames);
-            }
-
-            return ReadEnumeratedAdapters();
+            var frames = Volatile.Read(ref _gpuAdapters);
+            return frames is { Count: > 0 } ? MergeStaticFacts(frames) : ReadEnumeratedAdapters();
         }
     }
 
@@ -332,29 +325,39 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
         return false;
     }
 
-    /// <summary>用注册表驱动键补逐帧缺失的显存总量（只补 null，不覆盖已有值）。</summary>
-    private static IReadOnlyList<GpuAdapterInfo> MergeStaticFacts(IReadOnlyList<GpuAdapterInfo> frames)
+    private IReadOnlyList<GpuAdapterInfo> MergeStaticFacts(IReadOnlyList<GpuAdapterInfo> frames)
     {
+        var enumerated = ReadEnumeratedAdapters() ?? [];
         var merged = new List<GpuAdapterInfo>(frames.Count);
         foreach (var item in frames)
         {
-            if (item.MemoryTotalMb is null && GpuMemorySizeLookup.Shared.For(item.Name) is { } mb)
+            var key = IntegratedGraphics.AdapterKey(item.Name);
+            var unique = frames.Count(f => IntegratedGraphics.AdapterKey(f.Name) == key) == 1;
+            var matches = enumerated.Where(a => !a.IsVirtual && IntegratedGraphics.AdapterKey(a.Name) == key).ToArray();
+            var match = unique && matches.Length == 1 ? matches[0] : null;
+            merged.Add(item with
             {
-                merged.Add(item with { MemoryTotalMb = mb });
-            }
-            else
-            {
-                merged.Add(item);
-            }
+                PciId = match?.PciId,
+                DriverVersion = match?.DriverVersion ?? item.DriverVersion,
+                MemoryTotalMb = item.MemoryTotalMb ?? match?.MemoryTotalMb ??
+                    (unique && matches.Length == 0 ? GpuMemorySizeLookup.Shared.For(item.Name) : null)
+            });
         }
 
+        foreach (var device in enumerated.Where(a => a.IsIntegrated && !a.IsVirtual))
+        {
+            var key = IntegratedGraphics.AdapterKey(device.Name);
+            if (!frames.Any(f => IntegratedGraphics.AdapterKey(f.Name) == key || f.IsIntegrated))
+                merged.Add(device with { IsPrimary = device.IsPrimary && !merged.Any(f => f.IsPrimary) });
+        }
         return merged;
     }
 
     /// <summary>用本帧读数刷新一张卡的静态事实；帧里读不到的字段沿用上一次的已知值。</summary>
-    private static GpuAdapterInfo BuildInfo(string key, GpuFrameGroup group, GpuAdapterInfo? previous)
+    private GpuAdapterInfo BuildInfo(string key, GpuFrameGroup group, GpuAdapterInfo? previous)
     {
         var name = group.Name!;
+        var integrated = IntegratedGraphics.IsIntegratedGpu(name, _detectedCpu);
 
         return new GpuAdapterInfo(
             name,
@@ -363,11 +366,11 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
             DriverVersion: 0,
             IsPrimary: false, // 快照阶段统一按主显口径赋值（见 ResolvePrimaryKey）。
             IsVirtual: name.Contains("virtual", StringComparison.OrdinalIgnoreCase),
-            IsIntegrated: KnownGpuModels.IsIntegratedGpu(name),
+            IsIntegrated: integrated,
             MemoryTotalMb: group.MemoryTotalMb ?? previous?.MemoryTotalMb,
             Id: key,
             // 2026-12-02：链路速率按卡名查一次（内部 60 s 缓存，热插外接卡也能跟上）。
-            PcieLinkText: GpuPcieLinkLookup.Shared.For(name));
+            PcieLinkText: integrated ? null : GpuPcieLinkLookup.Shared.For(name));
     }
 
     /// <summary>
@@ -452,28 +455,5 @@ public sealed class LiveFacts : IProtocolFacts, ILiveFactsSink, IDisposable
 
         // JsonElement 的生命周期绑在文档上：宿主退出时必须释放，否则 250 MB 预算里会多一份设置文件。
         _settings.Dispose();
-    }
-}
-
-/// <summary>核显型号白名单（SDS §3.4，用户裁决）。</summary>
-public static class KnownGpuModels
-{
-    /// <summary>核显型号标记（<c>OrdinalIgnoreCase</c> 子串匹配）。</summary>
-    public static readonly string[] IntegratedMarkers = ["780M", "890M"];
-
-    /// <summary>该硬件名是否命中核显白名单。</summary>
-    public static bool IsIntegratedGpu(string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-
-        foreach (var marker in IntegratedMarkers)
-        {
-            if (name.Contains(marker, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

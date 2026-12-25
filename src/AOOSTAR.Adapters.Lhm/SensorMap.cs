@@ -551,23 +551,6 @@ public sealed partial class SensorMap
 
     // ── GPU ───────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>遍历<b>全部</b> GPU 硬件，按硬件名摘要键产出占用/显存/温度/功率。</summary>
-    /// <remarks>
-    /// <para>
-    /// <b>不再只挑首选卡</b>：外接卡是用户明确要看的（缺陷 #3），只映射一张卡会让 7600M
-    /// 在 GPU 页上根本不存在。旧 id（<c>gpu.load.d3d</c> / <c>gpu.memory.used</c>）另行写出，
-    /// 仍指向主显，且保持原来的 <see cref="PickByName"/> 语义——旧客户端只认它们。
-    /// </para>
-    /// <para>
-    /// <b>温度/功率「有才产出」</b>：890M 实测没有这两类传感器，产出空读数会让 GPU 页渲染
-    /// 一行永远在等的「读取中…」。这里只在传感器<b>存在</b>时写 id，值是否为空由
-    /// <see cref="Emit"/> 的常规规则处理（存在但本拍无值 → null + 陈旧）。
-    /// </para>
-    /// <para>
-    /// <b>显存两项是 MB 原值</b>：<c>GPU Memory Used</c> / <c>D3D Dedicated Memory Total</c> 在 LHM 里
-    /// 是 <c>SmallData</c>，单位已是 MB；走 <c>Data</c>（GiB）×1024 的分支会放大 1024 倍。
-    /// </para>
-    /// </remarks>
     private static void MapGpu(
         IReadOnlyList<LhmSensorSnapshot> snapshot,
         DateTimeOffset at,
@@ -581,14 +564,25 @@ public sealed partial class SensorMap
             .OrderBy(g => g.Key.Name, StringComparer.Ordinal).ThenBy(g => g.Key.Instance, StringComparer.Ordinal)
             .ToList();
 
-        if (gpus.Count == 0)
-        {
-            return;
-        }
-
         MapLegacyGpu(snapshot, at, result, used);
 
         var issuedKeys = new HashSet<string>(StringComparer.Ordinal);
+        if (gpuThermals is not null)
+        {
+            foreach (var sample in gpuThermals)
+            {
+                if (string.IsNullOrWhiteSpace(sample.Name) ||
+                    gpus.Any(g => CanonicalGpuName(g.Key.Name) == CanonicalGpuName(sample.Name)) ||
+                    FindThermal(gpuThermals, sample.Name) is null) continue;
+                if (sample.TemperatureC is > 0 and < 150)
+                {
+                    var thermalKey = GpuKey(sample.Name, issuedKeys);
+                    EmitValue(result, used, $"gpu.{thermalKey}.temperature", SensorKind.Temperature,
+                        UnitCelsius, sample.TemperatureC, sample.Name, at);
+                }
+            }
+        }
+
         foreach (var gpu in gpus)
         {
             var key = GpuKey(gpu.Key.Name, issuedKeys);
@@ -596,72 +590,42 @@ public sealed partial class SensorMap
             // Name-only WDDM samples cannot disambiguate two identical GPUs.
             var thermal = gpus.Count(g => CanonicalGpuName(g.Key.Name) == CanonicalGpuName(gpu.Key.Name)) == 1
                 ? FindThermal(gpuThermals, gpu.Key.Name) : null;
-            var smallData = sensors.Where(s => TypeIs(s.SensorType, TypeSmallData)).ToList();
+            LhmSensorSnapshot? Metric(string type, params string[] names) =>
+                PickByExactName(sensors.Where(s => TypeIs(s.SensorType, type) &&
+                    s.Value is { } value && double.IsFinite(value) && value >= 0), names);
 
-            Emit(
-                result, used, $"gpu.{key}.load", SensorKind.Load, UnitPercent,
-                PickByExactName(sensors.Where(s => TypeIs(s.SensorType, TypeLoad)), "D3D 3D")
-                    ?? PickByExactName(sensors.Where(s => TypeIs(s.SensorType, TypeLoad)), "GPU Core"), at);
-
-            // 优先聚合项 `GPU Memory Used`；个别驱动/LHM 版本只有 D3D 分项，兜底到它，
-            // 否则新 key 的"已用"会一直缺（旧 id 还有值，看起来像新 id 写错了）。
-            Emit(
-                result, used, $"gpu.{key}.memory.used", SensorKind.Memory, UnitMegabyte,
-                PickByExactName(smallData, "GPU Memory Used")
-                    ?? PickByExactName(smallData, "D3D Dedicated Memory Used"), at);
-
-            Emit(
-                result, used, $"gpu.{key}.memory.total", SensorKind.Memory, UnitMegabyte,
-                PickByExactName(smallData, "D3D Dedicated Memory Total"), at);
-
-            // 首个 Temperature/Power：实测同一硬件下可能有多条（如 GPU Core 与 GPU Hot Spot），
-            // 规格只承诺「该卡有一个代表值」，按 SensorIndex 稳定序取第一条，不挑名字。
-            //
-            // LHM 没有温度（本机两张 AMD 卡都是这种形态）时，回填 WDDM 的系统层读数：
-            // 任务管理器的 GPU 温度就来自这条内核接口。按型号规范化后匹配（同一套
-            // CanonicalGpuName：小写、去 (TM)/(R)、只留字母数字），匹配不上就不补——
-            // 宁可没有，也不把 A 卡的温度写到 B 卡上。
-            var lhmTemperature = PickFirst(sensors.Where(s => TypeIs(s.SensorType, TypeTemperature)));
-            if (lhmTemperature is { Value: { } lhmValue } && double.IsFinite(lhmValue))
+            void Add(string suffix, SensorKind kind, string unit, double? value)
             {
-                Emit(
-                    result, used, $"gpu.{key}.temperature", SensorKind.Temperature, UnitCelsius,
-                    lhmTemperature, at);
-            }
-            else if (thermal?.TemperatureC is { } wddmTemperature)
-            {
-                // 只有系统层确实给出读数才补这条 id：没有来源时不产出（不猜、不画空卡），
-                // 与"本机型没有这个传感器"的既有语义保持一致。
-                EmitValue(
-                    result, used, $"gpu.{key}.temperature", SensorKind.Temperature, UnitCelsius,
-                    wddmTemperature, gpu.Key.Name, at);
+                if (value is { } n && double.IsFinite(n))
+                    EmitValue(result, used, $"gpu.{key}.{suffix}", kind, unit, n, gpu.Key.Name, at);
             }
 
-            Emit(
-                result, used, $"gpu.{key}.power", SensorKind.Power, UnitWatt,
-                PickFirst(sensors.Where(s => TypeIs(s.SensorType, TypePower))), at);
+            var load = Metric(TypeLoad, "D3D 3D", "GPU Core", "GPU Utilization")?.Value;
+            if (load is <= 100) Add("load", SensorKind.Load, UnitPercent, load);
 
-            // 2026-12-03：显存频率。LHM 的 AmdGpu 节点不产 Clock（204 的 780M 实测），
-            // 用 WDDM ADAPTERPERFDATA 的 MemoryFrequency（N 卡优先 NVML）回填；读不到（0/缺席）不产出。
-            if (thermal?.MemoryFrequencyMhz is { } wddmMemMhz)
-            {
-                EmitValue(
-                    result, used, $"gpu.{key}.clock.memory", SensorKind.Clock, UnitMegahertz,
-                    wddmMemMhz, gpu.Key.Name, at);
-            }
+            // LHM SmallData 已是 MiB。共享系统内存与专用显存分开统计。
+            Add("memory.used", SensorKind.Memory, UnitMegabyte,
+                Metric(TypeSmallData, "GPU Memory Used", "D3D Dedicated Memory Used")?.Value);
+            var total = Metric(TypeSmallData, "GPU Memory Total")?.Value;
+            if (total is not > 0) total = Metric(TypeSmallData, "D3D Dedicated Memory Total")?.Value;
+            if (total is > 0) Add("memory.total", SensorKind.Memory, UnitMegabyte, total);
+            Add("shared.used", SensorKind.Memory, UnitMegabyte, Metric(TypeSmallData, "D3D Shared Memory Used")?.Value);
+            Add("shared.total", SensorKind.Memory, UnitMegabyte, Metric(TypeSmallData, "D3D Shared Memory Total")?.Value);
 
-            // 2026-12-03：核心频率。仅 NVIDIA NVML 提供（204 的 3060 实测 210 MHz）；
-            // A 卡无来源（ADLX 无 C 导出、D3DKMT node 0xC000000D），缺席不产出。
-            if (thermal?.CoreClockMhz is { } coreMhz)
-            {
-                EmitValue(
-                    result, used, $"gpu.{key}.clock.core", SensorKind.Clock, UnitMegahertz,
-                    coreMhz, gpu.Key.Name, at);
-            }
+            // 不将供电、热点、显存温度当作 GPU 温度，也不把整颗 APU 的功率当作核显功率。
+            var temp = Metric(TypeTemperature, "GPU Core", "GPU Temperature", "GPU Edge", "GPU")?.Value;
+            if (temp is not (> 0 and < 150)) temp = thermal?.TemperatureC;
+            if (temp is > 0 and < 150) Add("temperature", SensorKind.Temperature, UnitCelsius, temp);
+            var power = Metric(TypePower, "GPU Core", "GPU Power", "GPU", "GPU ASIC Power", "GPU Board Power")?.Value;
+            Add("power", SensorKind.Power, UnitWatt, power);
+
+            var core = thermal?.CoreClockMhz ?? Metric(TypeClock, "GPU Core")?.Value;
+            if (core is > 0) Add("clock.core", SensorKind.Clock, UnitMegahertz, core);
+            var memory = thermal?.MemoryFrequencyMhz ?? Metric(TypeClock, "GPU Memory")?.Value;
+            if (memory is > 0) Add("clock.memory", SensorKind.Clock, UnitMegahertz, memory);
         }
     }
 
-    /// <summary>按规范化型号找系统层热数据（匹配不上返回 <c>null</c>）。</summary>
     private static GpuThermalSample? FindThermal(
         IReadOnlyList<GpuThermalSample>? thermals,
         string hardwareName)
@@ -701,12 +665,6 @@ public sealed partial class SensorMap
         result.Add(new SensorReading(new SensorId(id), kind, value, unit, at, state, error, sourceName));
     }
 
-    /// <summary>旧协议 id（无摘要键）：<c>gpu.load.d3d</c> / <c>gpu.memory.used</c>，仍指向主显。</summary>
-    /// <remarks>
-    /// <b>必须保持 <see cref="PickByName"/> 的 Contains 语义</b>：<c>gpu.load.d3d</c> 靠 <c>D3D</c>
-    /// 命中 <c>D3D 3D</c>，<c>gpu.memory.used</c> 靠 <c>Dedicated</c> 命中
-    /// <c>D3D Dedicated Memory Used</c>。改成精确匹配会让旧 UI 的两张卡同时掉数据。
-    /// </remarks>
     private static void MapLegacyGpu(
         IReadOnlyList<LhmSensorSnapshot> snapshot,
         DateTimeOffset at,
@@ -719,12 +677,10 @@ public sealed partial class SensorMap
             return;
         }
 
-        var d3d = PickByName(gpu.Where(s => TypeIs(s.SensorType, TypeLoad)), "D3D");
+        var d3d = PickByExactName(gpu.Where(s => TypeIs(s.SensorType, TypeLoad)), "D3D 3D");
         Emit(result, used, "gpu.load.d3d", SensorKind.Load, UnitPercent, d3d, at);
-
-        // 显存「已用」：SmallData 里的内存项优先取 Dedicated（独显/核显的本地显存），
-        // 其次才是任何含 Memory 的项；共享内存不是「显存已用」的语义。
-        var memory = PickByName(gpu.Where(s => TypeIs(s.SensorType, TypeSmallData)), "Dedicated", "Memory");
+        var memory = PickByExactName(gpu.Where(s => TypeIs(s.SensorType, TypeSmallData)),
+            "D3D Dedicated Memory Used", "GPU Memory Used");
         Emit(result, used, "gpu.memory.used", SensorKind.Memory, UnitMegabyte, memory, at);
     }
 
@@ -865,10 +821,6 @@ public sealed partial class SensorMap
 
         return null;
     }
-
-    /// <summary>取稳定序里的第一条（「该硬件下首个 Temperature/Power」的判据）。</summary>
-    private static LhmSensorSnapshot? PickFirst(IEnumerable<LhmSensorSnapshot> sensors) =>
-        Ordered(sensors).FirstOrDefault();
 
     /// <summary>稳定序：先 <see cref="LhmSensorSnapshot.SensorIndex"/>，再名字（序数比较）。</summary>
     /// <remarks>

@@ -1,24 +1,9 @@
-using System.Text;
+using AOOSTAR.Domain;
 using Microsoft.Win32;
 
 namespace AOOSTAR.AgentService.Composition;
 
 /// <summary>把"显卡名"映射到显存总量（MB）。来源：注册表 <c>HardwareInformation.qwMemorySize</c>。</summary>
-/// <remarks>
-/// <para>
-/// <b>为什么不用 DXGI</b>：服务是 LocalSystem、跑在 session 0，没有图形会话。
-/// <c>D3DKMTEnumAdapters2</c>/DXGI 在服务进程里会返回一堆空适配器（204 实测 34 个空名），
-/// 拿不到 <c>DedicatedVideoMemory</c>。而注册表驱动键在 session 0 可读（204 实测
-/// RTX 3060 = 12884901888 字节 = 12288 MB）。
-/// </para>
-/// <para>
-/// <b>为什么按名字归一化匹配</b>：注册表 <c>DriverDesc</c> 是 "NVIDIA GeForce RTX 3060"，
-/// 传感器层也是同一串；但仍用"只留字母数字 + 互相包含"兜住标点差异（与 GpuPcieLinkLookup 同口径）。
-/// </para>
-/// <para>
-/// <b>刷新节奏</b>：外接显卡热插，每 60 s 触发一次后台刷新；查不到返回 null（UI 显「—」，不编造）。
-/// </para>
-/// </remarks>
 internal sealed class GpuMemorySizeLookup
 {
 
@@ -45,21 +30,7 @@ internal sealed class GpuMemorySizeLookup
             return null;
         }
 
-        if (map.TryGetValue(target, out var exact))
-        {
-            return exact;
-        }
-
-        foreach (var pair in map)
-        {
-            if (pair.Key.Contains(target, StringComparison.Ordinal)
-                || target.Contains(pair.Key, StringComparison.Ordinal))
-            {
-                return pair.Value;
-            }
-        }
-
-        return null;
+        return map.TryGetValue(target, out var exact) && exact > 0 ? exact : null;
     }
 
     private static Dictionary<string, double> Build()
@@ -111,7 +82,7 @@ internal sealed class GpuMemorySizeLookup
                 var normalized = Normalize(desc);
                 if (normalized.Length > 0)
                 {
-                    map.TryAdd(normalized, mb);
+                    if (!map.TryAdd(normalized, mb)) map[normalized] = 0;
                 }
             }
         }
@@ -123,17 +94,5 @@ internal sealed class GpuMemorySizeLookup
         return map;
     }
 
-    private static string Normalize(string name)
-    {
-        var sb = new StringBuilder(name.Length);
-        foreach (var ch in name)
-        {
-            if (char.IsLetterOrDigit(ch))
-            {
-                sb.Append(char.ToLowerInvariant(ch));
-            }
-        }
-
-        return sb.ToString();
-    }
+    private static string Normalize(string name) => IntegratedGraphics.AdapterKey(name);
 }

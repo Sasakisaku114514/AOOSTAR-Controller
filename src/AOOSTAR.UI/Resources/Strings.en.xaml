@@ -371,6 +371,7 @@
     <sys:String x:Key="S.Gpu.Virtual">Virtual device</sys:String>
     <sys:String x:Key="S.Gpu.Usage">Utilization</sys:String>
     <sys:String x:Key="S.Gpu.Memory">VRAM (used / total)</sys:String>
+    <sys:String x:Key="S.Gpu.SharedMemory">Shared memory (used / limit)</sys:String>
     <sys:String x:Key="S.Gpu.Link">Interface</sys:String>
     <sys:String x:Key="S.Gpu.MemoryClock">Memory clock</sys:String>
     <sys:String x:Key="S.Gpu.CoreClock">Core clock</sys:String>

@@ -33,6 +33,7 @@ pub struct Profile {
     pub id: String,
     pub name: String,
     pub cpus: String,
+    pub hardware: String,
     pub search: String,
     pub family: String,
 }

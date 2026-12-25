@@ -493,8 +493,7 @@ impl Tools {
             self.confirm = None;
         }
         let control = matches!(self.page.as_str(), "power" | "fan");
-        let direct = control || self.page == "storage";
-        if !direct
+        if !control
             && (b.act(
                 "back-to-page",
                 b.r(278., 116., 125., 45.),
@@ -522,7 +521,7 @@ impl Tools {
         }
         let chart = self.page == "fan" && self.fan_panel(b, c, signals);
         if !chart {
-            let title_rect = if direct {
+            let title_rect = if control {
                 b.r(279., 110., 410., 57.)
             } else {
                 b.r(427., 110., 787., 57.)
@@ -766,6 +765,63 @@ mod tests {
         d.frame.connected = Some(false);
         d.frame.online = true;
         assert!(!d.service_connected());
+    }
+
+    #[test]
+    fn smart_back_and_escape_do_not_reopen_or_exit_the_app() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        let mut app = Desktop::new(&ctx);
+        app.hosted = true;
+        app.ready = true;
+        app.page = Page::Storage;
+        let c = Console {
+            page: "storage".into(),
+            ..Default::default()
+        };
+        for escape in [false, true] {
+            app.route("storage");
+            SENT.with_borrow_mut(Vec::clear);
+            let mut draw = |events| {
+                let input = RawInput {
+                    events,
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                    ..Default::default()
+                };
+                let _ = ctx.run(input, |ctx| {
+                    CentralPanel::default()
+                        .frame(egui::Frame::NONE)
+                        .show(ctx, |ui| {
+                            let mut fields = ui.new_child(UiBuilder::new());
+                            let b = Board::new(ui, palette(false), 1280., 800.);
+                            app.tools.show(&b, &mut fields, &c, !escape, &[]);
+                        });
+                });
+            };
+            if escape {
+                draw(vec![Event::Key {
+                    key: Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                }]);
+            } else {
+                let pos = pos2(333., 139.);
+                draw(vec![Event::PointerMoved(pos)]);
+                for pressed in [true, false] {
+                    draw(vec![Event::PointerButton {
+                        pos,
+                        button: PointerButton::Primary,
+                        pressed,
+                        modifiers: Modifiers::NONE,
+                    }]);
+                }
+            }
+            app.direct_page(&c);
+            assert!(!app.tools.active() && app.page == Page::Storage);
+            SENT.with_borrow(|sent| assert_eq!(sent.as_slice(), ["view-close"]));
+        }
     }
 
     #[test]

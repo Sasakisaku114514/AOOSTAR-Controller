@@ -96,14 +96,17 @@ internal sealed partial class MainWindow
                 status = _gpu.RefreshHint;
                 foreach (var g in _gpu.Adapters)
                 {
-                    Row("GPU", g.Name);
+                    if (g.IsVirtual) continue;
+                    Row(g.IsIntegrated ? T("Gpu.Integrated") : "GPU", g.Name);
+                    Row("PCI ID", g.PciId);
                     if (g.ShowLoad) Row(T("Gpu.Usage"), g.LoadText);
                     if (g.ShowTemperature) Row(T("Gpu.Temperature"), g.TemperatureText);
-                    if (g.ShowMemory) Row(T("Gpu.Memory"), Join(g.MemoryUsedText, g.MemoryText));
-                    if (g.ShowPower) Row(T("Gpu.Power"), g.PowerText);
+                    if (g.ShowMemory) Row(T("Gpu.Memory"), g.MemoryText);
+                    Row(T("Gpu.SharedMemory"), g.SharedMemoryText);
+                    Row(T("Gpu.Power"), g.ShowPower ? g.PowerText : "—");
                     Row(T("Gpu.CoreClock"), g.CoreClockText);
                     Row(T("Gpu.MemoryClock"), g.MemoryClockText);
-                    Row(T("Gpu.Link"), g.PcieLinkText);
+                    if (!g.IsIntegrated) Row(T("Gpu.Link"), g.PcieLinkText);
                 }
                 break;
             case "storage":

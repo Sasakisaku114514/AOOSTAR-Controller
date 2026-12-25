@@ -5,7 +5,8 @@ namespace AOOSTAR.UI.Services;
 /// <summary>One read-only GPU selection shared by the desktop and compact renderer.</summary>
 internal sealed class GpuRouting
 {
-    internal sealed record Card(string id, string name, bool integrated, double? load, double? temperature, double? used);
+    internal sealed record Card(string id, string name, bool integrated, double? load, double? temperature, double? used,
+        double? power = null, double? total = null);
     internal sealed record Selection(Card[] cards, string choice, string active, bool unsaved);
     private string _choice = "auto";
     private string _current = "";
@@ -89,7 +90,8 @@ internal sealed class GpuRouting
             var load = Sample("load");
             var memory = Sample("memory.used");
             result.Add(new(key, a.Name.Trim(), a.IsIntegrated, load is >= 0 and <= 100 ? load : null,
-                Sample("temperature"), memory >= 0 ? memory : null));
+                Sample("temperature"), memory >= 0 ? memory : null,
+                Sample("power"), Sample("memory.total") ?? a.MemoryTotalMb));
         }
         return result.ToArray();
     }

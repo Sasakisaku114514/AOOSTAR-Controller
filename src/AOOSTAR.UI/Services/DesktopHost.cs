@@ -100,7 +100,7 @@ internal sealed class DesktopHost : IDisposable
 
     private static readonly object[] Profiles = Domain.MachineCatalog.ForPicker(null).Select(item => (object)new
     {
-        id = item.Token, name = item.DisplayName, search = item.SearchText, cpus = item.CpuList,
+        id = item.Token, name = item.DisplayName, search = item.SearchText, cpus = item.CpuList, hardware = item.HardwareList,
         family = item.Token.StartsWith("gem", StringComparison.Ordinal) ? "gem" : Domain.MachineCatalog.Devices.BranchFor(item.Token)?.Id
     }).ToArray();
 
@@ -158,7 +158,7 @@ internal sealed class DesktopHost : IDisposable
                 if (r.Id is "cpu.temperature.package" or "cpu.power.package")
                     values[r.Id] = n;
                 else if (prefix != null && r.Id.StartsWith(prefix, StringComparison.Ordinal) &&
-                    r.Id[prefix.Length..] is "load" or "temperature" or "memory.used")
+                    r.Id[prefix.Length..] is "load" or "temperature" or "memory.used" or "power" or "memory.total")
                     values["gpu.igpu." + r.Id[prefix.Length..]] = n;
             }
             var fans = ViewModels.FanReadings.ResolveChannels(source, fanLayout, id => Fresh(source, id, now, interval));

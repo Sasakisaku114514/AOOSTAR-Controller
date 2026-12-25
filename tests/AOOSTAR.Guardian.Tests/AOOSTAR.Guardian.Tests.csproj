@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
     <ProjectReference Include="..\..\src\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\AOOSTAR.Guardian\AOOSTAR.Guardian.csproj" />
+    <ProjectReference Include="..\..\src\AOOSTAR.AgentService\AOOSTAR.AgentService.csproj" />
   </ItemGroup>
 
   <ItemGroup>

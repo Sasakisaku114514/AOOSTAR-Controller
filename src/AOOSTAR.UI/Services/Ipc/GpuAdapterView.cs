@@ -18,7 +18,8 @@ public sealed record GpuAdapterView(
     bool IsIntegrated = false,
     double? MemoryTotalMb = null,
     // 2026-12-02：PCIe 链路（GPU-Z 口径「PCIe 4.0 x16 @ x16 4.0」）；旧服务端缺席 -> null。
-    string? PcieLinkText = null)
+    string? PcieLinkText = null,
+    string? PciId = null)
 {
     /// <summary>解析 <c>gpuAdapters[]</c> 数组；形状不对时跳过该项（不猜、不编）。</summary>
     public static IReadOnlyList<GpuAdapterView> Parse(JsonElement element)
@@ -60,7 +61,9 @@ public sealed record GpuAdapterView(
                 item.TryGetProperty("pcieLinkText", out var linkElement)
                     && linkElement.ValueKind == JsonValueKind.String
                         ? linkElement.GetString()
-                        : null));
+                        : null,
+                item.TryGetProperty("pciId", out var pci) && pci.ValueKind == JsonValueKind.String
+                    ? pci.GetString() : null));
         }
 
         return adapters;

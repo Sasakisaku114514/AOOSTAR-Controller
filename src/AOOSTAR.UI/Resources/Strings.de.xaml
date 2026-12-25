@@ -376,6 +376,7 @@
     <sys:String x:Key="S.Gpu.Virtual">Virtuelles Gerät</sys:String>
     <sys:String x:Key="S.Gpu.Usage">Auslastung</sys:String>
     <sys:String x:Key="S.Gpu.Memory">VRAM (belegt / gesamt)</sys:String>
+    <sys:String x:Key="S.Gpu.SharedMemory">Gemeinsamer Speicher (belegt / Limit)</sys:String>
     <sys:String x:Key="S.Gpu.Link">Schnittstelle</sys:String>
     <sys:String x:Key="S.Gpu.MemoryClock">Speichertakt</sys:String>
     <sys:String x:Key="S.Gpu.CoreClock">Kerntakt</sys:String>

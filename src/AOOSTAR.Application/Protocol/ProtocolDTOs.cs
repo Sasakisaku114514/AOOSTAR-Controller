@@ -107,8 +107,7 @@ public sealed record ReadingsDto(IReadOnlyList<ReadingDto> Readings, IReadOnlyLi
 /// 真机证据 <c>GameViewer Virtual Display Adapter</c> 即靠此判出。
 /// </param>
 /// <param name="IsIntegrated">
-/// 是否核显（SDS §3.4 白名单：<c>780M</c>/<c>890M</c>）。命中才贴「核显」标签；
-/// 未命中不等于独显——只是「不知道」，UI 不贴类型标签。
+/// 机型目录确认的核显。未识别和虚拟适配器均为 false。
 /// </param>
 /// <param name="MemoryTotalMb">
 /// 显存总量（MB，来自 LHM <c>D3D Dedicated Memory Total</c>）；读不到为 <c>null</c>（省略）。
@@ -138,7 +137,8 @@ public sealed record GpuAdapterInfo(
     string? Id = null,
     // 2026-12-02：PCIe 链路（GPU-Z 口径「PCIe 4.0 x16 @ x16 4.0」）。
     // 虚拟显示器/读不到时为 null —— UI 显示「—」，不编造。
-    string? PcieLinkText = null);
+    string? PcieLinkText = null,
+    string? PciId = null);
 
 /// <summary>能力清单中的一项（SDS §4.4.4 <c>cap.get</c>：<c>entries[]{featureId,state,level,reason}</c>）。</summary>
 /// <param name="FeatureId">能力 ID（例如 <c>FR-06.fan.manual</c>）。</param>

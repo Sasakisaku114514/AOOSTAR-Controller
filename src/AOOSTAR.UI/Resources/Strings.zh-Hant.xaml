@@ -353,6 +353,7 @@
   <sys:String x:Key="S.Gpu.Virtual">虛擬裝置</sys:String>
   <sys:String x:Key="S.Gpu.Usage">占用率</sys:String>
   <sys:String x:Key="S.Gpu.Memory">顯存（已用 / 總量）</sys:String>
+  <sys:String x:Key="S.Gpu.SharedMemory">共用記憶體（已用 / 上限）</sys:String>
   <sys:String x:Key="S.Gpu.Link">介面</sys:String>
   <sys:String x:Key="S.Gpu.MemoryClock">顯示記憶體頻率</sys:String>
   <sys:String x:Key="S.Gpu.CoreClock">核心頻率</sys:String>

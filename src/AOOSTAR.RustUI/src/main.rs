@@ -298,7 +298,6 @@ impl Desktop {
         match self.page {
             Page::Cooling => self.route("fan"),
             Page::Power => self.route("power"),
-            Page::Storage => self.route("storage"),
             _ => (),
         }
     }

@@ -376,6 +376,7 @@
     <sys:String x:Key="S.Gpu.Virtual">Виртуальное устройство</sys:String>
     <sys:String x:Key="S.Gpu.Usage">Загрузка</sys:String>
     <sys:String x:Key="S.Gpu.Memory">Видеопамять (использовано / всего)</sys:String>
+    <sys:String x:Key="S.Gpu.SharedMemory">Общая память (занято / лимит)</sys:String>
     <sys:String x:Key="S.Gpu.Link">Интерфейс</sys:String>
     <sys:String x:Key="S.Gpu.MemoryClock">Частота памяти</sys:String>
     <sys:String x:Key="S.Gpu.CoreClock">Частота ядра</sys:String>

@@ -38,6 +38,7 @@
     <Compile Include="..\AOOSTAR.UI\Services\Localization\LocalizationLanguage.cs" Link="LocalizationLanguage.cs" />
     <Compile Include="..\AOOSTAR.Domain\MachineModel.cs" Link="Domain\MachineModel.cs" />
     <Compile Include="..\AOOSTAR.Domain\MachineCatalog.cs" Link="Domain\MachineCatalog.cs" />
+    <Compile Include="..\AOOSTAR.Domain\IntegratedGraphics.cs" Link="Domain\IntegratedGraphics.cs" />
     <!--
       bibibobo 合成核心（M15）：完成页 [哔啵啵一下] 与失败自动朗读要发声。
       纯函数零依赖单文件（不引用 Domain 其他类型），Compile Include 即可，无依赖闭包。

@@ -225,6 +225,7 @@ CPU 占用	CPU 使用率	CPU usage	CPU 使用率	CPU-Auslastung	Загрузка
 查看功率限制、温度和档位。应用设置前会检查设备能力。	檢視功率限制、溫度和模式。套用前會檢查裝置能力。	Review limits, temperature and modes. Hardware is checked before applying.	電力制限、温度、モードを表示。適用前に対応状況を確認します。	Leistungsgrenzen, Temperatur und Profile. Hardwareprüfung vor der Übernahme.	Лимиты, температура и режимы. Перед применением проверяется оборудование.
 内存占用	記憶體使用率	RAM usage	メモリ使用率	RAM-Auslastung	Загрузка ОЗУ
 显卡详情	顯示卡詳細資料	GPU details	GPU 詳細	GPU-Details	Подробнее о GPU
+GPU 功率	GPU 功率	GPU power	GPU 電力	GPU-Leistung	Мощность GPU
 GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
 核心温度	核心溫度	Core temp	コア温度	Kerntemperatur	Темп. ядра
 已用显存	已用顯示記憶體	VRAM used	使用 VRAM	VRAM belegt	Занято VRAM

@@ -10,17 +10,17 @@ namespace AOOSTAR.UI.ViewModels;
 /// 没有 key 时退化成 <c>#序号</c>。
 /// </param>
 /// <param name="Name">适配器型号（原样显示，不清洗）。</param>
-/// <param name="IsIntegrated">是否核显（显示「核显」标签，且不渲染温度/功率行）。</param>
+/// <param name="IsIntegrated">是否核显。</param>
 /// <param name="ShowLoad">是否有占用读数（无读数整行不渲染）。</param>
 /// <param name="LoadText">占用文本。</param>
 /// <param name="ShowMemory">是否有显存读数（已用或总量任一即可）。</param>
 /// <param name="MemoryText">显存文本（已用 / 总量）。</param>
-/// <param name="ShowTemperature">是否有温度读数（核显恒 false）。</param>
+/// <param name="ShowTemperature">是否有 GPU 温度读数。</param>
 /// <param name="TemperatureText">温度文本。</param>
-/// <param name="ShowPower">是否有功率读数（核显恒 false）。</param>
+/// <param name="ShowPower">是否有 GPU 功率读数。</param>
 /// <param name="PowerText">功率文本。</param>
 /// <param name="LoadPercent">占用原始值（0–100；无读数为 <c>null</c>）。总览的进度条与阈值要用数值，不解析文本。</param>
-/// <param name="TemperatureCelsius">温度原始值（无读数为 <c>null</c>）。核显恒 <c>null</c>（与 <paramref name="TemperatureText"/> 同源）。</param>
+/// <param name="TemperatureCelsius">温度原始值（无读数为 <c>null</c>）。</param>
 public sealed record GpuAdapterItemView(
     string Key,
     string Name,
@@ -41,8 +41,9 @@ public sealed record GpuAdapterItemView(
     string PcieLinkText = "",
     // 2026-12-03：显存频率（MHz）。空串 = 无读数（核显不显示，避免"核显显存频率"误导）。
     string MemoryClockText = "",
-    // 2026-12-03：核心频率（MHz）。空串 = 无来源（仅 N 卡 NVML 提供）。
-    string CoreClockText = "")
+    string CoreClockText = "",
+    string PciId = "",
+    string SharedMemoryText = "")
 {
     /// <summary>温度严重度（&gt;75 Warn、&gt;85 Danger；无读数为 Normal）。</summary>
     /// <remarks>
@@ -126,6 +127,8 @@ public sealed class GpuViewModel : SensorPageViewModel
     [
         ".memory.total",
         ".memory.used",
+        ".shared.used",
+        ".shared.total",
         ".temperature",
         ".power",
         ".load",
@@ -508,19 +511,13 @@ public sealed class GpuViewModel : SensorPageViewModel
             var total = Read(snapshot, key, "memory.total", legacyId: null, useLegacyIds: useLegacyIds)
                 ?? adapter.MemoryTotalMb;
 
-            // 温度：核显也给。2026-11-11 之前这里按"核显没有独立传感器、那是封装温度"过滤掉，
-            // 但温度来源换成 WDDM（D3DKMT 的 GPU 核心温度，任务管理器同源）后这条前提不成立了：
-            // 890M 实测 41 ℃ 就是它自己的核心温度。用户要求两张卡各自枚举温度，这里照办。
-            var temperature = Read(snapshot, key, "temperature", legacyId: null, useLegacyIds: useLegacyIds);
-            // 功率仍只给独显：LHM 的 Package Power 是 CPU 封装，不是核显的功耗（读数会张冠李戴）。
-            var power = adapter.IsIntegrated
-                ? null
-                : Read(snapshot, key, "power", legacyId: null, useLegacyIds: useLegacyIds);
-            // 显存频率只给独显：核显是共享内存，标"显存频率"会误导（2026-12-03）。
+            var shared = Read(snapshot, key, "shared.used", null, useLegacyIds);
+            var sharedTotal = Read(snapshot, key, "shared.total", null, useLegacyIds);
+            var temperature = Read(snapshot, key, "temperature", null, useLegacyIds);
+            var power = Read(snapshot, key, "power", null, useLegacyIds);
             var memClock = adapter.IsIntegrated || adapter.IsVirtual
                 ? null
                 : Read(snapshot, key, "clock.memory", legacyId: null, useLegacyIds: useLegacyIds);
-            // 核心频率：仅 N 卡 NVML 有；虚拟卡不读。
             var coreClock = adapter.IsVirtual
                 ? null
                 : Read(snapshot, key, "clock.core", legacyId: null, useLegacyIds: useLegacyIds);
@@ -537,9 +534,7 @@ public sealed class GpuViewModel : SensorPageViewModel
                 SensorValueText.Number(load, Units.Percent, 0),
                 !adapter.IsVirtual && (used is not null || total is not null),
                 DescribeMemory(used, total),
-                // 单列的"已用"与上面那句共用一套小数位（由卡的总显存定值域），
-                // 否则同一张 12 GB 卡会在两处写成「6 / 12 GB」与「6.0 GB」。
-                SensorValueText.Gigabytes(used, MemoryDecimals(total ?? used)),
+                used is { } mb ? $"{mb:N0} MiB" : SensorValueText.Missing,
                 !adapter.IsVirtual && temperature is not null,
                 SensorValueText.Number(temperature, Units.Celsius, 0),
                 !adapter.IsVirtual && power is not null,
@@ -557,7 +552,9 @@ public sealed class GpuViewModel : SensorPageViewModel
                 // 核心频率：无来源给空串，详情卡整行收起。
                 !adapter.IsVirtual && coreClock is not null
                     ? SensorValueText.Number(coreClock, Units.MegaHertz, 0)
-                    : string.Empty));
+                    : string.Empty,
+                adapter.IsVirtual ? string.Empty : adapter.PciId ?? string.Empty,
+                adapter.IsVirtual || (shared is null && sharedTotal is null) ? string.Empty : DescribeMemory(shared, sharedTotal)));
         }
 
         return items;
@@ -656,17 +653,8 @@ public sealed class GpuViewModel : SensorPageViewModel
     /// <summary>显存文本：两边都有时"已用 / 总量"（单位只在末尾出现一次）；总量缺失时统一为「已用 / —」。</summary>
     private static string DescribeMemory(double? used, double? total)
     {
-        var decimals = MemoryDecimals(Math.Max(used ?? 0d, total ?? 0d));
-        return (used, total) switch
-        {
-            ({ } u, { } t) => SensorValueText.Number(u / 1024d, string.Empty, decimals)
-                + " / " + SensorValueText.Gigabytes(t, decimals),
-            ({ } u, null) => SensorValueText.Number(u / 1024d, string.Empty, decimals) + " / —",
-            (null, { } t) => LocalizedText.Format("S.Overview.Metric.MemoryTotalOnly", ("value", SensorValueText.Gigabytes(t, decimals))),
-            _ => SensorValueText.Missing,
-        };
+        static string MiB(double? value) => value is >= 0 ? value.Value.ToString("N0") : "—";
+        return $"{MiB(used)} / {MiB(total)} MiB";
     }
 
-    /// <summary>显存容量的小数位：≥10 GB 取整，否则 1 位（U-28）。</summary>
-    private static int MemoryDecimals(double? megabytes) => (megabytes ?? 0d) >= 10d * 1024d ? 0 : 1;
 }

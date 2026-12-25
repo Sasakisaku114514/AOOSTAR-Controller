@@ -376,6 +376,7 @@
     <sys:String x:Key="S.Gpu.Virtual">仮想デバイス</sys:String>
     <sys:String x:Key="S.Gpu.Usage">使用率</sys:String>
     <sys:String x:Key="S.Gpu.Memory">VRAM（使用済み / 合計）</sys:String>
+    <sys:String x:Key="S.Gpu.SharedMemory">共有メモリ（使用中 / 上限）</sys:String>
     <sys:String x:Key="S.Gpu.Link">インターフェイス</sys:String>
     <sys:String x:Key="S.Gpu.MemoryClock">メモリクロック</sys:String>
     <sys:String x:Key="S.Gpu.CoreClock">コアクロック</sys:String>

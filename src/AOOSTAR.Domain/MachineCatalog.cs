@@ -42,7 +42,12 @@ public enum CpuFitState
 /// <param name="DisplayName">界面上直接上屏的名字（产品代号，两种语言写法相同，不进字典）。</param>
 /// <param name="FitState">适配状态（可选 / 置灰）。</param>
 /// <param name="NoteKey">置灰理由的字典键（<c>null</c> = 无备注；只有 Unavailable 项才有）。</param>
-public sealed record MachineCpu(string Token, string DisplayName, CpuFitState FitState, string? NoteKey);
+public sealed record MachineCpu(string Token, string DisplayName, CpuFitState FitState, string? NoteKey)
+{
+    public string? IntegratedGpu => IntegratedGraphics.ForCpu(Token);
+    public string HardwareLabel => IntegratedGpu is { } gpu ? $"{DisplayName} · {gpu}"
+        : Token == "7435hs" ? $"{DisplayName} · dGPU only" : DisplayName;
+}
 
 /// <summary>
 /// 机型清单里的一项（一个机型 + 它的 CPU 清单，清单末位恒为 <c>other</c>）。
@@ -54,7 +59,8 @@ public sealed record MachineOption(string Token, string DisplayName, IReadOnlyLi
 {
     public string[] Aliases { get; init; } = [];
     public string CpuList => string.Join(" / ", Cpus.Where(c => c.Token != MachineCatalog.TokenOther).Select(c => c.DisplayName));
-    public string SearchText => string.Join(" ", new[] { DisplayName, Token, CpuList }.Concat(Aliases));
+    public string HardwareList => string.Join("\n", Cpus.Where(c => c.Token != MachineCatalog.TokenOther).Select(c => c.HardwareLabel));
+    public string SearchText => string.Join(" ", new[] { DisplayName, Token, CpuList, HardwareList }.Concat(Aliases));
 
     public bool Matches(string query)
     {

@@ -375,7 +375,11 @@ impl Chooser {
                         chosen = Some(&m.id);
                         self.focus = None;
                     }
-                    hit.on_hover_text(&m.cpus);
+                    hit.on_hover_text(if m.hardware.is_empty() {
+                        &m.cpus
+                    } else {
+                        &m.hardware
+                    });
                 }
             });
         if let Some(id) = chosen
@@ -440,6 +444,7 @@ mod tests {
             id: id.into(),
             name: name.into(),
             cpus: cpu.into(),
+            hardware: String::new(),
             family: family.into(),
             search: format!("{name} {id} {cpu}"),
         })

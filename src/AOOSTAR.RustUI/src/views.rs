@@ -422,7 +422,9 @@ impl Desktop {
         b.panel(header);
         b.text(282., 139., name, 25., true, t.fg);
         b.text(282., 191., desc, 16., false, t.muted);
-        if self.page == Page::Monitor && b.act("open", b.r(1017., 143., 198., 50.), button, true) {
+        if matches!(self.page, Page::Monitor | Page::Storage)
+            && b.act("open", b.r(1017., 143., 198., 50.), button, true)
+        {
             self.route(action)
         }
         if self.page == Page::Monitor {
@@ -473,14 +475,21 @@ impl Desktop {
             for (i, (label, key, unit)) in [
                 ("GPU 占用", "gpu.igpu.load", "%"),
                 ("核心温度", "gpu.igpu.temperature", "°C"),
-                ("已用显存", "gpu.igpu.memory.used", "MB"),
+                ("GPU 功率", "gpu.igpu.power", "W"),
+                ("已用显存", "gpu.igpu.memory.used", "MiB"),
             ]
             .into_iter()
             .enumerate()
             {
-                let x = 282. + i as f32 * 318.;
-                b.text(x, 666., label, 15., false, t.muted);
-                b.text(x, 714., &self.reading(key, unit), 27., true, t.fg);
+                let x = 282. + i as f32 * 237.;
+                b.fit(b.r(x, 650., 222., 32.), label, 15., false, t.muted);
+                b.fit(
+                    b.r(x, 692., 222., 44.),
+                    &self.reading(key, unit),
+                    27.,
+                    true,
+                    t.fg,
+                );
             }
             return;
         }
@@ -532,11 +541,22 @@ impl Desktop {
         }
         b.panel(b.r(251., 520., 996., 247.));
         b.text(282., 573., footer, 20., true, t.fg);
+        if self.page == Page::Storage {
+            if b.act(
+                "view-smart",
+                b.r(282., 602., 275., 51.),
+                "查看 SMART 与分区",
+                true,
+            ) {
+                self.route("storage");
+            }
+            b.text(282., 697., hint, 16., false, t.muted);
+            return;
+        }
         let state = if !self.service_connected() {
             "设备服务未连接"
         } else {
             match self.page {
-                Page::Storage => "查看 SMART 与分区",
                 Page::Cooling => &self.frame.fan,
                 _ => &self.frame.power,
             }

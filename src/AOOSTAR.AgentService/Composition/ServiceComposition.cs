@@ -336,8 +336,19 @@ public sealed class ServiceComposition : IAsyncDisposable
         var faultInjector = CreateFaultInjector(settingsJson, audit, time);
 
         // ── GPU 适配器枚举（SDS #110）：构造不做 IO；LiveFacts 按 10 s 去抖惰性调用。
+        string? detectedCpu = null;
+        try
+        {
+            detectedCpu = MachineCatalog.DetectCpu(SmuFamilyGate.ReadProcessorName());
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException
+            or IOException or PlatformNotSupportedException or InvalidOperationException)
+        {
+            diagnostics.Warn("gpu:cpu-name-unavailable:" + ex.GetType().Name);
+        }
+
         var gpuAdapterEnumerator = new GpuAdapterEnumerator();
-        var facts = new LiveFacts(settingsJson, () => gpuAdapterEnumerator.Enumerate());
+        var facts = new LiveFacts(settingsJson, () => gpuAdapterEnumerator.Enumerate(detectedCpu), detectedCpu);
         var sessionMarker = new FileSessionStateMarker(paths.SessionStateFile, time, diagnostics);
         var heartbeat = new FileHeartbeatSink(new HeartbeatWriter(paths.HeartbeatFile));
 

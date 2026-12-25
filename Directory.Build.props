@@ -16,9 +16,9 @@
 
   <!-- 社区包、更新检查使用展示版本，Windows 安装升级比较四段文件版本。 -->
   <PropertyGroup>
-    <AOOSTARAlphaVersion>1.0.4</AOOSTARAlphaVersion>
-    <FileVersion>1.0.4.0</FileVersion>
-    <Version>1.0.4</Version>
+    <AOOSTARAlphaVersion>1.0.5</AOOSTARAlphaVersion>
+    <FileVersion>1.0.5.0</FileVersion>
+    <Version>1.0.5</Version>
     <InformationalVersion>$(AOOSTARAlphaVersion)</InformationalVersion>
   </PropertyGroup>
 

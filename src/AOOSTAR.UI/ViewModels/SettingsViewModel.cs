@@ -815,7 +815,7 @@ public sealed class SettingsViewModel : ObservableObject
     private string CpuDisplayName(MachineCpu option) =>
         option.Token == MachineCatalog.TokenOther
             ? (_localizer ?? LocalizerHost.Current).Get("S.Settings.Machine.Cpu.Other")
-            : option.DisplayName;
+            : option.HardwareLabel;
 
     /// <summary>来源 → 字典键（三态一一对应，不在清单里的值编译期就红不了——switch 兜底 Default）。</summary>
     private static string OriginKey(MachineProfileOrigin origin) => origin switch
@@ -875,7 +875,7 @@ public sealed class SettingsViewModel : ObservableObject
                 option.Token,
                 // other 的文案走字典（界面词）；产品代号不进字典（两语言写法相同）。
                 isOther ? "S.Settings.Machine.Cpu.Other" : null,
-                isOther ? string.Empty : option.DisplayName,
+                isOther ? string.Empty : option.HardwareLabel,
                 SelectCpuModel, _localizer,
                 isSelected: string.Equals(option.Token, _cpuModel, StringComparison.OrdinalIgnoreCase),
                 isEnabled: option.FitState == CpuFitState.Available,

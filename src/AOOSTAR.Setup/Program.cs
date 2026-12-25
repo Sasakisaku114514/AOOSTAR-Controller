@@ -323,7 +323,7 @@ internal static class Program
             });
 
             return InstallWithUi(
-                "preview-install.cmd", "1.0.4", previewRoot, previewDecision, null, false);
+                "preview-install.cmd", "1.0.5", previewRoot, previewDecision, null, false);
         }
 
         string extractDir = Path.Combine(
@@ -2135,7 +2135,7 @@ internal static class Program
             for (int i = 0; i < cpus.Count; i++)
             {
                 // CPU 产品名（Ryzen AI 9 HX 370…）同理不翻译：型号即标识。
-                items[i + 1] = (cpus[i].Token, cpus[i].DisplayName); // i18n:ignore 产品名
+                items[i + 1] = (cpus[i].Token, cpus[i].HardwareLabel); // i18n:ignore 产品名
             }
             return items;
         }

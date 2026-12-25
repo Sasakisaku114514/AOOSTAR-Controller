@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using AOOSTAR.Application.Protocol;
+using AOOSTAR.Domain;
 
 namespace AOOSTAR.Infrastructure.Gpu;
 
@@ -18,50 +19,30 @@ internal readonly record struct RawGpuAdapter(
     bool HasSoftwareFlag,
     bool IsPrimary,
     // 2026-12-03：DXGI DedicatedVideoMemory（字节）。0 = 取不到（虚拟/软件适配器）。
-    long DedicatedVideoMemoryBytes = 0);
+    long DedicatedVideoMemoryBytes = 0,
+    string? PciId = null);
 
 /// <summary>GPU 适配器枚举器：D3DKMT 枚举全部适配器，DXGI 补软件标志与主显归属。</summary>
-/// <remarks>
-/// <para>
-/// <b>为什么两个枚举源配合</b>：<c>D3DKMTEnumAdapters2</c> 是无 COM 的平面 C API，
-/// 给出<b>全部</b>适配器（含只有内核对象的虚拟适配器）与注册表名/驱动版本；
-/// 但它没有"软件适配器"标志，也没有"主显"概念。<c>DXGI_ADAPTER_DESC1.Flags</c> 的
-/// <c>DXGI_ADAPTER_FLAG_SOFTWARE</c> 是 WARP 等软件渲染器的<b>权威</b>判据（计划 §1 S4 的两个
-/// 候选判据中选它：D3DKMT_ADAPTERINFO 没有可靠对应属性）；主显判据用"主监视器设备名
-/// ↔ 适配器输出设备名"配对，不猜"第一个适配器就是主显"。两源按 LUID 配对。
-/// </para>
-/// <para>
-/// <b>虚拟适配器判据（SDS #110 定稿）</b>：<c>HasSoftwareFlag</c> ∨ 适配器名含
-/// <c>virtual</c>（OrdinalIgnoreCase）。后者是补丁：间接显示驱动（IDD，真机证据
-/// <c>GameViewer Virtual Display Adapter</c>）是有真实内核驱动的适配器，不带 Software 标志，
-/// 只有名称能把它认出来。判据放 <see cref="Map"/>（纯函数），可离线测试。
-/// </para>
-/// <para>
-/// <b>失败语义</b>：枚举在任何一步失败都收敛为<b>空列表</b>（抛异常会把 IPC 线程打成 500）；
-/// 调用方（LiveFacts）把空列表当作"本次不可用"，保留上一次的结果。单个适配器的
-/// 名称/版本查询失败只降级该字段（版本 0 = 未知，SDS 已注明口径），不丢弃整块适配器。
-/// </para>
-/// </remarks>
 public sealed class GpuAdapterEnumerator
 {
     /// <summary>D3DKMT <c>KMTQAITYPE_ADAPTERREGISTRYINFO</c>（d3dkmthk.h 的枚举值）。</summary>
     private const int KMTQAITypeAdapterRegistryInfo = 8;
 
     /// <summary>D3DKMT <c>KMTQAITYPE_DRIVERVERSION</c>。</summary>
-    private const int KMTQAITypeDriverVersion = 9;
+    private const int KMTQAITypeDriverVersion = 13;
 
     /// <summary>DXGI_ADAPTER_FLAG_SOFTWARE（dxgi.h）。</summary>
     private const uint DXGIAdapterFlagSoftware = 2;
 
     private const int MonitorDefaultToPrimary = 1;
-    private static readonly int D3DKMTAdapterRegistryInfoBytes = sizeof(char) * 260 * 5;
+    private const int D3DKMTAdapterRegistryInfoBytes = sizeof(char) * 260 * 4;
 
     /// <summary>枚举全部适配器。任何失败收敛为空列表（见类型注释的失败语义）。</summary>
-    public IReadOnlyList<GpuAdapterInfo> Enumerate()
+    public IReadOnlyList<GpuAdapterInfo> Enumerate(string? detectedCpu = null)
     {
         try
         {
-            return EnumerateCore();
+            return EnumerateCore(detectedCpu);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -74,7 +55,7 @@ public sealed class GpuAdapterEnumerator
     /// <summary>
     /// 把原始事实分类成协议形状（<b>纯函数</b>，虚拟判据在这里，可离线测试）。
     /// </summary>
-    internal static IReadOnlyList<GpuAdapterInfo> Map(IReadOnlyList<RawGpuAdapter> raw)
+    internal static IReadOnlyList<GpuAdapterInfo> Map(IReadOnlyList<RawGpuAdapter> raw, string? detectedCpu = null)
     {
         var result = new List<GpuAdapterInfo>(raw.Count);
         foreach (var adapter in raw)
@@ -88,18 +69,28 @@ public sealed class GpuAdapterEnumerator
                 adapter.DriverVersion,
                 adapter.IsPrimary,
                 isVirtual,
+                IsIntegrated: !isVirtual && IntegratedGraphics.IsIntegratedGpu(adapter.Name, detectedCpu),
                 // 2026-12-03：显存总量来自 DXGI DedicatedVideoMemory（字节 → MB）。0 = 未知，不编造。
                 MemoryTotalMb: adapter.DedicatedVideoMemoryBytes > 0
                     ? adapter.DedicatedVideoMemoryBytes / 1048576.0
-                    : null));
+                    : null,
+                PciId: isVirtual ? null : adapter.PciId));
         }
 
         return result;
     }
 
-    private static IReadOnlyList<GpuAdapterInfo> EnumerateCore()
+    private static IReadOnlyList<GpuAdapterInfo> EnumerateCore(string? detectedCpu)
     {
-        var kmt = EnumerateD3DKMT();
+        var kmt = new List<KmtAdapter>();
+        VisitAdapters((handle, luid, name) =>
+        {
+            // D3DKMT_ADAPTERTYPE 的软件、间接显示、半虚拟化与纯计算标志。
+            const uint nonPhysical = (1u << 2) | (1u << 6) | (1u << 7) | (1u << 11);
+            var type = new byte[sizeof(uint)];
+            if (QueryAdapterInfo(handle, 15, type) && (BitConverter.ToUInt32(type) & nonPhysical) != 0) return;
+            kmt.Add(new(name, QueryDriverVersion(handle), luid, QueryPciId(handle)));
+        });
         if (kmt.Count == 0)
         {
             return Array.Empty<GpuAdapterInfo>();
@@ -109,75 +100,82 @@ public sealed class GpuAdapterEnumerator
         var primaryLuid = QueryPrimaryLuid();
 
         var raw = new List<RawGpuAdapter>(kmt.Count);
-        foreach (var adapter in kmt)
+        foreach (var adapter in kmt.DistinctBy(a => a.Luid))
         {
             var hasFact = dxgiFacts.TryGetValue(adapter.Luid, out var fact);
+            var name = string.IsNullOrWhiteSpace(adapter.Name) ? fact.Description : adapter.Name;
+            if (string.IsNullOrWhiteSpace(name)) continue;
             raw.Add(new RawGpuAdapter(
-                adapter.Name,
+                name,
                 adapter.DriverVersion,
                 adapter.Luid,
                 hasFact && fact.IsSoftware,
                 adapter.Luid == primaryLuid,
-                hasFact ? fact.DedicatedBytes : 0));
+                hasFact ? fact.DedicatedBytes : 0,
+                adapter.PciId ?? fact.PciId));
         }
 
-        return Map(raw);
+        return Map(raw, detectedCpu);
     }
 
     // ── D3DKMT（gdi32，平面 API）：枚举 + 名称 + 驱动版本 ─────────────────────────────
 
-    private sealed record KmtAdapter(string Name, int DriverVersion, long Luid);
+    private sealed record KmtAdapter(string Name, int DriverVersion, long Luid, string? PciId);
 
-    private static List<KmtAdapter> EnumerateD3DKMT()
+    private static string? FormatPciId(uint vendor, uint device) =>
+        vendor is > 0 and < 0xffff && device is > 0 and < 0xffff ? $"{vendor:X4}:{device:X4}" : null;
+
+    private static string? QueryPciId(uint handle)
     {
-        // 第一次调用只取数量（pAdapters 为空），第二次带缓冲取全量——文档化的两段式。
-        var count = new D3DKMT_ENUMADAPTERS2 { NumAdapters = 0, pAdapters = IntPtr.Zero };
-        if (D3DKMTEnumAdapters2(ref count) < 0 || count.NumAdapters == 0)
-        {
-            return [];
-        }
+        // D3DKMT_QUERY_DEVICE_IDS，首个 DWORD 是物理适配器索引。
+        var count = new byte[sizeof(uint)];
+        var ids = new byte[7 * sizeof(uint)];
+        if (!QueryAdapterInfo(handle, 30, count) || BitConverter.ToUInt32(count) != 1 ||
+            !QueryAdapterInfo(handle, 31, ids)) return null;
+        return FormatPciId(BitConverter.ToUInt32(ids, 4), BitConverter.ToUInt32(ids, 8));
+    }
 
-        var infos = new D3DKMT_ADAPTERINFO[count.NumAdapters];
-        var size = Marshal.SizeOf<D3DKMT_ADAPTERINFO>();
-        var buffer = Marshal.AllocHGlobal(size * infos.Length);
+    public static IReadOnlyList<(string Name, byte[] Data)> ReadPerformanceData()
+    {
+        var samples = new List<(string, byte[])>();
+        VisitAdapters((handle, _, name) =>
+        {
+            if (name.Length == 0) return;
+            var data = new byte[64];
+            if (QueryAdapterInfo(handle, 62, data)) samples.Add((name, data));
+        });
+        return samples;
+    }
+
+    private static void VisitAdapters(Action<uint, long, string> visit)
+    {
+        var request = new D3DKMT_ENUMADAPTERS2();
+        if (D3DKMTEnumAdapters2(ref request) < 0 || request.NumAdapters is 0 or > 256) return;
+
+        // 第一次调用可能返回容量。只处理第二次实际返回的句柄，读完即释放。
+        var infos = new D3DKMT_ADAPTERINFO[request.NumAdapters];
+        var pinned = GCHandle.Alloc(infos, GCHandleType.Pinned);
         try
         {
-            var request = new D3DKMT_ENUMADAPTERS2
+            request.pAdapters = pinned.AddrOfPinnedObject();
+            if (D3DKMTEnumAdapters2(ref request) < 0) return;
+            for (var i = 0; i < Math.Min(request.NumAdapters, infos.Length); i++)
             {
-                NumAdapters = (uint)infos.Length,
-                pAdapters = buffer,
-            };
-
-            if (D3DKMTEnumAdapters2(ref request) < 0)
-            {
-                return [];
+                var info = infos[i];
+                if (info.hAdapter == 0) continue;
+                QueryAdapterName(info.hAdapter, out var name);
+                visit(info.hAdapter, ToLuidKey(info.AdapterLuid.LowPart, info.AdapterLuid.HighPart), name.Trim());
             }
-
-            var result = new List<KmtAdapter>(infos.Length);
-            for (var i = 0; i < infos.Length; i++)
-            {
-                var info = Marshal.PtrToStructure<D3DKMT_ADAPTERINFO>(buffer + size * i);
-                try
-                {
-                    result.Add(new KmtAdapter(
-                        QueryAdapterName(info.hAdapter, out var name) ? name : string.Empty,
-                        QueryDriverVersion(info.hAdapter),
-                        ToLuidKey(info.AdapterLuid.LowPart, info.AdapterLuid.HighPart)));
-                }
-                finally
-                {
-                    // 枚举返回的 hAdapter 是借出的内核句柄，用完必须归还——每 10 s 一次的
-                    // 刷新若泄漏句柄，长时运行的服务会把手柄表慢慢吃穿。
-                    var close = new D3DKMT_CLOSEADAPTER { hAdapter = info.hAdapter };
-                    D3DKMTCloseAdapter(ref close);
-                }
-            }
-
-            return result;
         }
         finally
         {
-            Marshal.FreeHGlobal(buffer);
+            pinned.Free();
+            foreach (var info in infos)
+            {
+                if (info.hAdapter == 0) continue;
+                var close = new D3DKMT_CLOSEADAPTER { hAdapter = info.hAdapter };
+                D3DKMTCloseAdapter(ref close);
+            }
         }
     }
 
@@ -228,10 +226,11 @@ public sealed class GpuAdapterEnumerator
 
     // ── DXGI（dxgi.dll，COM）：软件标志 + 主显 LUID ─────────────────────────────────────
 
-    /// <summary>DXGI 适配器的 (LUID → Software 标志 + DedicatedVideoMemory) 映射；DXGI 不可用时为空。</summary>
-    private static Dictionary<long, (bool IsSoftware, long DedicatedBytes)> QueryDxgiFactsByLuid()
+    private readonly record struct DxgiFacts(bool IsSoftware, long DedicatedBytes, string Description, string? PciId);
+
+    private static Dictionary<long, DxgiFacts> QueryDxgiFactsByLuid()
     {
-        var result = new Dictionary<long, (bool IsSoftware, long DedicatedBytes)>();
+        var result = new Dictionary<long, DxgiFacts>();
 
         // 每次枚举都新建工厂：DXGI 工厂不观察适配器热插拔，重建是唯一可靠的刷新方式
         // （eGPU 插拔场景 U6 依赖这一点）。
@@ -242,9 +241,10 @@ public sealed class GpuAdapterEnumerator
             return result;
         }
 
+        IDXGIFactory1? factory = null;
         try
         {
-            var factory = (IDXGIFactory1)Marshal.GetObjectForIUnknown(factoryPtr);
+            factory = (IDXGIFactory1)Marshal.GetObjectForIUnknown(factoryPtr);
             for (var index = 0u; ; index++)
             {
                 if (factory.EnumAdapters1(index, out var adapter) < 0)
@@ -257,7 +257,8 @@ public sealed class GpuAdapterEnumerator
                     if (adapter.GetDesc1(out var desc) >= 0)
                     {
                         result[ToLuidKey(desc.AdapterLuid.LowPart, desc.AdapterLuid.HighPart)] =
-                            ((desc.Flags & DXGIAdapterFlagSoftware) != 0, (long)desc.DedicatedVideoMemory.ToUInt64());
+                            new((desc.Flags & DXGIAdapterFlagSoftware) != 0, (long)desc.DedicatedVideoMemory.ToUInt64(),
+                                desc.Description, FormatPciId(desc.VendorId, desc.DeviceId));
                     }
                 }
                 finally
@@ -268,6 +269,7 @@ public sealed class GpuAdapterEnumerator
         }
         finally
         {
+            if (factory is not null) Marshal.ReleaseComObject(factory);
             Marshal.Release(factoryPtr);
         }
 
@@ -299,9 +301,10 @@ public sealed class GpuAdapterEnumerator
             return null;
         }
 
+        IDXGIFactory1? factory = null;
         try
         {
-            var factory = (IDXGIFactory1)Marshal.GetObjectForIUnknown(factoryPtr);
+            factory = (IDXGIFactory1)Marshal.GetObjectForIUnknown(factoryPtr);
             for (var index = 0u; ; index++)
             {
                 if (factory.EnumAdapters1(index, out var adapter) < 0)
@@ -343,6 +346,7 @@ public sealed class GpuAdapterEnumerator
         }
         finally
         {
+            if (factory is not null) Marshal.ReleaseComObject(factory);
             Marshal.Release(factoryPtr);
         }
 
@@ -433,6 +437,7 @@ public sealed class GpuAdapterEnumerator
 
         public RECT DesktopCoordinates;
         public int AttachedToDesktop;
+        public int Rotation;
         public IntPtr MonitorHandle;
     }
 
@@ -469,12 +474,13 @@ public sealed class GpuAdapterEnumerator
 
     /// <summary>占位签名只要 vtable 槽位数正确（这些槽位不被调用）。</summary>
     [ComImport]
-    [Guid("770AAE78-F26F-4DBA-A829-E25E7A8396F3")]
+    [Guid("770AAE78-F26F-4DBA-A829-253C83D1B387")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDXGIFactory1
     {
         // IDXGIObject
         [PreserveSig] int SetPrivateData(ref Guid name, uint dataSize, IntPtr data);
+        [PreserveSig] int SetPrivateDataInterface(ref Guid name, IntPtr unknown);
         [PreserveSig] int GetPrivateData(ref Guid name, ref uint dataSize, IntPtr data);
         [PreserveSig] int GetParent(ref Guid iid, out IntPtr parent);
 
@@ -491,12 +497,13 @@ public sealed class GpuAdapterEnumerator
     }
 
     [ComImport]
-    [Guid("290462F0-781D-464B-B2AF-E104D9F6BA07")]
+    [Guid("29038F61-3839-4626-91FD-086879011A05")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDXGIAdapter1
     {
         // IDXGIObject
         [PreserveSig] int SetPrivateData(ref Guid name, uint dataSize, IntPtr data);
+        [PreserveSig] int SetPrivateDataInterface(ref Guid name, IntPtr unknown);
         [PreserveSig] int GetPrivateData(ref Guid name, ref uint dataSize, IntPtr data);
         [PreserveSig] int GetParent(ref Guid iid, out IntPtr parent);
 
@@ -510,18 +517,15 @@ public sealed class GpuAdapterEnumerator
     }
 
     [ComImport]
-    [Guid("AE02EEB4-6E5C-49B2-9C31-0B7D0B0A6E26")]
+    [Guid("AE02EEDB-C735-4690-8D52-5A8DC20213AA")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDXGIOutput
     {
-        // IDXGIOutput
+        // IDXGIObject
+        [PreserveSig] int SetPrivateData(ref Guid name, uint dataSize, IntPtr data);
+        [PreserveSig] int SetPrivateDataInterface(ref Guid name, IntPtr unknown);
+        [PreserveSig] int GetPrivateData(ref Guid name, ref uint dataSize, IntPtr data);
+        [PreserveSig] int GetParent(ref Guid iid, out IntPtr parent);
         [PreserveSig] int GetDesc(out DXGI_OUTPUT_DESC desc);
-        [PreserveSig] int GetDisplayModeList();
-        [PreserveSig] int FindClosestMatchingMode();
-        [PreserveSig] int WaitForVBlank();
-        [PreserveSig] int TakeOwnership();
-        [PreserveSig] int ReleaseOwnership();
-        [PreserveSig] int GetDisplaySurfaceData();
-        [PreserveSig] int QueryResourceResidency();
     }
 }

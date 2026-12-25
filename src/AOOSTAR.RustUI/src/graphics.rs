@@ -20,6 +20,8 @@ pub struct Card {
     load: Option<f64>,
     temperature: Option<f64>,
     used: Option<f64>,
+    total: Option<f64>,
+    power: Option<f64>,
 }
 
 impl Graphics {
@@ -30,7 +32,9 @@ impl Graphics {
         let c = self.selected()?;
         match kind {
             "load" => c.load.filter(|n| (0.0..=100.).contains(n)),
-            "temperature" => c.temperature,
+            "temperature" => c.temperature.filter(|n| *n > 0. && *n < 150.),
+            "power" => c.power.filter(|n| *n >= 0.),
+            "memory.total" => c.total.filter(|n| *n > 0.),
             "memory.used" => c.used.filter(|n| *n >= 0.),
             _ => None,
         }
@@ -296,13 +300,17 @@ mod tests {
         app.frame.online = true;
         app.frame.values.insert("gpu.igpu.load".into(), 100.);
         app.frame.graphics=serde_json::from_str(r#"{"choice":"rotate10","active":"a","cards":[
-          {"id":"a","name":"AMD Radeon(TM) 890M Graphics","integrated":true,"load":0.0,"temperature":44.0,"used":512.0},
+          {"id":"a","name":"AMD Radeon(TM) 890M Graphics","integrated":true,"load":0.0,"temperature":44.0,"used":512.0,"total":16384.0,"power":2.5},
           {"id":"b","name":"NVIDIA GeForce RTX 4070 SUPER","integrated":false,"load":79.0,"temperature":68.0,"used":4096.0}
         ]}"#).unwrap();
         app.update_history();
         assert_eq!(app.frame.graphics.short(), "890M");
         assert_eq!(app.clock.data.history["gpu.igpu.load"], [Some(0.)]);
+        assert_eq!(app.frame.read("gpu.igpu.power"), Some(2.5));
+        assert_eq!(app.frame.read("gpu.igpu.memory.total"), Some(16384.));
         app.frame.graphics.active = "b".into();
+        assert_eq!(app.frame.read("gpu.igpu.power"), None);
+        assert_eq!(app.frame.read("gpu.igpu.memory.total"), None);
         app.update_history();
         assert_eq!(app.frame.graphics.short(), "RTX 4070 S");
         assert_eq!(app.frame.read("gpu.igpu.temperature"), Some(68.));
