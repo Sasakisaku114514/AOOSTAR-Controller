@@ -181,7 +181,22 @@ public sealed class ResourceDictionaryLocalizer : ILocalizer
         }
     }
 
-    /// <summary>装载两份真实字典（不存在时抛——那是安装包缺文件）。</summary>
+    internal static void ValidateResources()
+    {
+        var dictionaries = CreateDictionaries();
+        var expected = dictionaries[LocalizationLanguage.Default].Keys.Cast<string>().ToHashSet(StringComparer.Ordinal);
+        foreach (var (tag, dictionary) in dictionaries)
+        {
+            if (expected.Count == 0 || !expected.SetEquals(dictionary.Keys.Cast<string>()))
+                throw new InvalidOperationException($"Inconsistent resource keys in {tag}.");
+
+            // WPF defers loading individual values until they are requested.
+            foreach (var key in expected)
+                if (dictionary[key] is not string { Length: > 0 })
+                    throw new InvalidOperationException($"Missing string {tag}/{key}.");
+        }
+    }
+
     private static IReadOnlyDictionary<string, ResourceDictionary> CreateDictionaries()
     {
         var dictionaries = new Dictionary<string, ResourceDictionary>(StringComparer.Ordinal);

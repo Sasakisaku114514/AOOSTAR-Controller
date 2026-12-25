@@ -86,6 +86,19 @@ foreach ($component in $projects.Keys) {
         Copy-Item -LiteralPath $library -Destination $dest -Force
     }
 }
+# The installer handshake loads compiled XAML before it connects to the service.
+$resourceLog = Join-Path $work 'check-resources.log'
+$probe = Start-Process -FilePath "$stage\app\ui\AOOSTARController.UI.exe" -ArgumentList '--check-resources' -WindowStyle Hidden -RedirectStandardError $resourceLog -PassThru
+try {
+    if (!$probe.WaitForExit(30000)) {
+        $probe.Kill()
+        throw 'UI resource check timed out.'
+    }
+    $probe.WaitForExit()
+    if ($probe.ExitCode -ne 0) { throw "UI resource check failed ($($probe.ExitCode)). See $resourceLog" }
+    Write-Host 'UI resource check passed'
+} finally { $probe.Dispose() }
+
 $single = @('-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true','-p:EnableCompressionInSingleFile=true')
 Publish-CommunityProject Launcher "$work\launcher" $single
 Copy-Item -LiteralPath "$work\launcher\AOOSTARController.exe" -Destination $stage

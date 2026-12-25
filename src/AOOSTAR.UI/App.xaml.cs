@@ -124,6 +124,22 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        if (e.Args is ["--check-resources"])
+        {
+            try
+            {
+                ResourceDictionaryLocalizer.ValidateResources();
+                Environment.ExitCode = 0;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Console.Error.WriteLine(ex);
+                Environment.ExitCode = 2;
+            }
+            Shutdown(Environment.ExitCode);
+            return;
+        }
+
 #if DEBUG
         // XamlMcp 运行时检查（仅 Debug 构建挂载；[Conditional("DEBUG")] 也会把库调用剥离）。
         // 开发机用法：设置 XAML_MCP=1 后启动，MCP 客户端 attach 即可检查可视化树。

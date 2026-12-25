@@ -933,7 +933,8 @@ function Restore-AOOSTARControllerShortcut($Backup) {
     $staged = Join-Path $parent ('.AOOSTARController-rollback-' + [guid]::NewGuid().ToString('N') + '.tmp')
     try {
         [IO.File]::Copy([string]$Backup.Backup, $staged, $false)
-        if (Test-Path -LiteralPath $target) { [IO.File]::Replace($staged, $target, $null) }
+        # PowerShell converts $null to an empty backup path for the string overload.
+        if (Test-Path -LiteralPath $target) { [IO.File]::Replace($staged, $target, [NullString]::Value) }
         else { [IO.File]::Move($staged, $target) }
     } finally {
         if (Test-Path -LiteralPath $staged) { [IO.File]::Delete($staged) }
@@ -2322,7 +2323,7 @@ if (-not $WhatIf) {
             $hsOut = Join-Path $env:TEMP ('aoostar-handshake-' + $PID + '-' + $hsTry + '.json')
             if (Test-Path -LiteralPath $hsOut) { [System.IO.File]::Delete($hsOut) }
 
-            $hsProc = Start-Process -FilePath $hsExe -ArgumentList ('handshake=' + $hsOut) -PassThru -WindowStyle Hidden
+            $hsProc = Start-Process -FilePath $hsExe -ArgumentList ('"handshake=' + $hsOut + '"') -PassThru -WindowStyle Hidden
             if (-not $hsProc.WaitForExit(60000)) {
                 try { $hsProc.Kill() } catch { Say ('  handshake 进程未能结束且无法终止: ' + $_.Exception.Message) }
                 # 超时分支先看文件：JSON 已经写了、进程只是没退干净，不能按超时算。
