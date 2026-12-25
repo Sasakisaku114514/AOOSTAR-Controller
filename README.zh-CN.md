@@ -4,11 +4,23 @@
 
 面向 AOOSTAR（天钡）迷你主机的 Windows 11 x64 控制中心，当前为 **1.0.6 样机测试版**。桌面和小窗采用 Rust 界面，本地硬件监控无需登录。
 
+[查看全部截图](docs/SCREENSHOTS.md) · [设置中心](docs/SCREENSHOTS.md#设置中心) · [小屏与悬浮胶囊](docs/SCREENSHOTS.md#小屏与悬浮胶囊) · [支持的语言](#支持的语言)
+
+| 系统总览 | G-FLIP 设置中心 |
+| :---: | :---: |
+| [![系统总览](docs/screenshots/zh-CN/home.png)](docs/screenshots/zh-CN/home.png) | [![G-FLIP 设置中心](docs/screenshots/zh-CN/settings-strip.png)](docs/screenshots/zh-CN/settings-strip.png) |
+
 | G-FLIP · 四季时钟 | G-FLIP · 电竞仪表盘 |
 | :---: | :---: |
-| ![冬季时钟与硬件读数示例](docs/winter.png) | ![平衡模式下的仪表盘示例](docs/balanced-demo.png) |
+| [![G-FLIP · 四季时钟](docs/winter.png)](docs/winter.png) | [![G-FLIP · 电竞仪表盘](docs/balanced-demo.png)](docs/balanced-demo.png) |
 
-*截图使用演示数据。*
+*截图使用演示数据，功能因机型而异。*
+
+## 支持的语言
+
+在[设置中心 → 显示语言](docs/screenshots/zh-CN/language.png)中，可为桌面、小窗和托盘切换以下六种语言。点击语言名称可预览对应的时钟界面。
+
+[简体中文](docs/winter.png) · [繁體中文](docs/screenshots/zh-Hant/winter.png) · [English](docs/screenshots/en/winter.png) · [日本語](docs/screenshots/ja/winter.png) · [Deutsch](docs/screenshots/de/winter.png) · [Русский](docs/screenshots/ru/winter.png)
 
 [1.0.6 新功能与验收清单](docs/1.0.6.md) · [1.0.5 版本简介与功能清单](docs/1.0.5.md)
 

@@ -6,11 +6,23 @@ Monitor hardware, adjust CPU power limits and tune fan curves on AOOSTAR mini PC
 
 [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source) · [What's new in 1.0.6](docs/1.0.6.en.md) · [1.0.5 features and GPU list](docs/1.0.5.en.md)
 
+[Browse all screenshots](docs/SCREENSHOTS.en.md) · [Settings](docs/SCREENSHOTS.en.md#settings) · [Mini panel](docs/SCREENSHOTS.en.md#mini-panel) · [Supported languages](#supported-languages)
+
+| Desktop overview | Settings on G-FLIP |
+| :---: | :---: |
+| [![Desktop overview](docs/screenshots/en/home.png)](docs/screenshots/en/home.png) | [![Settings on G-FLIP](docs/screenshots/en/settings-strip.png)](docs/screenshots/en/settings-strip.png) |
+
 | G-FLIP · Seasonal clock | G-FLIP · Gaming dashboard |
 | :---: | :---: |
-| ![Winter clock with sample hardware readings](docs/winter.png) | ![Gaming dashboard in Balanced mode](docs/balanced-demo.png) |
+| [![G-FLIP · Seasonal clock](docs/screenshots/en/winter.png)](docs/screenshots/en/winter.png) | [![G-FLIP · Gaming dashboard](docs/screenshots/en/game.png)](docs/screenshots/en/game.png) |
 
-*Both screenshots use demo data.*
+*Screenshots use sample data. Features vary by model.*
+
+## Supported languages
+
+Open **[Settings → Language](docs/screenshots/en/language.png)** to choose one of six languages for the desktop, mini panel and tray. Select a language below to preview the clock.
+
+[简体中文](docs/winter.png) · [繁體中文](docs/screenshots/zh-Hant/winter.png) · [English](docs/screenshots/en/winter.png) · [日本語](docs/screenshots/ja/winter.png) · [Deutsch](docs/screenshots/de/winter.png) · [Русский](docs/screenshots/ru/winter.png)
 
 <a name="github-版与官网自分发版"></a>
 
