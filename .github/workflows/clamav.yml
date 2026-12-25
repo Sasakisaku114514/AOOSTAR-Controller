@@ -26,7 +26,7 @@ jobs:
           empty=$(find "$tree" -type f -empty -printf . | wc -c)
           {
             echo '## ClamAV · Community source'
-            echo "Commit `$GITHUB_SHA` · $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo "Commit $GITHUB_SHA · $(date -u '+%Y-%m-%d %H:%M UTC')"
             echo
             echo "Tracked files: $expected · Empty files: $empty"
             echo
@@ -39,9 +39,15 @@ jobs:
 
           image=clamav/clamav:stable
           docker pull "$image"
+          db=$(docker volume create)
+          trap 'docker volume rm "$db" >/dev/null' EXIT
+          # Update signatures in a separate container with no repository mount.
+          if ! docker run --rm -v "$db:/var/lib/clamav" --entrypoint freshclam "$image"; then
+            echo "::warning::Signature update unavailable. The seven-day database age limit still applies."
+          fi
           scanner=(docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid
             --cap-drop ALL --security-opt no-new-privileges
-            --volume "$tree:/scan:ro" --entrypoint clamscan "$image")
+            --volume "$db:/var/lib/clamav:ro" --volume "$tree:/scan:ro" --entrypoint clamscan "$image")
           version=$("${scanner[@]}" --version)
           echo "$version"
           echo "Engine and signature database: $version" >> "$GITHUB_STEP_SUMMARY"
