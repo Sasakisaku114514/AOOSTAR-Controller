@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+[![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [What this check covers](#what-users-can-verify)
+
 Monitor hardware, adjust CPU power limits and tune fan curves on AOOSTAR mini PCs running **Windows 11 x64**. The current **1.0.6 test build** uses Rust for the desktop interface and mini window. Local monitoring works without an account.
 
 [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source) · [What's new in 1.0.6](docs/1.0.6.en.md) · [1.0.5 features and GPU list](docs/1.0.5.en.md)
@@ -55,6 +57,12 @@ Building directly from this repository produces the GitHub edition. Installer fi
 The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection and manual selection. Available readings and controls depend on the hardware, firmware, drivers and running services.
 
 <a name="安装与构建"></a>
+
+## What users can verify
+
+- **Source scan.** The [ClamAV workflow](.github/workflows/clamav.yml) scans the files tracked in each pushed commit. Open the badge above for the main branch results, commit ID, signature version and file counts. A pass means no detections in that scan. It does not certify an installer or hardware behavior.
+- **Installation.** The [community installer](docs/COMMUNITY.en.md) is unsigned and needs administrator privileges. It installs the Agent and Guardian services and may install PawnIO. Compare the exact download with its published SHA-256. A matching hash alone does not identify the publisher.
+- **Hardware controls.** See the [temperature checks](tests/AOOSTAR.Application.Tests/Safety/CriticalTemperatureMonitorTests.cs) and [firmware fallback tests](tests/AOOSTAR.Guardian.Tests/FallbackExecutorTests.cs). On MACO PRO 6850H, a test unit reported an unverified fan handoff (`1006`). Hardware verification is pending. If this occurs, stop the workload and collect diagnostics before attempting further changes.
 
 ## Installation and builds
 

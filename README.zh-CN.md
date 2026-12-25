@@ -2,6 +2,8 @@
 
 [English](README.md) · **简体中文**
 
+[![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [查看检查范围](#用户可以核实什么)
+
 面向 AOOSTAR（天钡）迷你主机的 Windows 11 x64 控制中心，当前为 **1.0.6 样机测试版**。桌面和小窗采用 Rust 界面，本地硬件监控无需登录。
 
 [查看全部截图](docs/SCREENSHOTS.md) · [设置中心](docs/SCREENSHOTS.md#设置中心) · [小屏与悬浮胶囊](docs/SCREENSHOTS.md#小屏与悬浮胶囊) · [支持的语言](#支持的语言)
@@ -47,6 +49,12 @@
 - **个性化**　支持多语言和明暗主题。账号、反馈与更新检查需另行配置云服务。
 
 [机型目录](src/AOOSTAR.Domain/MachineCatalog.cs)用于识别与选择机型。可用读数和控制项取决于硬件、固件、驱动及服务状态。
+
+## 用户可以核实什么
+
+- **源码查杀**　[ClamAV 工作流](.github/workflows/clamav.yml)会扫描每次推送的提交中由 Git 跟踪的文件。点击上方徽章可核对主分支的提交、病毒库版本、扫描文件数和检出数。通过仅表示本次扫描未检出威胁，不代表安装包或硬件控制已经通过安全认证。
+- **安装权限**　[社区版安装包](docs/COMMUNITY.md)未签名，需要管理员权限，会安装 Agent、Guardian 服务，必要时还会安装 PawnIO 驱动。请核对对应版本的 SHA-256。哈希一致只能核对文件内容，不能证明发布者身份。
+- **硬件控制**　可查看[关键温度检查](tests/AOOSTAR.Application.Tests/Safety/CriticalTemperatureMonitorTests.cs)和[风扇回退测试](tests/AOOSTAR.Guardian.Tests/FallbackExecutorTests.cs)。MACO PRO 6850H 样机曾出现无法确认风扇交还固件的情况（`1006`），仍待实机复验。若遇到该提示，请停止高负载任务，保留诊断报告，暂停继续调节。
 
 ## 安装与构建
 
