@@ -81,6 +81,7 @@ namespace AOOSTAR.UI.ViewModels;
 /// </remarks>
 public sealed class PowerViewModel : ObservableObject
 {
+    internal bool IsGt37 { get; init; }
     /// <summary>
     /// 自定义输入越界时的提示（B3a：区间来自探针，<b>不写死</b>）。
     /// </summary>
@@ -1065,7 +1066,7 @@ public sealed class PowerViewModel : ObservableObject
         // 读到即恢复：服务重启后第一拍读成功就是通道回来了（见 IsConnected 的 remarks）。
         IsConnected = true;
         _lastRead = dto;
-        SetTierHighlight(PowerTier.Infer(dto).Kind);
+        SetTierHighlight(PowerTier.Infer(dto, IsGt37).Kind);
         _currentPowerMessage = DescribeCurrentPower(dto);
         OnPropertyChanged(nameof(CurrentPowerText));
         _hasCurrentPower = true;
@@ -1525,7 +1526,7 @@ public sealed class PowerViewModel : ObservableObject
             return null;
         }
 
-        var tier = PowerTier.Infer(read);
+        var tier = PowerTier.Infer(read, IsGt37);
         return tier.IsDetermined ? tier.Kind : null;
     }
 
@@ -1730,9 +1731,9 @@ public sealed class PowerViewModel : ObservableObject
     /// 没读全，"自定义"是我们没读到档位、不是用户设了自定义，两者对用户的意义相反。
     /// 因此缺分量直接落到"当前：—"，与三张卡全不亮保持一致。
     /// </remarks>
-    private static L10n DescribeCurrentPower(PowerReadDto read)
+    private L10n DescribeCurrentPower(PowerReadDto read)
     {
-        var tier = PowerTier.Infer(read);
+        var tier = PowerTier.Infer(read, IsGt37);
         if (read.PptFastW is not { } fast || !double.IsFinite(fast) || tier.Kind == PowerTierKind.Unknown)
         {
             return L10n.Of("S.Power.Current.Unknown");

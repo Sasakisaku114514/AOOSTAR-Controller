@@ -119,6 +119,35 @@ pub struct Artwork {
     haze: TextureHandle,
 }
 impl Artwork {
+    pub fn season(ctx: &Context, img: ColorImage) -> Self {
+        let [w, h] = img.size;
+        let low = image::RgbaImage::from_fn(320, 180, |x, y| {
+            let mut sum = [0u16; 3];
+            for j in 0..3 {
+                for i in 0..3 {
+                    let px = img[(
+                        (x as usize * 3 + i) * w / 960,
+                        (y as usize * 3 + j) * h / 540,
+                    )];
+                    for (n, channel) in sum.iter_mut().zip(px.to_array()) {
+                        *n += channel as u16;
+                    }
+                }
+            }
+            let [r, g, b] = sum.map(|n| (n / 9) as u8);
+            image::Rgba([r, g, b, 255])
+        });
+        let blur = image::imageops::blur(&low, 2.9);
+        let haze = ColorImage::from_rgba_unmultiplied([320, 180], blur.as_raw());
+        Self {
+            image: ctx.load_texture(
+                "panorama",
+                img,
+                TextureOptions::LINEAR.with_mipmap_mode(Some(TextureFilter::Linear)),
+            ),
+            haze: ctx.load_texture("frost", haze, TextureOptions::LINEAR),
+        }
+    }
     pub fn new(ctx: &Context, img: ColorImage) -> Self {
         // Area sample before uploading. No framebuffer copies or per-frame blurs.
         let mut low = ColorImage::new([24, 32], C::BLACK);
@@ -150,7 +179,11 @@ impl Artwork {
         let blur = image::imageops::blur(&raw, 2.6);
         let haze = ColorImage::from_rgba_unmultiplied([24, 32], blur.as_raw());
         Self {
-            image: ctx.load_texture("scene", img, TextureOptions::LINEAR),
+            image: ctx.load_texture(
+                "scene",
+                img,
+                TextureOptions::LINEAR.with_mipmap_mode(Some(TextureFilter::Linear)),
+            ),
             haze: ctx.load_texture("diffuse", haze, TextureOptions::LINEAR),
         }
     }
@@ -203,7 +236,92 @@ impl Layer {
         lens
     }
 
+    fn paint_season(&self, b: &Board, opacity: f32) {
+        let all = b.r(0., 0., 640., 360.);
+        let p = &b.p;
+        let alpha = |c: C| c.gamma_multiply(opacity);
+        self.crop.paint(p, &self.art.image, all, opacity, false);
+        if !self.white {
+            let shade = alpha(C::from_rgba_unmultiplied(10, 20, 40, 151));
+            wash(
+                p,
+                b.r(0., 0., 640., 166.),
+                [shade, shade, C::TRANSPARENT, C::TRANSPARENT],
+            );
+        }
+
+        let pane = b.r(240., 6., 393., 348.);
+        let radius = 23. * b.s;
+        p.add(
+            epaint::RectShape::filled(
+                pane.translate(vec2(0., 2. * b.s)),
+                radius,
+                alpha(C::from_black_alpha(70)),
+            )
+            .with_blur_width(10. * b.s),
+        );
+        let uv = |point: Pos2| ((point - all.min) / all.size()).to_pos2();
+        let area = Rect::from_min_max(uv(pane.min), uv(pane.max));
+        p.add(
+            epaint::RectShape::filled(pane, radius, alpha(C::WHITE))
+                .with_texture(self.art.haze.id(), area),
+        );
+        let veil = if b.t.bg.r() > 128 {
+            C::from_rgba_premultiplied(150, 153, 157, 160)
+        } else {
+            C::from_rgba_premultiplied(4, 10, 21, 157)
+        };
+        b.rect(pane, 23., alpha(veil));
+
+        // Fade the refracted rim over one physical pixel at any DPI.
+        let mut rim = Mesh::with_texture(self.art.image.id());
+        let corners = pane.shrink(radius);
+        let centers = [
+            corners.right_top(),
+            corners.right_bottom(),
+            corners.left_bottom(),
+            corners.left_top(),
+        ];
+        let pixel = 1. / (b.s * b.ui.ctx().pixels_per_point());
+        let profile = [
+            (-0.45 * pixel, 0., 0),
+            (0.55 * pixel, 0., 142),
+            (1., 8., 113),
+            (2.5, 4., 55),
+            (5., 0., 0),
+        ];
+        let stride = profile.len() as u32;
+        for (q, center) in centers.into_iter().enumerate() {
+            for step in 0..=32 {
+                let angle = (q as f32 - 1. + step as f32 / 32.) * std::f32::consts::FRAC_PI_2;
+                let normal = Vec2::angled(angle);
+                for (depth, bend, strength) in profile {
+                    let pos = center + normal * (radius - depth * b.s);
+                    rim.vertices.push(epaint::Vertex {
+                        pos,
+                        uv: uv(pos - normal * (bend * b.s)),
+                        color: alpha(C::from_white_alpha(strength)),
+                    });
+                }
+            }
+        }
+        let count = rim.vertices.len() as u32;
+        for i in (0..count).step_by(stride as usize) {
+            let j = (i + stride) % count;
+            for k in 0..stride - 1 {
+                rim.add_triangle(i + k, j + k, j + k + 1);
+                rim.add_triangle(i + k, j + k + 1, i + k + 1);
+            }
+        }
+        p.add(Shape::mesh(rim));
+        b.stroke(pane, 23., alpha(C::from_white_alpha(103)));
+    }
+
     fn paint(&self, b: &Board, opacity: f32) {
+        if !self.personal && self.crop.wide {
+            self.paint_season(b, opacity);
+            return;
+        }
         let all = b.r(0., 0., 640., 360.);
         let p = &b.p;
         let alpha = |c: C| c.gamma_multiply(opacity);

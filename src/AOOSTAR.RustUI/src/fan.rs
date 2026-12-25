@@ -341,7 +341,7 @@ fn key(b: &Board, id: &str, r: Rect, label: &str, enabled: bool, primary: bool) 
 }
 
 impl Tools {
-    pub(super) fn fan_panel(&mut self, b: &Board, c: &Console, signals: &[String; 2]) -> bool {
+    pub(super) fn fan_panel(&mut self, b: &Board, c: &Console, signals: &[(&str, String)]) -> bool {
         let t = b.t;
         let blocked = self.confirm.is_some() || !c.progress.is_empty() || c.busy;
         let edit = c.editable && !blocked;
@@ -363,17 +363,15 @@ impl Tools {
             b.fit_raw(b.r(279., 105., 735., 56.), c.label(11), 23., true, t.fg);
             return false;
         }
-        b.fit_raw(b.r(279., 105., 215., 56.), &c.title, 24., true, t.fg);
-        for (i, value) in signals.iter().enumerate() {
+        let title = if c.fans_linked {
+            crate::i18n::tr("双风扇联动曲线")
+        } else {
+            &c.title
+        };
+        b.fit_raw(b.r(279., 105., 251., 56.), title, 24., true, t.fg);
+        for (i, (label, value)) in signals.iter().enumerate() {
             let x = 555. + 236. * i as f32;
-            b.text(
-                x,
-                132.,
-                if i == 0 { "CPU 风扇" } else { "SSD 风扇" },
-                14.,
-                false,
-                t.muted,
-            );
+            b.text(x, 132., label, 14., false, t.muted);
             b.fit_raw(
                 b.r(x + 85., 111., 147., 42.),
                 value,

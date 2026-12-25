@@ -131,7 +131,8 @@ internal sealed class DesktopHost : IDisposable
     internal static string Snapshot(SensorSnapshot? source, DateTimeOffset now, int interval, bool light,
         string model, string fan, string power, Actions? actions = null, string selected = "auto", string detected = "auto",
         DeviceInfo? device = null, Navigation? navigation = null,
-        string language = "zh-Hans", bool languageUnsaved = false, GpuRouting.Selection? graphics = null, bool? connected = null, object? console = null)
+        string language = "zh-Hans", bool languageUnsaved = false, GpuRouting.Selection? graphics = null, bool? connected = null, object? console = null,
+        Domain.FanLayout fanLayout = Domain.FanLayout.Numbered)
     {
         graphics ??= new GpuRouting().Update(GpuRouting.Collect(source, now, interval), 0);
         var values = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -154,14 +155,17 @@ internal sealed class DesktopHost : IDisposable
             foreach (var r in source.Readings)
             {
                 if (!Valid(r, now, interval) || r.Value is not double n) continue;
-                if (r.Id is "cpu.temperature.package" or "cpu.power.package" or "fan.rpm.2" or "fan.rpm.3")
+                if (r.Id is "cpu.temperature.package" or "cpu.power.package")
                     values[r.Id] = n;
                 else if (prefix != null && r.Id.StartsWith(prefix, StringComparison.Ordinal) &&
                     r.Id[prefix.Length..] is "load" or "temperature" or "memory.used")
                     values["gpu.igpu." + r.Id[prefix.Length..]] = n;
             }
+            var fans = ViewModels.FanReadings.ResolveChannels(source, fanLayout, id => Fresh(source, id, now, interval));
+            if (fans.Primary is double first) values["fan.rpm.2"] = first;
+            if (fans.Secondary is double second) values["fan.rpm.3"] = second;
         }
-        return JsonSerializer.Serialize(new { v = 1, interval, graphics, connected, console, online = values.Count > 0 || graphics.cards.Any(c => c.load.HasValue), values, light, model, fan, power, actions,
+        return JsonSerializer.Serialize(new { v = 1, interval, fan_layout = fanLayout.ToString(), graphics, connected, console, online = values.Count > 0 || graphics.cards.Any(c => c.load.HasValue), values, light, model, fan, power, actions,
             profiles = Profiles, selected, detected, device, navigation, cloud = CloudClient.Current.Enabled, theme = DesktopPreferences.Mode,
             language, lunar = Lunar(now.LocalDateTime, language), language_unsaved = languageUnsaved, theme_unsaved = !DesktopPreferences.ThemeSaved });
     }
@@ -223,7 +227,13 @@ internal sealed class DesktopHost : IDisposable
         }
     }
 
-    internal static DesktopHost? TryStart(Dispatcher dispatcher, Action<string> route, bool compact = false, bool docked = false)
+    internal static string RendererArguments(bool compact, bool docked, bool capsule) =>
+        !compact ? "--hosted" :
+        docked ? "--hosted --compact --docked" :
+        capsule ? "--hosted --compact --capsule" : "--hosted --compact";
+
+    internal static DesktopHost? TryStart(Dispatcher dispatcher, Action<string> route, bool compact = false,
+        bool docked = false, bool capsule = false)
     {
         try
         {
@@ -238,9 +248,7 @@ internal sealed class DesktopHost : IDisposable
                 UiLog.Write("desktop", "Rust desktop integrity check failed");
                 return null;
             }
-            var child = Process.Start(new ProcessStartInfo(exe, compact
-                ? docked ? "--hosted --compact --docked" : "--hosted --compact"
-                : "--hosted")
+            var child = Process.Start(new ProcessStartInfo(exe, RendererArguments(compact, docked, capsule))
             {
                 UseShellExecute = false, WorkingDirectory = folder, CreateNoWindow = true,
                 RedirectStandardInput = true, RedirectStandardOutput = true,

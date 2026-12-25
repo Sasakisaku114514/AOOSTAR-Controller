@@ -46,7 +46,7 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
     /// <summary>按设备会话与 per-SKU 映射<b>注册表</b>创建桥接。</summary>
     /// <param name="session">LHM 设备会话（负责门与句柄生命周期）。</param>
     /// <param name="maps">
-    /// 候选映射表；<c>null</c> = <see cref="SuperIoFanChannelMap.Known"/>（生产注册表）。
+    /// 按实机身份选择的映射。未传或无匹配时不开放写入。
     /// 传空列表是合法的「什么都不认」——用于测试或「这台机器不该开放控制」的场景。
     /// <b>这是全系统唯一接收映射表的地方</b>：provider 只消费解析结果（<c>TachIndex</c>/<c>TachName</c>），
     /// 因此不需要「两处注入同一张表」。
@@ -56,7 +56,7 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
         ArgumentNullException.ThrowIfNull(session);
 
         _session = session;
-        _maps = maps ?? SuperIoFanChannelMap.Known;
+        _maps = maps ?? [];
     }
 
     /// <inheritdoc />
@@ -86,7 +86,15 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
         // （探测结果连续调用保持稳定）直接抓出来，但如果它没被抓到，用户看到的就是
         // 「有时候能手动控制、有时候不能」。
         tree.Hardware.Update();
-        return new LhmFanControlHardware(tree, Resolve(tree));
+        // RestoreAll also uses this view. Never expose an unverified board to default writes.
+        if (tree.Hardware.HardwareType != HardwareType.SuperIO ||
+            !SuperIoFanChannelMap.TryMatch(_maps, tree.HardwareName, out var candidate))
+            throw new ControlHardwareUnavailableException("Unverified SuperIO or board");
+
+        var nex = ReferenceEquals(candidate, SuperIoFanChannelMap.Nex395);
+
+        // The linked channel retains both PWM handles for fallback even if a tach fails.
+        return new LhmFanControlHardware(tree, candidate, Resolve(tree, candidate), nex);
     }
 
 
@@ -97,16 +105,24 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
     /// <remarks>
     /// 刻意不缓存：硬件对象可能重建，缓存会把「上一台机器/上一版接线」的映射套到新 tree 上。
     /// </remarks>
-    private SuperIoFanChannelMap Resolve(LhmHardwareTree tree)
+    private static SuperIoFanChannelMap Resolve(LhmHardwareTree tree, SuperIoFanChannelMap candidate)
     {
-        if (!SuperIoFanChannelMap.TryMatch(_maps, tree.HardwareName, out var candidate))
-        {
-            return SuperIoFanChannelMap.None;
-        }
-
         // fail-closed 结构校验：表里每个 tach 都必须在**这台机器**上真实存在对应的风扇传感器。
         // 缺一个就整表作废，不采用「跳过缺失项」——那会让其余通道继续按一张已被证伪的表下发，
         // 而证伪的前提恰恰是「这台机器的接线和证据里的不一样」。
+        if (candidate.IsTrial || ReferenceEquals(candidate, SuperIoFanChannelMap.Nex395))
+        {
+            foreach (var (control, tach) in candidate.ControlToTach)
+            {
+                if (tree.Controls.Count(c => c.ControlIndex == control) != 1 ||
+                    !tree.Hardware.Sensors.Any(s => s.SensorType == SensorType.Fan && s.Index == tach && s.Value is > 0 and < 6000))
+                    return SuperIoFanChannelMap.None;
+                var channel = tree.Controls.First(c => c.ControlIndex == control).Control;
+                if (channel.ControlMode == ControlMode.Undefined && channel.SoftwareValue != 55)
+                    return SuperIoFanChannelMap.None;
+            }
+        }
+
         return HasAllTachSensors(tree.Hardware, candidate)
             ? candidate
             : SuperIoFanChannelMap.None;
@@ -147,16 +163,19 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
     {
         private readonly LhmHardwareTree _tree;
 
-        public LhmFanControlHardware(LhmHardwareTree tree, SuperIoFanChannelMap map)
+        public LhmFanControlHardware(LhmHardwareTree tree, SuperIoFanChannelMap candidate, SuperIoFanChannelMap map, bool nex)
         {
             _tree = tree;
 
             // map 已由 Resolve 做过「芯片名 + 结构」双重校验：这里拿到的要么是可信的表，
             // 要么是 None（全部通道不可写）。
-            Channels = tree.Controls
+            // Scope firmware restore to the same lanes as writes. Keep their handles
+            // available for rollback if a tach drops out during manual operation.
+            var physical = tree.Controls
+                .Where(c => candidate.ControlToTach.ContainsKey(c.ControlIndex))
                 .OrderBy(c => c.ControlIndex)
-                .Select(c => (IFanControlChannel)new LhmFanControlChannel(c, map, tree))
-                .ToArray();
+                .Select(c => (IFanControlChannel)new LhmFanControlChannel(c, map, tree, nex || candidate.IsTrial));
+            Channels = nex ? [new Nex395LinkedChannel(physical)] : physical.ToArray();
         }
 
         public string HardwareName => _tree.HardwareName;
@@ -174,10 +193,14 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
     private sealed class LhmFanControlChannel : IFanControlChannel
     {
         private readonly LhmControlChannel _source;
+        private readonly bool _checkRestore;
+        private readonly IHardware _hardware;
 
-        public LhmFanControlChannel(LhmControlChannel source, SuperIoFanChannelMap map, LhmHardwareTree tree)
+        public LhmFanControlChannel(LhmControlChannel source, SuperIoFanChannelMap map, LhmHardwareTree tree, bool checkRestore)
         {
             _source = source;
+            _hardware = tree.Hardware;
+            _checkRestore = checkRestore;
 
             if (map.TryGetTach(source.ControlIndex, out var tach))
             {
@@ -191,6 +214,7 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
             }
         }
 
+        public bool RollbackOnFailure => _checkRestore;
         public int ControlIndex => _source.ControlIndex;
 
         public string ControlName => _source.ControlName;
@@ -199,7 +223,8 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
 
         public string TachName { get; }
 
-        public float MinSoftwareValue => _source.MinSoftwareValue;
+        // Keep custom curves at or above the lowest duty used by the factory presets.
+        public float MinSoftwareValue => _checkRestore ? Math.Max(30f, _source.MinSoftwareValue) : _source.MinSoftwareValue;
 
         public float MaxSoftwareValue => _source.MaxSoftwareValue;
 
@@ -214,7 +239,15 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
 
         public void SetSoftware(float percent) => _source.Control.SetSoftware(percent);
 
-        public void SetDefault() => _source.Control.SetDefault();
+        public void SetDefault()
+        {
+            _source.Control.SetDefault();
+            if (!_checkRestore) return;
+
+            _hardware.Update();
+            if (CurrentPercent is not null)
+                throw new InvalidOperationException("Fan control did not return to firmware.");
+        }
 
         private static FanChannelMode MapMode(ControlMode mode) => mode switch
         {

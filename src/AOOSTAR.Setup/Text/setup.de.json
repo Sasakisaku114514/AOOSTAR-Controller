@@ -204,8 +204,8 @@
         "setup.upgrade.completion-note.version-unknown-installed": "Die Startmenüverknüpfung wurde erstellt.",
         "setup.upgrade.completion-note.version-unknown-package": "Die Startmenüverknüpfung wurde erstellt.",
         "setup.fail.key.package-incomplete": "Das Paket ist unvollständig. Verwenden Sie das vollständige offizielle Paket.",
-        "setup.fail.key.platform-architecture": "Diese Beta unterstützt nur Windows für AMD64/x64. Verwenden Sie das x64-Paket und erzwingen Sie keine Installation auf ARM64.",
-        "setup.fail.key.platform-windows": "Diese Beta erfordert Windows 11 ab Build 22000. Aktualisieren Sie Windows.",
+        "setup.fail.key.platform-architecture": "Diese Version unterstützt nur Windows für AMD64/x64. Verwenden Sie das x64-Paket und erzwingen Sie keine Installation auf ARM64.",
+        "setup.fail.key.platform-windows": "Diese Version erfordert Windows 11 ab Build 22000. Aktualisieren Sie Windows.",
         "setup.fail.key.disk-space": "Auf dem Installations- oder Datenlaufwerk sind weniger als 2 GB frei. Geben Sie Speicherplatz frei.",
         "setup.fail.key.disk-space-unknown": "Freier Speicher unbekannt. Prüfen Sie Laufwerke und Ordnerrechte.",
         "setup.fail.key.pawnio-signature-invalid": "Die Signatur einer PawnIO-Datei ist ungültig. Installieren Sie PawnIO ausschließlich aus offizieller Quelle neu.",
@@ -240,6 +240,6 @@
         "setup.fail.key.uninstall-no-admin": "Administratorrechte sind erforderlich und können in dieser Sitzung nicht angefordert werden.",
         "setup.fail.key.uninstall-elevate-failed": "Keine Administratorrechte erhalten. Die Anfrage wurde möglicherweise abgelehnt. Die Deinstallation wurde nicht gestartet.",
         "setup.fail.key.uninstall-residual": "Nach der Deinstallation sind {count} Einträge verblieben. Prüfen Sie das Protokoll.",
-        "setup.community.consent": "Dieses Community-Beta-Installationsprogramm ist unsigniert. Windows kann den Herausgeber nicht prüfen. Es benötigt Administratorrechte und richtet Hintergrunddienste zur Überwachung und Steuerung der Hardware ein. Bei Bedarf wird der PawnIO-Treiber installiert. Er bleibt nach der Deinstallation erhalten.\n\nEs werden keine Systemvertrauenszertifikate hinzugefügt. Wählen Sie bei unklarer Herkunft Nein. Fortfahren?"
+        "setup.community.consent": "Dieses Community-Installationsprogramm ist unsigniert. Windows kann den Herausgeber nicht prüfen. Es benötigt Administratorrechte und richtet Hintergrunddienste zur Überwachung und Steuerung der Hardware ein. Bei Bedarf wird der PawnIO-Treiber installiert. Er bleibt nach der Deinstallation erhalten.\n\nEs werden keine Systemvertrauenszertifikate hinzugefügt. Wählen Sie bei unklarer Herkunft Nein. Fortfahren?"
     }
 }

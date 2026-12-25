@@ -67,7 +67,7 @@ $doc = [ordered]@{
             features = $writeFeatures
         }
         # NEX 395. Power is gated again by CPU identity, firmware, and the SMU channel.
-        # Do not inherit G-FLIP display or fan capabilities.
+        # NEX has its own fan evidence and no G-FLIP panel.
         [ordered]@{
             priority = 210
             match = [ordered]@{
@@ -83,6 +83,22 @@ $doc = [ordered]@{
                 'FR-02.gpu.load' = $features['FR-02.gpu.load']
                 'FR-03.inventory' = $features['FR-03.inventory']
                 'FR-04.power.plan' = $features['FR-04.power.plan']
+                'FR-06.fan.read' = $features['FR-06.fan.read']
+                'FR-06.fan.manual' = @{
+                    state = 'Supported'
+                    level = 'L1'
+                    detection = 'SmuFamilyGate'
+                    reason = 'NEX 395 双风扇联动，共用预设和曲线，分别显示转速'
+                    gateReport = 'NEX 395 BIOS 1.02 A02 2026-12-25 IT8613E linked PWM 1+2 55% verified 12 samples'
+                }
+                'FR-07.heartbeat' = $features['FR-07.heartbeat']
+                'FR-07.fan.fallback' = @{
+                    state = 'Supported'
+                    level = 'L1'
+                    detection = 'SmuFamilyGate'
+                    reason = '异常时将两把风扇一起交还固件控制'
+                    gateReport = 'NEX 395 BIOS 1.02 A02 2026-12-25 IT8613E linked SetDefault and automatic readback 20 samples'
+                }
                 'FR-05.power.limit' = @{
                     state = 'Supported'
                     level = 'L2'
@@ -95,6 +111,34 @@ $doc = [ordered]@{
     )
     default = [ordered]@{ features = $defaultFeatures }
     trust = $trust
+}
+
+# Explicit pilot SKUs. SMU and fan access are independently checked on the actual machine.
+$pilot = [ordered]@{}
+foreach ($key in @('FR-02.cpu','FR-02.mem','FR-02.gpu.load','FR-03.inventory','FR-04.power.plan','FR-06.fan.read','FR-07.heartbeat')) {
+    $pilot[$key] = $features[$key]
+}
+foreach ($key in $writeFeatures.Keys) {
+    $pilot[$key] = $features[$key].Clone()
+    $pilot[$key].gateReport = '1.0.4 field test, live identity and hardware checks required, pending unit validation'
+}
+$pilot['FR-06.fan.manual'].reason = '样机测试，按实际风扇反馈开放一路控制'
+$pilot['FR-05.power.limit'].reason = '样机测试，按实机处理器和机型选择功率档位并回读'
+$priority = 220
+foreach ($sku in @('MACO','MACO PRO','MACO-L','MACO L','MACO-L BOARD','WORK','WORK AI PC',
+                    'GT37','GT37 AI370','GEM12','GEM12+','GEM12+ PRO','GEM12+PRO','GEM12 PLUS PRO')) {
+    $doc.entries += [ordered]@{
+        priority = $priority
+        match = [ordered]@{
+            sku = $sku
+            bios = [ordered]@{ min = '0.00'; max = '99.99' }
+            os = [ordered]@{ min = '10.0.22000' }
+            hvci = @(0, 1)
+            sac = @(0, 1)
+        }
+        features = $pilot
+    }
+    $priority++
 }
 
 $json = $doc | ConvertTo-Json -Depth 10

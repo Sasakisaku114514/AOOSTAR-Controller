@@ -102,6 +102,7 @@ public sealed record PowerDefaults
     public double HardMaxW { get; }
 
     public double? SustainedMaxW { get; init; }
+    public bool IsGt37 => SkuPattern == "GT37";
     public bool IsNex395 => CpuFamily == 0x1A && CpuModel == 0x70 && SkuPattern == "NEX";
 
     // NEX exposes separate sustained and burst ceilings. A single slider controls the burst ceiling.
@@ -180,6 +181,24 @@ public sealed record PowerDefaults
 
     public static IReadOnlyList<PowerDefaults> Catalog { get; } = new PowerDefaults[]
     {
+        new("GT37", 30, 54, new[]
+        {
+            new PowerPreset(PowerModeKind.Quiet, "安静", 35, 35, 35) { BandOverride = (34, 36) },
+            new PowerPreset(PowerModeKind.Balanced, "平衡", 45, 45, 45) { BandOverride = (44, 46) },
+            new PowerPreset(PowerModeKind.Performance, "性能", 54, 54, 54) { BandOverride = (53, 54) },
+        }) { CpuFamily = 0x1A, CpuModel = 0x24, CpuNamePattern = "HX370" },
+        new("WORK", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
+            { CpuFamily = 0x19, CpuModel = 0x74, CpuNamePattern = "H255" },
+        new("WORK", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
+            { CpuFamily = 0x19, CpuModel = 0x75, CpuNamePattern = "H255" },
+        new("GEM12", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
+            { CpuFamily = 0x19, CpuModel = 0x74, CpuNamePattern = "8845HS" },
+        new("GEM12", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
+            { CpuFamily = 0x19, CpuModel = 0x75, CpuNamePattern = "8845HS" },
+        new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
+            { CpuFamily = 0x19, CpuModel = 0x74, CpuNamePattern = "8745HS" },
+        new("MACO", HardMin7735U, HardMax7735U, Presets7735U)
+            { CpuFamily = 0x19, CpuModel = 0x44, CpuNamePattern = "7735U" },
         new("NEX", 40, 140, new[]
         {
             new PowerPreset(PowerModeKind.Quiet, "安静", 55, 65, 80) { BandOverride = (40, 80) },
@@ -379,6 +398,12 @@ public sealed record PowerDefaults
                 }
             }
 
+            if (row.IsGt37 || row.SkuPattern is "WORK" or "GEM12")
+            {
+                var board = FieldMachines.Product(normalizedSku);
+                if (!FieldMachines.Matches(board, cpuFamily, cpuModel, cpuName))
+                    continue;
+            }
             if (row.IsNex395 && (!string.Equals(normalizedSku, row.SkuPattern, StringComparison.OrdinalIgnoreCase)
                 || normalizedBios != row.BiosPattern
                 || !string.Equals(CollapseWhitespace(cpuName ?? ""), "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S", StringComparison.OrdinalIgnoreCase)))
@@ -405,7 +430,8 @@ public sealed record PowerDefaults
         {
             foreach (var row in Catalog)
             {
-                if (row.IsNex395 || row.CpuNamePattern.Length == 0
+                if (row.IsNex395 || row.IsGt37 || row.SkuPattern is "WORK" or "GEM12" ||
+                    row.CpuNamePattern == "8745HS" || row.CpuNamePattern.Length == 0
                     || cpuFamily != row.CpuFamily
                     || cpuModel != row.CpuModel)
                 {

@@ -349,11 +349,12 @@ public sealed class ServiceComposition : IAsyncDisposable
 
         // ── 设备侧：门 → 会话 → 传感器 provider / 风扇桥接 / 功耗 stub。
         var gate = new DeviceAccessGate();
-        var session = new LhmDeviceSession(gate);
+        var fanModel = smuFamilyGate.Evaluate().FanModel;
+        var session = new LhmDeviceSession(gate, fanModel);
         // WDDM 系统层温度：LHM 在本机两张 AMD 卡上都不产出温度（ADL 通道被驱动关掉），
         // 而任务管理器能显示——它走的是 D3DKMT 的内核性能数据，本类补的就是这条缺口。
         var sensorProvider = new LhmSensorProvider(gate, session, time, new NvmlGpuThermalSource(new WddmGpuThermalSource()));
-        var fanHardware = new LhmFanControlHardwareSession(session);
+        var fanHardware = new LhmFanControlHardwareSession(session, SuperIoFanChannelMap.ForModel(fanModel));
         var limits = new FanLimits(
             minPercent: FanLimits.MinAllowedPercent,
             maxPercent: 100.0,

@@ -95,7 +95,7 @@ public static class PowerTier
     /// <param name="read">一次只读快照（三分量任一为 <c>null</c> → <see cref="PowerTierKind.Unknown"/>）。</param>
     /// <returns>判定结果；永不返回 <c>null</c>。</returns>
     /// <exception cref="ArgumentNullException"><paramref name="read"/> 为 null。</exception>
-    public static PowerTierResult Infer(PowerReadDto read)
+    public static PowerTierResult Infer(PowerReadDto read, bool gt37 = false)
     {
         ArgumentNullException.ThrowIfNull(read);
 
@@ -109,7 +109,7 @@ public static class PowerTier
         // （stapm 45 同时落平衡带 38–56 与性能带 43–70），Fast 必须把候选收敛到唯一：
         // stapm 40 fast 54 → {安静,平衡}∩{平衡,性能} = 平衡 ✓；自定义 45/45/45 → 双候选 → 无法判定 ✓。
         // Respect device-specific triples, not just the shared desktop bands.
-        foreach (var preset in PowerDefaults.Catalog.SelectMany(row => row.Presets).Where(p => p.BandOverride != null))
+        foreach (var preset in PowerDefaults.Catalog.Where(row => row.IsGt37 == gt37).SelectMany(row => row.Presets).Where(p => p.BandOverride != null))
         {
             if (Math.Abs(stapm - preset.StapmW) <= 0.5 && Math.Abs(fast - preset.PptFastW) <= 0.5 &&
                 Math.Abs(read.PptSlowW.Value - preset.PptSlowW) <= 0.5)
@@ -121,6 +121,7 @@ public static class PowerTier
                     _ => PowerTierKind.Indeterminate
                 });
         }
+        if (gt37) return new PowerTierResult(PowerTierKind.Indeterminate);
         return new PowerTierResult(TierOf(stapm, fast) ?? PowerTierKind.Indeterminate);
     }
 

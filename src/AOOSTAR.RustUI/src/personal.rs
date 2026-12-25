@@ -51,6 +51,30 @@ impl Config {
                 })
             })
     }
+    fn visible_slots(&self, second: bool, online: bool, catalog: &Catalog) -> Slots {
+        let saved = if second { &self.secondary } else { &self.slots };
+        let mut slots = saved.clone().unwrap_or_else(|| {
+            if second {
+                secondary(online)
+            } else {
+                panel_data::defaults(online)
+            }
+        });
+        // Keep imported profiles intact, but hide absent fans in every preview and page.
+        if catalog.find("fan.rpm.3").is_none() {
+            for id in &mut slots {
+                if id == "fan.rpm.3" {
+                    *id = if saved.is_none() {
+                        "uptime".into()
+                    } else {
+                        String::new()
+                    };
+                }
+            }
+        }
+        slots
+    }
+
     fn assign(&mut self, second: bool, i: usize, id: String, online: bool) {
         if second {
             self.secondary.get_or_insert_with(|| secondary(online));
@@ -338,7 +362,7 @@ impl Options {
             auto
         };
         if self.builtin.as_ref().is_none_or(|(i, _)| *i != index) {
-            self.builtin = Some((index, Artwork::new(ctx, landscape::render(index))));
+            self.builtin = Some((index, Artwork::season(ctx, landscape::render(index))));
         }
         (
             self.builtin.as_ref().unwrap().1.clone(),
@@ -353,7 +377,14 @@ impl Options {
             art,
             white,
             personal,
-            crop: if personal { cfg.crop } else { Crop::default() },
+            crop: if personal {
+                cfg.crop
+            } else {
+                Crop {
+                    wide: true,
+                    ..Crop::default()
+                }
+            },
         };
         self.transition.show(b, layer)
     }
@@ -369,18 +400,12 @@ impl Options {
         self.rotation
             .tick(now, self.saved.seconds, home && !self.editing());
     }
-    pub fn current_slots(&self, online: bool) -> Slots {
-        if self.rotation.second && self.saved.seconds != 0 {
-            self.saved
-                .secondary
-                .clone()
-                .unwrap_or_else(|| secondary(online))
-        } else {
-            self.saved
-                .slots
-                .clone()
-                .unwrap_or_else(|| panel_data::defaults(online))
-        }
+    pub fn current_slots(&self, online: bool, catalog: &Catalog) -> Slots {
+        self.saved.visible_slots(
+            self.rotation.second && self.saved.seconds != 0,
+            online,
+            catalog,
+        )
     }
     pub fn rotating(&self) -> bool {
         self.saved.seconds != 0
@@ -515,14 +540,7 @@ impl Options {
         let t = b.t;
         let draft = self.draft.as_mut().unwrap();
         let auto = !self.second && draft.slots.is_none();
-        let slots = if self.second {
-            draft.secondary.clone().unwrap_or_else(|| secondary(online))
-        } else {
-            draft
-                .slots
-                .clone()
-                .unwrap_or_else(|| panel_data::defaults(online))
-        };
+        let slots = draft.visible_slots(self.second, online, catalog);
         for (i, id) in slots.iter().enumerate() {
             let x = 261. + (i % 2) as f32 * 184.;
             let y = 75. + (i / 2) as f32 * 71.;
@@ -607,14 +625,7 @@ impl Options {
             self.tab = Tab::Data;
             return;
         }
-        let slots = if self.second {
-            draft.secondary.clone().unwrap_or_else(|| secondary(online))
-        } else {
-            draft
-                .slots
-                .clone()
-                .unwrap_or_else(|| panel_data::defaults(online))
-        };
+        let slots = draft.visible_slots(self.second, online, catalog);
         for (k, item) in catalog.rows.iter().skip(page * 6).take(6).enumerate() {
             let x = 261. + (k % 2) as f32 * 184.;
             let y = 73. + (k / 2) as f32 * 72.;
@@ -708,10 +719,8 @@ impl Options {
             }
         }
         let groups = [
-            d.slots
-                .clone()
-                .unwrap_or_else(|| panel_data::defaults(online)),
-            d.secondary.clone().unwrap_or_else(|| secondary(online)),
+            d.visible_slots(false, online, catalog),
+            d.visible_slots(true, online, catalog),
         ];
         for (i, slots) in groups.iter().enumerate() {
             let enabled = i == 0 || d.seconds > 0;
@@ -1134,9 +1143,12 @@ mod tests {
         o.saved.seconds = 5;
         o.slide(0., true);
         o.slide(4.9, true);
-        assert_eq!(o.current_slots(true), panel_data::defaults(true));
+        assert_eq!(
+            o.current_slots(true, &Catalog::default()),
+            panel_data::defaults(true)
+        );
         o.slide(5., true);
-        assert_eq!(o.current_slots(true), secondary(true));
+        assert_eq!(o.current_slots(true, &Catalog::default())[2], "uptime");
         o.slide(5.5, false);
         o.slide(100., true);
         assert!(o.second_page());

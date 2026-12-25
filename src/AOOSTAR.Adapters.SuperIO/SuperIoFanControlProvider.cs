@@ -373,8 +373,35 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
         // ③ 是否可写。没有转速反馈 → 明确拒绝，绝不静默成功。
         if (channel.TachIndex is null)
         {
+            if (channel.RollbackOnFailure && channel.Mode == FanChannelMode.Software)
+            {
+                channel.SetDefault();
+                return Failed(ErrorCode.WriteVerifyFailed, lower);
+            }
             return Failed(ErrorCode.ControlUnavailable, lower);
         }
+
+        if (!channel.RollbackOnFailure)
+            return ApplyAndVerify(hardware, channel, percent, lower, upper);
+
+        // The pair is a single write transaction. Roll back inside the same
+        // device gate on any partial write, refresh failure or bad readback.
+        var verified = false;
+        try
+        {
+            var result = ApplyAndVerify(hardware, channel, percent, lower, upper);
+            verified = result.Code == ErrorCode.Ok;
+            return result;
+        }
+        finally
+        {
+            if (!verified) channel.SetDefault();
+        }
+    }
+
+    private DutyWriteResult ApplyAndVerify(
+        IFanControlHardware hardware, IFanControlChannel channel, double percent, double lower, double upper)
+    {
 
         // ④ 限斜率兜底（SDS §3.4）。基线必须是刚刷新的硬件读数；被夹住不是失败：
         //    如实回报夹后的值，调用方拿它当下一拍基线。

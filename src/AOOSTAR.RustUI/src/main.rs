@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod capsule;
 mod circuit;
 mod devices;
 mod draw;
@@ -69,6 +70,7 @@ struct Desktop {
     requested: bool,
     ready: bool,
     compact: bool,
+    capsule: Option<capsule::Capsule>,
     docked: bool,
     clock: touch::ClockPanel,
 }
@@ -124,6 +126,16 @@ fn taskbar_icon(cc: &eframe::CreationContext<'_>) {
         }
     }
 }
+fn capsule_scale() -> f32 {
+    if cfg!(feature = "preview") && arg("--render=").is_some() && !has("--native-size") {
+        2.
+    } else {
+        1.
+    }
+}
+fn is_capsule() -> bool {
+    has("--compact") && has("--capsule") && !has("--docked")
+}
 fn arg(key: &str) -> Option<String> {
     std::env::args().find_map(|s| s.strip_prefix(key).map(str::to_owned))
 }
@@ -134,6 +146,13 @@ impl Desktop {
     fn new(ctx: &Context) -> Self {
         i18n::select(arg("--language=").as_deref().unwrap_or("zh-Hans"));
         fonts(ctx);
+        if has("--compact") {
+            ctx.tessellation_options_mut(|options| {
+                options.feathering = true;
+                options.feathering_size_in_pixels = 1.25;
+                options.prerasterized_discs = false;
+            });
+        }
         let inbox = Inbox::default();
         let hosted = has("--hosted");
         if hosted {
@@ -206,6 +225,7 @@ impl Desktop {
             requested: false,
             ready: false,
             compact: has("--compact"),
+            capsule: is_capsule().then(capsule::Capsule::new),
             docked: has("--docked"),
             clock,
         }
@@ -260,7 +280,7 @@ impl Desktop {
         if op == "compact"
             && let Ok(path) = std::env::current_exe()
             && std::process::Command::new(path)
-                .arg("--compact")
+                .args(["--compact", "--capsule"])
                 .spawn()
                 .is_ok()
         {
@@ -386,8 +406,21 @@ impl Desktop {
     }
 }
 impl eframe::App for Desktop {
-    fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+    fn clear_color(&self, _: &Visuals) -> [f32; 4] {
+        if self.capsule.is_some() {
+            [0.; 4]
+        } else {
+            C::from_rgba_unmultiplied(12, 12, 12, 180).to_normalized_gamma_f32()
+        }
+    }
+    fn update(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
         self.refresh(ctx);
+        let online = self.online();
+        if let Some(panel) = &mut self.capsule {
+            let data = capsule::Readings::collect(&self.frame, &self.live, online);
+            panel.show(ctx, frame, self.light, self.hosted, data);
+            return;
+        }
         if !cfg!(feature = "preview")
             && self.hosted
             && !self.compact
@@ -422,17 +455,18 @@ impl eframe::App for Desktop {
                     self.direct_page(&c);
                     if self.tools.rendering(&c) {
                         let live = self.live_pipe();
-                        let signals = if self.page == Page::Cooling {
-                            [
-                                self.reading("fan.rpm.2", "RPM"),
-                                self.reading("fan.rpm.3", "RPM"),
-                            ]
+                        let metrics = if self.page == Page::Cooling {
+                            self.frame.fan_metrics()
                         } else {
-                            [
-                                self.reading("cpu.power.package", "W"),
-                                self.reading("cpu.temperature.package", "°C"),
+                            &[
+                                ("处理器功率", "cpu.power.package", "W"),
+                                ("处理器温度", "cpu.temperature.package", "°C"),
                             ]
                         };
+                        let signals: Vec<_> = metrics
+                            .iter()
+                            .map(|&(label, key, unit)| (label, self.reading(key, unit)))
+                            .collect();
                         self.tools.editor.temp = if self.online() {
                             self.frame.read("cpu.temperature.package")
                         } else {
@@ -504,7 +538,10 @@ fn main() -> eframe::Result {
         }
         return Ok(());
     }
-    let size = if small && render {
+    let capsule = is_capsule();
+    let size = if capsule {
+        capsule::Capsule::initial_size().map(|n| n * capsule_scale())
+    } else if small && render && !has("--native-size") {
         [1920., 1080.]
     } else if small {
         [800., 450.]
@@ -514,10 +551,19 @@ fn main() -> eframe::Result {
     let mut viewport = ViewportBuilder::default()
         .with_inner_size(size)
         .with_decorations(false)
-        .with_min_inner_size(if small { [480., 270.] } else { [896., 560.] })
+        .with_min_inner_size(if capsule {
+            size
+        } else if small {
+            [480., 270.]
+        } else {
+            [896., 560.]
+        })
         .with_active(!has("--passive"))
-        .with_resizable(!docked);
-    if small && !has("--hosted") && !has("--passive") {
+        .with_resizable(!docked && !capsule);
+    if capsule {
+        viewport = viewport.with_transparent(true).with_maximize_button(false);
+    }
+    if small && (capsule || !has("--hosted")) && !has("--passive") {
         viewport = viewport.with_always_on_top();
     }
     viewport = viewport.with_icon(application_icon());
@@ -528,7 +574,9 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        if small {
+        if capsule {
+            "AOOSTAR · Mini"
+        } else if small {
             "AOOSTAR · Touch"
         } else {
             "AOOSTAR Control Center"

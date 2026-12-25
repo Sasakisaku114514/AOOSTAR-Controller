@@ -68,7 +68,7 @@ dependencies = [
 
 [[package]]
 name = "aoostar-desktop"
-version = "1.0.0-beta.2"
+version = "1.0.4"
 dependencies = [
  "ab_glyph",
  "eframe",

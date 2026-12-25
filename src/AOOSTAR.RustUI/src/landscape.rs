@@ -59,10 +59,10 @@ fn band(stops: &[(f32, u32)], height: f32) -> Ink {
 }
 const LAKE: f32 = 246.;
 const SCALE: usize = 3;
-const W: usize = 240 * SCALE;
+const W: usize = 640 * SCALE;
 const H: usize = 360 * SCALE;
 
-fn silhouette(x: f32, layer: usize) -> f32 {
+fn silhouette(x: f32, layer: usize, reverse: bool) -> f32 {
     // Two distant ridges, two alternating foothills and trees on the near shore.
     const RIDGES: [[f32; 13]; 5] = [
         [
@@ -81,9 +81,39 @@ fn silhouette(x: f32, layer: usize) -> f32 {
             264., 272., 268., 264., 256., 250., 242., 239., 233., 230., 221., 222., 214.,
         ],
     ];
+    // Continue the original clock-side composition with independent ridges
+    // every 20 points, sharing the final anchor at x = 240.
+    const EAST: [[f32; 20]; 5] = [
+        [
+            165., 152., 167., 173., 184., 175., 160., 155., 129., 145., 132., 151., 162., 176.,
+            181., 169., 153., 157., 144., 139.,
+        ],
+        [
+            176., 185., 177., 163., 181., 192., 203., 192., 179., 175., 164., 189., 173., 187.,
+            196., 188., 177., 182., 165., 158.,
+        ],
+        [
+            185., 194., 191., 202., 210., 193., 189., 205., 219., 208., 212., 196., 192., 175.,
+            170., 164., 177., 190., 178., 174.,
+        ],
+        [
+            253., 248., 236., 231., 223., 213., 209., 215., 218., 224., 238., 242., 230., 219.,
+            210., 208., 214., 204., 199., 195.,
+        ],
+        [
+            207., 211., 225., 230., 235., 238., 243., 250., 257., 268., 258., 252., 246., 238.,
+            233., 224., 216., 219., 204., 194.,
+        ],
+    ];
+    let height = |k: usize| {
+        if k <= 12 {
+            RIDGES[layer][if reverse { 12 - k } else { k }]
+        } else {
+            EAST[layer][k - 13]
+        }
+    };
     let i = (x / 20.) as usize;
-    let row = RIDGES[layer];
-    let base = mix(row[i], row[i + 1], x / 20. - i as f32);
+    let base = mix(height(i), height(i + 1), x / 20. - i as f32);
     let seed = layer as f32 * 53. + 2.;
     let mut rough = 0.;
     for (step, amp) in [(9., 6.), (3.2, 3.5), (1.15, 1.9), (0.38, 1.05)] {
@@ -166,17 +196,12 @@ pub fn render(index: u8) -> ColorImage {
         .map(|i| {
             let x = i as f32 / SCALE as f32;
             std::array::from_fn(|k| {
-                let pos = if season.is_multiple_of(2) {
-                    x
-                } else {
-                    239.99 - x
-                };
                 let summit = if k < 2 && season == 3 {
                     (1. - (x - 123.).abs() / 76.).max(0.) * 26.
                 } else {
                     0.
                 };
-                silhouette(if k < 3 { pos } else { x }, k) - summit
+                silhouette(x, k, k < 3 && !season.is_multiple_of(2)) - summit
             })
         })
         .collect();
@@ -184,11 +209,15 @@ pub fn render(index: u8) -> ColorImage {
     let bank: Vec<f32> = (0..W)
         .map(|i| {
             let x = i as f32 / SCALE as f32;
-            let shore = 319. - 0.23 * x + 11. * (x / 58.).sin() + haze(x / 7., 43.) * 8.;
+            let shore = 319. - 0.23 * x.min(240.)
+                + 53. * ((x - 240.).max(0.) / 135.).sin()
+                + 11. * (x / 58.).sin()
+                + haze(x / 7., 43.) * 8.;
             let mut edge = shore;
             for cell in (x / 3.) as i32 - 2..=(x / 3.) as i32 + 2 {
                 let dx = (x - (cell as f32 + rand(cell, 21)) * 3.).abs();
-                let height = (4. + rand(cell, 5).powi(3) * 18.) * (0.3 + 0.7 * (x / 218.).powi(2));
+                let height =
+                    (4. + rand(cell, 5).powi(3) * 18.) * (0.3 + 0.7 * (x / 218.).min(1.1).powi(2));
                 edge = edge.min(shore - height + dx * 6. + rand(i as i32, cell) * dx * 4.);
             }
             edge
@@ -235,7 +264,7 @@ pub fn render(index: u8) -> ColorImage {
                         rand(j as i32, i as i32) * 0.8 * (1. - y / 155.),
                     );
                 }
-                color = color.blend(sun, (orb_r - distance) * 2.8);
+                color = color.blend(sun, 0.5 + (orb_r - distance) * 2.2);
                 for (layer, &top) in ridges[i].iter().enumerate() {
                     if y + 0.5 < top {
                         continue;
@@ -263,35 +292,38 @@ pub fn render(index: u8) -> ColorImage {
                     } else {
                         0.
                     };
-                    color = color.blend(shade.blend(light, mist), (y - top) * 3. + 1.);
+                    color = color.blend(shade.blend(light, mist), 0.5 + (y - top) * 1.65);
                 }
             } else {
                 let depth = (y - LAKE) / (360. - LAKE);
                 let ripple = noise(x / (2.3 + 8. * depth), y * 2.5);
-                let k = (x + (ripple - 0.5) * (4. + depth * 18.)).clamp(0., 239.99);
+                let k = (x + (ripple - 0.5) * (4. + depth * 18.))
+                    .clamp(0., (W - 1) as f32 / SCALE as f32);
                 let reflected =
                     LAKE - (y - LAKE) * 1.1 + (noise(k / 6., y * 2.) - 0.5) * (5. + 30. * depth);
                 let hills = ridges[(k * SCALE as f32) as usize];
                 let mut water = ink([0x9cb3cd, 0x53bbcc, 0xd69774, 0xb8d4ea][season])
                     .blend(ink(0x203751), cast);
                 for (layer, &top) in hills.iter().enumerate() {
-                    if reflected > top {
-                        water = water.blend(ranges[layer], if layer < 3 { 0.5 } else { 0.86 });
-                    }
+                    let coverage = (0.5 + (reflected - top) * 0.55).clamp(0., 1.);
+                    water =
+                        water.blend(ranges[layer], coverage * if layer < 3 { 0.5 } else { 0.86 });
                 }
                 let glint = dx / (5. + depth * 24.);
                 let streak = (1. / (1. + glint * glint))
                     * (0.16 + 1.6 * ripple * ripple)
                     * (1. - depth * 1.4).max(0.);
                 color = water.blend(light, streak).blend(near, depth * 1.23);
-                if y > bank[i] + grain * 1.3 {
-                    color = near;
+                let coast = (0.5 + (y - bank[i] - grain * 0.3) * 1.45).clamp(0., 1.);
+                if coast > 0. {
+                    let mut trees = near;
                     if season == 3 {
-                        color = color.blend(
+                        trees = trees.blend(
                             frost,
                             ((8. - (y - bank[i])) * 0.12).max(0.) * (0.7 + grain * 0.45),
                         );
                     }
+                    color = color.blend(trees, coast);
                 }
             }
             if season == 3 && y > 137. && y < 310. && rand(i as i32 + 11, j as i32 + 92) > 0.9985 {
@@ -417,19 +449,19 @@ mod tests {
             hash::{DefaultHasher, Hasher},
         };
         let mut seen = HashSet::new();
-        let mut grid = image::RgbImage::new(4 * 244 + 4, 3 * 364 + 4);
+        let mut grid = image::RgbImage::new(4 * 644 + 4, 3 * 364 + 4);
         for index in 0..12 {
             let scene = render(index);
-            assert_eq!(scene.size, [720, 1080]);
-            assert_eq!(scene.pixels.len(), 720 * 1080);
+            assert_eq!(scene.size, [1920, 1080]);
+            assert_eq!(scene.pixels.len(), 1920 * 1080);
             let mut digest = DefaultHasher::new();
             let (col, row) = ((index / 3) as u32, (index % 3) as u32);
             for y in 0..360 {
-                for x in 0..240 {
+                for x in 0..640 {
                     let mut rgb = [0u16; 3];
                     for j in y * 3..y * 3 + 3 {
                         for i in x * 3..x * 3 + 3 {
-                            let c = scene.pixels[j * 720 + i];
+                            let c = scene.pixels[j * 1920 + i];
                             assert_eq!(c.a(), 255);
                             for (ch, n) in rgb.iter_mut().zip(c.to_array()) {
                                 *ch += n as u16
@@ -439,7 +471,7 @@ mod tests {
                     let pixel = rgb.map(|c| (c / 9) as u8);
                     digest.write(&pixel);
                     grid.put_pixel(
-                        4 + col * 244 + x as u32,
+                        4 + col * 644 + x as u32,
                         4 + row * 364 + y as u32,
                         image::Rgb(pixel),
                     );

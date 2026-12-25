@@ -463,7 +463,7 @@ impl Desktop {
                 if panel {
                     "5 英寸触控面板"
                 } else {
-                    "实时读数与快捷控制"
+                    "轻点悬浮球展开"
                 },
                 '\u{e8a7}',
                 "compact",
@@ -581,7 +581,11 @@ impl Desktop {
             if self.frame.theme_unsaved {
                 "偏好未能写入，仅本次生效"
             } else if self.hosted {
-                "桌面与四季小窗同步"
+                if self.frame.panel() {
+                    "桌面与四季小窗同步"
+                } else {
+                    "桌面与悬浮球同步"
+                }
             } else {
                 "独立监控仅本次生效"
             },

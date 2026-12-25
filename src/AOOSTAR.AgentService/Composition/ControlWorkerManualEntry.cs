@@ -127,7 +127,7 @@ internal sealed class ControlWorkerManualEntry : IManualEntryRequestor
         var rejectionBeforePost = _control.LastAdmissionRejection;
 
         var posted = await _control
-            .PostAsync(new EnterManualRequest(UserConfirmed: true, _time.GetUtcNow()), ct)
+            .PostAsync(new EnterManualRequest(UserConfirmed: true, _time.GetUtcNow()) { Channel = channel }, ct)
             .ConfigureAwait(false);
 
         if (posted != ControlPostResult.Accepted)
@@ -143,8 +143,7 @@ internal sealed class ControlWorkerManualEntry : IManualEntryRequestor
         {
             if (_control.State == ControlState.Manual && _control.ManualChannel is { } current)
             {
-                // 通道是"要求"不是"选择"：状态机自己挑可写通道，选出来的不是调用方要的那一路，
-                // 就必须失败——否则 UI 会显示"已接管风扇 2"，而服务端实际在写风扇 1。
+                // 并发接管也要核对请求的通道。NEX 395 仅提供一个联动通道。
                 return channel is null || channel == current
                     ? ManualEntryResult.Entered(current)
                     : ManualEntryResult.Rejected(ErrorCode.ControlUnavailable, "channel-mismatch");

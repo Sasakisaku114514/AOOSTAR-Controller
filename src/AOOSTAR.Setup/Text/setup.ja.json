@@ -204,8 +204,8 @@
         "setup.upgrade.completion-note.version-unknown-installed": "スタートメニューのショートカットを作成しました。",
         "setup.upgrade.completion-note.version-unknown-package": "スタートメニューのショートカットを作成しました。",
         "setup.fail.key.package-incomplete": "インストールパッケージが不完全で、必要なファイルが不足しています。公式配布の完全なパッケージで再試行してください。",
-        "setup.fail.key.platform-architecture": "この Beta は AMD64 / x64 Windows のみ対応しています。x64 版を使用し、ARM64 への強制インストールは行わないでください。",
-        "setup.fail.key.platform-windows": "この Beta には Windows 11（build 22000 以降）が必要です。Windows をアップグレードしてから再試行してください。",
+        "setup.fail.key.platform-architecture": "このバージョンは AMD64 / x64 Windows のみ対応しています。x64 版を使用し、ARM64 への強制インストールは行わないでください。",
+        "setup.fail.key.platform-windows": "このバージョンには Windows 11（build 22000 以降）が必要です。Windows をアップグレードしてから再試行してください。",
         "setup.fail.key.disk-space": "インストール先またはデータ用ドライブの空き容量が 2 GB 未満です。空き容量を増やして再試行してください。",
         "setup.fail.key.disk-space-unknown": "インストール先またはデータ用ドライブの空き容量を確認できません。ドライブの状態とフォルダーのアクセス権を確認してください。",
         "setup.fail.key.pawnio-signature-invalid": "PawnIO のドライバーまたはライブラリの署名が無効です。PawnIO の公式配布元から再インストールし、出所不明のドライバーを使用しないでください。",
@@ -240,6 +240,6 @@
         "setup.fail.key.uninstall-no-admin": "AOOSTAR Controller のアンインストールには管理者権限が必要ですが、このセッションでは権限の要求を表示できません。",
         "setup.fail.key.uninstall-elevate-failed": "昇格に失敗しました（権限の要求をキャンセルした可能性があります）。アンインストールは開始されていません。",
         "setup.fail.key.uninstall-residual": "アンインストールは完了しましたが、残留項目が {count} 件検出されました。ログを確認してください。",
-        "setup.community.consent": "このコミュニティベータ版のインストーラーは未署名のため、Windows は発行元を確認できません。管理者権限でハードウェアを監視・制御する常駐サービスを登録します。必要に応じて PawnIO ドライバーをインストールします。アンインストール後もドライバーは残ります。\n\nシステムに信頼済み証明書は追加しません。入手元が不明な場合は「いいえ」を選択してください。続行しますか？"
+        "setup.community.consent": "このコミュニティ版のインストーラーは未署名のため、Windows は発行元を確認できません。管理者権限でハードウェアを監視・制御する常駐サービスを登録します。必要に応じて PawnIO ドライバーをインストールします。アンインストール後もドライバーは残ります。\n\nシステムに信頼済み証明書は追加しません。入手元が不明な場合は「いいえ」を選択してください。続行しますか？"
     }
 }

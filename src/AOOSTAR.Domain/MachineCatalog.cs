@@ -475,7 +475,7 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
             Item("gt37", "GT37", ["HX370"], "GT37 AI370"),
             Item("nex395", "NEX 395", ["Max+395"], "NEX AI 395"),
             Item("nex395s", "NEX 395S", ["Max+395S"], "NEX AI 395S"),
-            Item("work", "WORK AI PC", ["HX470"], "WORK"),
+            Item("work", "WORK AI PC", ["H255", "HX470"], "WORK"),
         ],
         "gaming" =>
         [

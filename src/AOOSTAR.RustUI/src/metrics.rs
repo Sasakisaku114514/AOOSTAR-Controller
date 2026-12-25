@@ -168,6 +168,7 @@ pub struct Frame {
     pub profiles: Vec<Profile>,
     pub selected: String,
     pub detected: String,
+    pub fan_layout: String,
     pub actions: Option<Actions>,
     pub v: u8,
     pub values: HashMap<String, f64>,
@@ -188,6 +189,36 @@ pub struct Frame {
     pub interval: u64,
 }
 impl Frame {
+    // The host supplies the physical layout, independent of the selected profile.
+    pub fn fan_metrics(&self) -> &'static [(&'static str, &'static str, &'static str)] {
+        match self.fan_layout.as_str() {
+            "CpuOnly" => &[("CPU 风扇", "fan.rpm.2", "RPM")],
+            "CpuSsd" => &[
+                ("CPU 风扇", "fan.rpm.2", "RPM"),
+                ("SSD 风扇", "fan.rpm.3", "RPM"),
+            ],
+            "Linked" => &[
+                ("风扇 1", "fan.rpm.2", "RPM"),
+                ("风扇 2", "fan.rpm.3", "RPM"),
+            ],
+            _ if self.read("fan.rpm.3").is_some_and(|n| n > 0.) => &[
+                ("风扇 1", "fan.rpm.2", "RPM"),
+                ("风扇 2", "fan.rpm.3", "RPM"),
+            ],
+            _ => &[("风扇", "fan.rpm.2", "RPM")],
+        }
+    }
+
+    pub fn cooling_metrics(&self) -> [(&'static str, &'static str, &'static str); 2] {
+        let fans = self.fan_metrics();
+        [
+            fans[0],
+            fans.get(1)
+                .copied()
+                .unwrap_or(("CPU 温度", "cpu.temperature.package", "°C")),
+        ]
+    }
+
     pub fn suggested(&self, m: &Profile) -> bool {
         self.detected == "auto"
             && self
@@ -440,6 +471,21 @@ mod tests {
         assert_eq!(frame.read("fan.rpm.2"), Some(1234.));
         assert_eq!(frame.read("fan.rpm.3"), None);
     }
+    #[test]
+    fn single_cpu_layout_ignores_stray_secondary_and_selected_profile() {
+        let frame: Frame = serde_json::from_str(r#"{"fan_layout":"CpuOnly","selected":"aoostaramd","values":{"fan.rpm.2":1710,"fan.rpm.3":1234}}"#).unwrap();
+        assert_eq!(frame.fan_metrics(), &[("CPU 风扇", "fan.rpm.2", "RPM")]);
+        assert_eq!(frame.cooling_metrics()[1].1, "cpu.temperature.package");
+    }
+
+    #[test]
+    fn no_ssd_label_without_confirmed_wiring() {
+        let mut frame = Frame::default();
+        assert_eq!(frame.fan_metrics().len(), 1);
+        frame.values.insert("fan.rpm.3".into(), 1500.);
+        assert_eq!(frame.fan_metrics()[1].0, "风扇 2");
+    }
+
     #[test]
     fn reads_local_counters() {
         assert!(ticks().is_some());

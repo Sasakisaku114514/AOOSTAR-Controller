@@ -2,12 +2,12 @@ use super::*;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const REVISION: &str = "1.0.0-beta.1";
+const REVISION: &str = "1.0.0";
 const W: f32 = 912.;
 const H: f32 = 660.;
 const SECTIONS: [(&str, &str, char); 3] = [
     (
-        "测试范围",
+        "适用范围",
         "部分机型、固件和高负载场景仍在验证。使用前请保存工作，并记下原有设置。社区版安装包未签名，请核对来源和文件校验值。",
         '\u{e946}',
     ),
@@ -112,7 +112,7 @@ impl Notice {
         );
         let badge = b.r(675., 20., 158., 32.);
         b.rect(badge, 9., t.subtle);
-        b.center_fit(badge.shrink(4. * b.s), "测试版", 14., true, t.accent);
+        b.center_fit(badge.shrink(4. * b.s), "正式版", 14., true, t.accent);
         let close = b.hit("close-notice", b.r(848., 14., 46., 44.));
         if close.hovered() {
             b.rect(close.rect, 8., t.panel);
@@ -134,7 +134,7 @@ impl Notice {
         b.fit(b.r(60., 158., 790., 28.), "本版更新", 17., true, t.accent);
         Self::paragraph(
             b,
-            "新版控制中心加入可拖动的风扇曲线和功率后台核验，支持 NEX 395 功率调节。G-FLIP 小屏新增动态图表和多显卡轮换。",
+            "NEX 395 的两把风扇现在共用一套预设和曲线。可分别查看两路转速，一键将两路交还固件。",
             60.,
             191.,
             794.,
@@ -167,7 +167,7 @@ impl Notice {
         }
         b.fit(
             b.r(73., 589., 363., 46.),
-            "我已阅读并理解测试版使用须知",
+            "我已阅读并理解使用须知",
             15.,
             false,
             t.fg,

@@ -1,4 +1,5 @@
 using AOOSTAR.Adapters.Lhm;
+using AOOSTAR.Adapters.Smu;
 using AOOSTAR.Adapters.Smu.Detectors;
 using AOOSTAR.Adapters.SuperIO;
 using AOOSTAR.Domain;
@@ -117,8 +118,9 @@ public sealed class GuardianDeviceStack : IFallbackDeviceStack
     public GuardianDeviceStack()
     {
         _gate = new DeviceAccessGate();
-        _session = new LhmDeviceSession(_gate);
-        var fanHardware = new LhmFanControlHardwareSession(_session);
+        var fanModel = new SmuFamilyGate().Evaluate().FanModel;
+        _session = new LhmDeviceSession(_gate, fanModel);
+        var fanHardware = new LhmFanControlHardwareSession(_session, SuperIoFanChannelMap.ForModel(fanModel));
         _provider = new SuperIoFanControlProvider(fanHardware, Limits);
     }
 

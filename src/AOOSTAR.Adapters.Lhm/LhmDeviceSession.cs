@@ -282,10 +282,26 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
     private string? _lastSkipReason;
 
     /// <summary>按设备访问门创建会话。门由调用方持有（本类不释放它）。</summary>
-    public LhmDeviceSession(IDeviceAccessGate gate)
+    public LhmDeviceSession(IDeviceAccessGate gate, MachineModel fanModel = MachineModel.Auto)
     {
         ArgumentNullException.ThrowIfNull(gate);
         _gate = gate;
+        _fanModel = fanModel;
+    }
+
+    private readonly MachineModel _fanModel;
+
+    // LHM 0.9.6 switches mode before setting a new duty. Seed only the cached
+    // IT8613E duty, never the mode, so the first takeover cannot pulse at 0%.
+    private sealed class FanSettings(bool linked) : ISettings
+    {
+        public bool Contains(string name) =>
+            name.Contains("/it8613e/", StringComparison.OrdinalIgnoreCase) &&
+            (name.EndsWith("/control/1/control/value", StringComparison.OrdinalIgnoreCase) ||
+             linked && name.EndsWith("/control/2/control/value", StringComparison.OrdinalIgnoreCase));
+        public string GetValue(string name, string value) => Contains(name) ? "55" : value;
+        public void SetValue(string name, string value) { }
+        public void Remove(string name) { }
     }
 
     /// <inheritdoc />
@@ -610,7 +626,13 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
             return true;
         }
 
-        var computer = new Computer
+        var computer = new Computer(_fanModel switch
+        {
+            MachineModel.Nex395 => new FanSettings(linked: true),
+            MachineModel.Maco or MachineModel.MacoL or MachineModel.Work or MachineModel.Gt37
+                or MachineModel.Gem12 or MachineModel.Gem12PlusPro => new FanSettings(linked: false),
+            _ => null,
+        })
         {
             IsCpuEnabled = true,
             IsGpuEnabled = true,

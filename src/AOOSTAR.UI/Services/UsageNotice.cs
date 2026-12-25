@@ -8,7 +8,7 @@ namespace AOOSTAR.UI.Services;
 
 internal static class UsageNotice
 {
-    internal const string Revision = "1.0.0-beta.1";
+    internal const string Revision = "1.0.0";
     internal const string Key = "UsageNotice";
     internal const string Acknowledged = "accepted:" + Revision;
 

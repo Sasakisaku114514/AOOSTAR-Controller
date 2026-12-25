@@ -1,3 +1,5 @@
+using AOOSTAR.Domain;
+
 namespace AOOSTAR.Adapters.SuperIO;
 
 /// <summary>
@@ -70,23 +72,29 @@ public sealed record SuperIoFanChannelMap(
                 + "Control#2 100% → Fan(idx2) 1819.41→2824.27 rpm；Control#0/#3 写后转速无变化。"
                 + "SetDefault 后转速回落基线。");
 
-    private static readonly SuperIoFanChannelMap[] KnownMaps = [GFliP];
+    // NEX 395, BIOS 1.02. The physical CPU/SSD positions have not been verified.
+    public static SuperIoFanChannelMap Nex395 { get; } = new(
+        "ITE IT8613E",
+        new Dictionary<int, int> { [1] = 1, [2] = 2 },
+        "2026-12-24 NEX 395 A02, 55%: PWM1 883->2039 RPM (other 692->623), "
+        + "PWM2 579->1616 RPM (other 694->697). Both back to firmware, 8 independent checks.");
 
-    /// <summary>
-    /// 生产注册表：已被真机因果验证过的映射（当前只有 <see cref="GFliP"/>）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>这是「哪些机器被验证过」的唯一清单</b>：桥接层不传映射时用它，因此新 SKU 的支持方式
-    /// 就是往这里加一条<b>带证据</b>的条目，而不是在调用点各写一份。
-    /// </para>
-    /// <para>
-    /// <b>空注册表是安全方向，不是崩溃</b>：匹配不到任何表 → 所有通道 <c>TachIndex == null</c> →
-    /// 不可写 → <c>FR-06.fan.manual</c> 判 <c>Unsupported</c>。宁可少开放控制，
-    /// 也不许把控制写到一台接线不同的机器的错误通道上。
-    /// </para>
-    /// </remarks>
-    public static IReadOnlyList<SuperIoFanChannelMap> Known => KnownMaps;
+    // Test only the primary IT8613E lane. A live tach is mandatory for takeover.
+    // No secondary lane is exposed, even for RestoreAll. This is not field evidence.
+    public static SuperIoFanChannelMap PrimaryTrial { get; } = new(
+        "ITE IT8613E", new Dictionary<int, int> { [1] = 1 }, string.Empty);
+
+    public bool IsTrial => ReferenceEquals(this, PrimaryTrial);
+
+    // The chips report the same name. Select the board before matching SuperIO.
+    public static IReadOnlyList<SuperIoFanChannelMap> ForModel(MachineModel model) => model switch
+    {
+        MachineModel.Nex395 => [Nex395],
+        MachineModel.AOOSTARAmd => [GFliP],
+        MachineModel.Maco or MachineModel.MacoL or MachineModel.Work or MachineModel.Gt37
+            or MachineModel.Gem12 or MachineModel.Gem12PlusPro => [PrimaryTrial],
+        _ => [],
+    };
 
     /// <summary>本表是否带有验证证据。无证据的映射表不参与匹配。</summary>
     public bool IsVerified => !string.IsNullOrWhiteSpace(Evidence);
@@ -103,7 +111,7 @@ public sealed record SuperIoFanChannelMap(
         tachIndex = -1;
 
         // 未验证的表整表忽略：没有证据的对应关系与猜测同义（见类型 remarks）。
-        if (!IsVerified || ControlToTach is null)
+        if ((!IsVerified && !IsTrial) || ControlToTach is null)
         {
             return false;
         }
@@ -140,7 +148,7 @@ public sealed record SuperIoFanChannelMap(
 
         foreach (var candidate in maps)
         {
-            if (!candidate.IsVerified)
+            if (!candidate.IsVerified && !candidate.IsTrial)
             {
                 continue;
             }

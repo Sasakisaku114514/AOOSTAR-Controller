@@ -1,4 +1,5 @@
 using System.Security;
+using AOOSTAR.Domain;
 using System.Runtime.Intrinsics.X86;
 using Microsoft.Win32;
 
@@ -17,7 +18,11 @@ public readonly record struct SmuCpuIdentity(string Vendor, uint Family, uint Mo
 /// <summary>型号闸结论。<see cref="Detail"/> 进审计，使用固定词表 + 数值。</summary>
 /// <param name="Allowed">是否命中白名单。</param>
 /// <param name="Detail">判定依据。</param>
-public readonly record struct SmuFamilyVerdict(bool Allowed, string Detail);
+public readonly record struct SmuFamilyVerdict(bool Allowed, string Detail)
+{
+    // Populated only from live hardware, never the user's selected profile.
+    public MachineModel FanModel { get; init; }
+}
 
 /// <summary>
 /// 型号闸（SDS v1.1 §18.4 G2）：CPUID family/model + 注册表 <c>SystemProductName</c> 双源白名单。
@@ -189,6 +194,25 @@ public sealed class SmuFamilyGate
         }
 
         // 机型串只在 profile 显式要求时校验（目前仅 Strix 档——那是已实测组合的凭据）。
+        var board = FieldMachines.Product(product);
+        if (board != MachineModel.Auto)
+        {
+            try
+            {
+                var cpuName = _readName();
+                if (!FieldMachines.Matches(board, cpu.Family, cpu.Model, cpuName) ||
+                    !AOOSTAR.Domain.Power.PowerDefaults.TryResolve(product, _readBios?.Invoke(),
+                        cpu.Family, cpu.Model, cpuName, out _))
+                    return new(false, "sample:identity-unmatched");
+                return new SmuFamilyVerdict(true, $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}/{board}")
+                    { FanModel = board };
+            }
+            catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                return new(false, "sample:identity-unavailable");
+            }
+        }
+
         if (matched.ProductToken is { Length: > 0 } productToken)
         {
             if (string.IsNullOrWhiteSpace(product)
@@ -199,6 +223,9 @@ public sealed class SmuFamilyGate
         }
 
         // BIOS 同理：只有要求了 BIOS 的档位才校验，且构造期传入的 _expectedBios 优先。
+        if (matched.Model != 0x70 && string.Equals(product?.Trim(), "NEX", StringComparison.OrdinalIgnoreCase))
+            return new SmuFamilyVerdict(false, "nex:identity-unmatched");
+
         if (matched.Model == 0x70)
         {
             try
@@ -206,7 +233,7 @@ public sealed class SmuFamilyGate
                 if (!AOOSTAR.Domain.Power.PowerDefaults.TryResolve(product, _readBios?.Invoke(),
                     cpu.Family, cpu.Model, _readName(), out var defaults) || !defaults.IsNex395)
                     return new SmuFamilyVerdict(false, "nex:identity-unmatched");
-                return new SmuFamilyVerdict(true, "ok:0x1A/0x70/NEX");
+                return new SmuFamilyVerdict(true, "ok:0x1A/0x70/NEX") { FanModel = MachineModel.Nex395 };
             }
             catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or PlatformNotSupportedException)
             {
@@ -239,7 +266,11 @@ public sealed class SmuFamilyGate
             true,
             matched.ProductToken is null
                 ? $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}:{matched.Name}"
-                : $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}/{matched.ProductToken}");
+                : $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}/{matched.ProductToken}")
+        {
+            FanModel = string.Equals(product?.Trim(), StrixPointProduct, StringComparison.OrdinalIgnoreCase)
+                ? MachineModel.AOOSTARAmd : MachineModel.Auto,
+        };
     }
 
     /// <summary>

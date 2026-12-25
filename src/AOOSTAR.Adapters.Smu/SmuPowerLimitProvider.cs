@@ -110,6 +110,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     private readonly double _hardMinW;
     private readonly double _hardMaxW;
     private readonly bool _nex395;
+    private readonly bool _gt37;
+    private readonly bool _orderedTransition;
     private readonly double? _sustainedMaxW;
 
     private int _sealed;
@@ -160,6 +162,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         _hardMinW = defaults?.HardMinW ?? HardMinW;
         _hardMaxW = defaults?.HardMaxW ?? HardMaxW;
         _nex395 = defaults?.IsNex395 == true;
+        _gt37 = defaults?.IsGt37 == true;
+        _orderedTransition = _nex395 || _gt37 || defaults?.SkuPattern is "MACO" or "WORK" or "GEM12";
         _sustainedMaxW = defaults?.SustainedMaxW;
 
         _silence = silence ?? MinimumSilence;
@@ -564,7 +568,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         }
 
         // 无论来源都必须过硬夹：恢复是唯一不过双闸的写路径，越界目标一律不写。
-        if (!InClamp(baseline.StapmW) || !InClamp(baseline.FastW) || !InClamp(baseline.SlowW))
+        if (!InRestoreClamp(baseline.StapmW) || !InRestoreClamp(baseline.FastW) || !InRestoreClamp(baseline.SlowW))
         {
             Seal("restore-target-out-of-range");
             Audit(string.Create(
@@ -672,7 +676,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         // pending 落在 %ProgramData%\AOOSTARController 下，普通用户可写、磁盘损坏也能造出越界值，
         // 而 TryBuildPlan 只校验 STAPM ≤ Slow ≤ Fast、WriteAndConfirm 把毫瓦原样发进邮箱。
         // 少了这一道，一次篡改/损坏就会在下一次停机时把 1000 W 这类值写进 SMU。
-        if (!InClamp(baseline.StapmW) || !InClamp(baseline.FastW) || !InClamp(baseline.SlowW))
+        if (!InRestoreClamp(baseline.StapmW) || !InRestoreClamp(baseline.FastW) || !InRestoreClamp(baseline.SlowW))
         {
             Seal("sealed-restore-target-out-of-range");
             Audit(string.Create(
@@ -1187,6 +1191,11 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         return true;
     }
 
+    // GT37 presets and manual targets stop at 54 W. A recorded OEM burst limit
+    // can be higher. Preserve the existing platform ceiling only for firmware restore.
+    private bool InRestoreClamp(double value) =>
+        value >= _hardMinW && value <= (_gt37 ? PowerDefaults.DefaultHardMaxW : _hardMaxW);
+
     private bool InClamp(double? value)
     {
         if (value is null)
@@ -1251,7 +1260,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
             detail = "sustained-limit";
             return false;
         }
-        if (up && down && !_nex395)
+        if (up && down && !_orderedTransition)
         {
             detail = "mixed-direction";
             return false;

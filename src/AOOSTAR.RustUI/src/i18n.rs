@@ -161,6 +161,7 @@ mod tests {
         let mut used = std::collections::HashSet::new();
         for source in [
             include_str!("main.rs"),
+            include_str!("capsule.rs"),
             include_str!("notice.rs"),
             include_str!("circuit.rs"),
             include_str!("devices.rs"),

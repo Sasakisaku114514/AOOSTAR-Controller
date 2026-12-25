@@ -231,9 +231,30 @@ public sealed class PowerLimitServiceTests
     /// <param name="temperature">温度闸读数；<c>null</c>（默认）= 不装配温度源（上浮一律"读不到"拒绝）。</param>
     /// <remarks>温度必须是构造参数而不是 init 属性：对象初始化器在构造器<b>之后</b>执行，
     /// 而 Service 构造期就要拿到温度源实例。</remarks>
+    [Theory]
+    [InlineData("quiet", 35, PowerTierKind.Silent)]
+    [InlineData("balanced", 45, PowerTierKind.Balanced)]
+    [InlineData("performance", 54, PowerTierKind.Performance)]
+    public async Task Gt37PresetReachesProviderAndReadsBackAsTheSameTier(string name, double watts, PowerTierKind kind)
+    {
+        Assert.True(PowerDefaults.TryResolve("GT37", "1.00", 0x1A, 0x24, "AMD Ryzen AI 9 HX 370", out var profile));
+        var harness = new Harness(50, profile);
+        var result = await harness.Service.ApplyAsync(name, true, false, false, CancellationToken.None);
+        Assert.True(result.IsApplied, result.Reason);
+        var target = Assert.IsType<PowerLimitTarget>(harness.Provider.LastTarget);
+        Assert.Equal(watts, target.StapmW);
+        Assert.Equal(watts, target.PptSlowW);
+        Assert.Equal(watts, target.PptFastW);
+        var read = new AOOSTAR.Application.Protocol.PowerReadDto(target.StapmW, target.PptSlowW,
+            target.PptFastW, "smu-pawnio", false, TestData.At);
+        Assert.Equal(kind, PowerTier.Infer(read, gt37: true).Kind);
+        Assert.Equal(ErrorCode.Ok, await harness.Service.RestoreAsync(CancellationToken.None));
+        Assert.Equal(1, harness.Provider.RestoreCalls);
+    }
+
     private sealed class Harness
     {
-        public Harness(double? temperature = null)
+        public Harness(double? temperature = null, PowerDefaults? profile = null)
         {
             // SKU 用 SMBIOS 的 BaseBoard Product 原串（370 实测为 "G-FLIP"，前缀 Manufacturer 会 miss）。
             Assert.True(PowerDefaults.TryResolve("G-FLIP", "1.28", 0x1A, 0x24, out var defaults));
@@ -242,7 +263,7 @@ public sealed class PowerLimitServiceTests
                 Provider,
                 Lock,
                 Status,
-                defaults!,
+                profile ?? defaults!,
                 Time,
                 vendorLockWait: null,
                 audit: Audits.Add,

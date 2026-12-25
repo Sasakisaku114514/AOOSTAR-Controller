@@ -204,8 +204,8 @@
         "setup.upgrade.completion-note.version-unknown-installed": "Se ha creado el acceso directo en el menú Inicio.",
         "setup.upgrade.completion-note.version-unknown-package": "Se ha creado el acceso directo en el menú Inicio.",
         "setup.fail.key.package-incomplete": "El paquete de instalación está incompleto: faltan archivos necesarios. Vuelva a intentarlo con el paquete oficial completo.",
-        "setup.fail.key.platform-architecture": "Esta versión beta solo admite AMD64 / x64 Windows. Use el paquete x64 y no fuerce la instalación en ARM64.",
-        "setup.fail.key.platform-windows": "Esta versión beta requiere Windows 11 (compilación 22000 o posterior). Actualice Windows e inténtelo de nuevo.",
+        "setup.fail.key.platform-architecture": "Esta versión solo admite AMD64 / x64 Windows. Use el paquete x64 y no fuerce la instalación en ARM64.",
+        "setup.fail.key.platform-windows": "Esta versión requiere Windows 11 (compilación 22000 o posterior). Actualice Windows e inténtelo de nuevo.",
         "setup.fail.key.disk-space": "Quedan menos de 2 GB libres en la unidad de instalación o de datos. Libere espacio e inténtelo de nuevo.",
         "setup.fail.key.disk-space-unknown": "No se pudo determinar el espacio libre de la unidad de instalación o de datos. Compruebe el disco y los permisos de la carpeta.",
         "setup.fail.key.pawnio-signature-invalid": "La firma de un controlador o una biblioteca de PawnIO no es válida. Reinstale PawnIO desde su fuente oficial y no use controladores de origen desconocido.",
@@ -240,6 +240,6 @@
         "setup.fail.key.uninstall-no-admin": "Para desinstalar AOOSTAR Controller se necesitan permisos de administrador y esta sesión no puede solicitarlos.",
         "setup.fail.key.uninstall-elevate-failed": "No se pudieron elevar los permisos (puede que se rechazara la solicitud); la desinstalación no comenzó.",
         "setup.fail.key.uninstall-residual": "La desinstalación terminó, pero se encontraron restos ({count} elementos). Consulte el registro.",
-        "setup.community.consent": "Este instalador beta comunitario no está firmado. Windows no puede verificar al editor. Requiere permisos de administrador y añade servicios que supervisan y controlan el hardware. Si hace falta, instalará el controlador PawnIO, que se conservará tras la desinstalación.\n\nNo se añadirán certificados de confianza al sistema. Si duda del origen, elija No. ¿Continuar?"
+        "setup.community.consent": "Este instalador comunitario no está firmado. Windows no puede verificar al editor. Requiere permisos de administrador y añade servicios que supervisan y controlan el hardware. Si hace falta, instalará el controlador PawnIO, que se conservará tras la desinstalación.\n\nNo se añadirán certificados de confianza al sistema. Si duda del origen, elija No. ¿Continuar?"
     }
 }

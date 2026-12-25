@@ -40,6 +40,9 @@ public enum FanChannelMode
 /// </remarks>
 public interface IFanControlChannel
 {
+    /// <summary>Immediately return to automatic mode on failed feedback.</summary>
+    bool RollbackOnFailure => false;
+
     /// <summary>LHM ControlIndex（全系统唯一的键，SDS §4.2）。<b>不得</b>用枚举顺序当索引。</summary>
     int ControlIndex { get; }
 

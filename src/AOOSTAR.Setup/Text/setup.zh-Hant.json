@@ -204,8 +204,8 @@
         "setup.upgrade.completion-note.version-unknown-installed": "已建立開始選單捷徑。",
         "setup.upgrade.completion-note.version-unknown-package": "已建立開始選單捷徑。",
         "setup.fail.key.package-incomplete": "安裝套件不完整，缺少必要檔案。請使用官方發佈的完整安裝套件重試。",
-        "setup.fail.key.platform-architecture": "本 Beta 僅支援 AMD64 / x64 Windows。請使用 x64 版本，不要在 ARM64 上強制安裝。",
-        "setup.fail.key.platform-windows": "本 Beta 要求 Windows 11（build 22000 或更高）。請先升級 Windows，再重新安裝。",
+        "setup.fail.key.platform-architecture": "本版本僅支援 AMD64 / x64 Windows。請使用 x64 版本，不要在 ARM64 上強制安裝。",
+        "setup.fail.key.platform-windows": "本版本要求 Windows 11（build 22000 或更高）。請先升級 Windows，再重新安裝。",
         "setup.fail.key.disk-space": "安裝磁碟或資料磁碟的可用空間少於 2 GB。請清理磁碟空間後重試。",
         "setup.fail.key.disk-space-unknown": "無法確認安裝磁碟或資料磁碟的可用空間。請檢查磁碟是否可用、路徑是否有存取權限，然後重試。",
         "setup.fail.key.pawnio-signature-invalid": "PawnIO 驅動程式或程式庫檔案的簽章無效。請從 PawnIO 官方來源重新安裝，不要使用來源不明的驅動程式檔案。",
@@ -240,6 +240,6 @@
         "setup.fail.key.uninstall-no-admin": "解除安裝 AOOSTAR Controller 需要系統管理員權限，且當前會話無法彈出權限請求。",
         "setup.fail.key.uninstall-elevate-failed": "提權失敗（可能取消了權限請求），解除安裝未開始。",
         "setup.fail.key.uninstall-residual": "解除安裝已完成，但仍偵測到殘留項（共 {count} 項），請檢視記錄檔。",
-        "setup.community.consent": "此社群測試版安裝程式未簽署，Windows 無法驗證發行者。安裝需要系統管理員權限，會註冊背景服務並允許軟體讀取及調整硬體。若 PawnIO 驅動程式尚未就緒，將安裝該驅動程式。移除本軟體後仍會保留驅動程式。\n\n不會新增系統信任憑證。來源不明時請選「否」。繼續安裝嗎？"
+        "setup.community.consent": "此社群版安裝程式未簽署，Windows 無法驗證發行者。安裝需要系統管理員權限，會註冊背景服務並允許軟體讀取及調整硬體。若 PawnIO 驅動程式尚未就緒，將安裝該驅動程式。移除本軟體後仍會保留驅動程式。\n\n不會新增系統信任憑證。來源不明時請選「否」。繼續安裝嗎？"
     }
 }

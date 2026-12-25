@@ -28,7 +28,11 @@ public sealed record SuspendResumeEvent(DateTimeOffset At) : ControlEvent(At);
 public sealed record FirmwareTakeoverEvent(DateTimeOffset At) : ControlEvent(At);
 
 /// <summary>用户请求进入手动。四项准入见 SDS §3.6。</summary>
-public sealed record EnterManualRequest(bool UserConfirmed, DateTimeOffset At) : ControlEvent(At);
+public sealed record EnterManualRequest(bool UserConfirmed, DateTimeOffset At) : ControlEvent(At)
+{
+    /// <summary>空值沿用首个有转速反馈的通道。显式选择必须精确匹配。</summary>
+    public int? Channel { get; init; }
+}
 
 /// <summary>用户在 Locked 态请求解锁回 Manual。</summary>
 public sealed record UnlockRequest(bool UserConfirmed, DateTimeOffset At) : ControlEvent(At);

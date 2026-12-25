@@ -201,7 +201,8 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
     private double? _ssdFanRpm;
 
     /// <summary>本机是否真有第二路风扇（单风扇机不出 SSD 那一格）。</summary>
-    private bool _hasSsdFanChannel;
+    internal FanLayout Layout { get; init; }
+    private bool _hasSecondFan;
 
     private PowerReadResult? _powerReadResult;
     private bool _controlLost;
@@ -439,16 +440,10 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
         // 逐盘读数在存储页。没有该读数就是 --，不拿第 1 块顶替。
         _ssdTemperature = ObserveNumber(snapshot, SensorIds.StorageTemperaturePrefix + ".0");
 
-        // 通道号 2/3 **不是固件契约**：`fan.rpm.N` 的 N 来自 LHM 的 `Fan #N` 尾号，
-        // 没有尾号时按空闲序号补 0/1/2…。所以别的机型可能是 `Fan #1/#2`、也可能只有一路。
-        // 直取 2/3 会有两种真实故障：①单风扇机两格都是 `--` 且各带一条 Warn（正常机器报两条黄）：
-        // ②`Fan #1/#2` 机型把第 2 个风扇标成"CPU 风扇"（张冠李戴，比 `--` 更糟）。
-        // 因此：先按 2/3 取（本机型语义），取不到就按读数升序兜底，仍取不到就 `--` 且**不带告警**
-        // ——"这一路没接"与"这一路坏了"是两件事，不能都报黄。
-        var fanChannels = FanReadings.ResolveChannels(snapshot);
-        _cpuFanRpm = fanChannels.CpuRpm;
-        _ssdFanRpm = fanChannels.SsdRpm;
-        _hasSsdFanChannel = fanChannels.HasSsdChannel;
+        var fanChannels = FanReadings.ResolveChannels(snapshot, Layout);
+        _cpuFanRpm = fanChannels.Primary;
+        _ssdFanRpm = fanChannels.Secondary;
+        _hasSecondFan = fanChannels.HasSecond;
 
         RebuildGpu(snapshot);
         RebuildStorageRows(snapshot);
@@ -643,15 +638,11 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
     {
         var items = new List<OverviewStatusItem>(3)
         {
-            FanItem("S.Overview.Status.CpuFan", _cpuFanRpm, order: 0),
+            FanItem(FanReadings.Label(Layout, 0, _localizer), _cpuFanRpm, order: 0),
         };
 
-        // 只有真的存在第二路时才出 SSD 那一格：单风扇机多一格恒为 `--`，
-        // 用户会以为是故障。底部宁可少一格，也不要画一个"不存在"的东西。
-        if (_hasSsdFanChannel)
-        {
-            items.Add(FanItem("S.Overview.Status.SsdFan", _ssdFanRpm, order: 1));
-        }
+        if (_hasSecondFan)
+            items.Add(FanItem(FanReadings.Label(Layout, 1, _localizer), _ssdFanRpm, order: 1));
 
         items.Add(PowerModeItem(order: 2));
 
@@ -672,13 +663,13 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
     }
 
     /// <summary>风扇一格：无读数 = Warn（这一路没有反馈，用户必须知道）。</summary>
-    private OverviewStatusItem FanItem(string labelKey, double? rpm, int order)
+    private OverviewStatusItem FanItem(string label, double? rpm, int order)
     {
         // 首帧前"没有读数"不是异常：启动瞬间风扇还没上报，界面却立刻亮一条黄，
         // 用户会以为机器有问题。等真收到一帧后再按下面的规则判定。
         if (!_hasFrame)
         {
-            return new OverviewStatusItem(Localize(labelKey), SensorValueText.Missing, StatusSeverity.Normal, order);
+            return new OverviewStatusItem(label, SensorValueText.Missing, StatusSeverity.Normal, order);
         }
 
         // 0 RPM 是"风扇停转"，不是"正常"——底部状态存在的意义就是抓这一格。
@@ -691,7 +682,7 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
         };
 
         return new OverviewStatusItem(
-            Localize(labelKey),
+            label,
             rpm is double shown && double.IsFinite(shown) && shown >= 0
                 ? SensorValueText.Number(shown, Units.Rpm, 0)
                 : SensorValueText.Missing,

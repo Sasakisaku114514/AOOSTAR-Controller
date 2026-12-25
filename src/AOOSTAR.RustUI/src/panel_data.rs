@@ -217,8 +217,7 @@ impl Desktop {
         let sensors = [
             ("cpu.temperature.package", "温度", "°C", 0),
             ("cpu.power.package", "功率", "W", 1),
-            ("fan.rpm.2", "CPU 风扇", "RPM", 0),
-            ("fan.rpm.3", "SSD 风扇", "RPM", 0),
+            ("fan.rpm.2", self.frame.fan_metrics()[0].0, "RPM", 0),
             ("gpu.igpu.load", "GPU", "%", 0),
             ("gpu.igpu.temperature", "GPU 温度", "°C", 0),
             ("gpu.igpu.memory.used", "显存", "MB", 0),
@@ -232,10 +231,16 @@ impl Desktop {
         c.gpu_identity = identity;
         c.last = Some((Instant::now(), online));
         let old = std::mem::take(&mut c.rows);
-        for (id, title, unit, val, digits) in
-            local
+        for (id, title, unit, val, digits) in local.into_iter().chain(
+            sensors
                 .into_iter()
-                .chain(sensors.into_iter().map(|(id, title, unit, digits)| {
+                .chain(
+                    self.frame
+                        .fan_metrics()
+                        .get(1)
+                        .map(|&(title, id, unit)| (id, title, unit, 0)),
+                )
+                .map(|(id, title, unit, digits)| {
                     (
                         id,
                         title,
@@ -243,8 +248,8 @@ impl Desktop {
                         self.frame.read(id).filter(|_| online),
                         digits,
                     )
-                }))
-        {
+                }),
+        ) {
             c.rows.push(Reading {
                 id: id.into(),
                 source: if id.starts_with("gpu.") {
@@ -342,10 +347,14 @@ pub fn draw_row(b: &Board, y: f32, r: &Reading, history: &VecDeque<Option<f64>>,
             let active = r
                 .value
                 .is_some_and(|v| v > 0. && (j as f64) < (v / max * ticks as f64).round().max(1.));
-            b.rect(
-                b.r(left + j as f32 * width / ticks as f32, y - 7., 2.4, 14.),
-                1.2,
-                if active { t.accent } else { t.line },
+            // Rounding both sides separately would alternate thin and thick ticks.
+            b.p.add(
+                epaint::RectShape::filled(
+                    b.r(left + j as f32 * width / ticks as f32, y - 7., 2.4, 14.),
+                    1.2 * b.s,
+                    if active { t.accent } else { t.line },
+                )
+                .with_round_to_pixels(false),
             );
         }
     }

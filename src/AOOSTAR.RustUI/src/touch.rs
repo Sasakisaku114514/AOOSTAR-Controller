@@ -131,13 +131,19 @@ impl Desktop {
             self.clock.follows_controller = active;
         }
     }
-    fn clock_face(&mut self, b: &Board) -> u8 {
+    fn clock_face(&mut self, b: &Board) -> (u8, bool) {
         let ctx = b.ui.ctx();
         let r = b.r(0., 0., 240., 360.);
         let mut time = SYSTEMTIME::default();
         unsafe { GetLocalTime(&mut time) };
         let auto = landscape::scheduled(time.wMonth, time.wHour);
+        #[cfg(feature = "preview")]
+        let auto = crate::arg("--scene=")
+            .and_then(|s| s.parse::<u8>().ok())
+            .filter(|&i| i < 12)
+            .unwrap_or(auto);
         let wallpaper = self.clock.options.paint(b, auto);
+        let seasonal = !wallpaper.front.personal;
         self.clock
             .glass
             .paint(b, &time, self.frame.lunar.as_ref(), wallpaper);
@@ -149,11 +155,10 @@ impl Desktop {
         if !self.clock.options.editing() && left.clicked() {
             self.edit_panel(true);
         }
-        auto
+        (auto, seasonal)
     }
 
     pub(super) fn touch_panel(&mut self, b: &Board, signal: Option<circuit::Signal>) {
-        let t = b.t;
         if b.ui.input(|i| i.key_pressed(Key::Escape)) {
             if self.clock.options.editing() {
                 self.clock.options.cancel();
@@ -171,7 +176,7 @@ impl Desktop {
         if let Some(mode) = signal {
             return self.circuit_panel(b, mode);
         }
-        let auto = self.clock_face(b);
+        let (auto, seasonal) = self.clock_face(b);
         if self.clock.options.editing() {
             let online = self.online();
             self.clock
@@ -179,6 +184,19 @@ impl Desktop {
                 .draw(b, online, &self.clock.data, auto, &self.frame.graphics);
             return;
         }
+        let mut panel = b.section(b.ui, b.pos(0., 0.));
+        if seasonal {
+            // Keep secondary labels and inactive ticks visible over hills and snow.
+            let day = b.t.bg.r() > 128;
+            panel.t.muted = if day { rgb(0x33465e) } else { rgb(0xe3edf9) };
+            panel.t.line = if day {
+                C::from_black_alpha(45)
+            } else {
+                C::from_white_alpha(49)
+            };
+        }
+        let b = &panel;
+        let t = b.t;
         self.touch_heading(b);
         if self.clock.options.editing() {
             return;
@@ -226,7 +244,7 @@ impl Desktop {
         let clock = format!("{:02}:{:02}", time.wHour, time.wMinute);
         let date = i18n::date(time.wMonth, time.wDay, None);
         let online = self.online();
-        let slots = self.clock.options.current_slots(online);
+        let slots = self.clock.options.current_slots(online, &self.clock.data);
         if self.clock.options.editing() {
             b.center(120., 36., &clock, 32., true, t.fg);
             circuit::side(b, mode, &self.clock.data, &slots);
@@ -445,7 +463,7 @@ impl Desktop {
     fn touch_home(&mut self, b: &Board) {
         let t = b.t;
         let online = self.online();
-        let slots = self.clock.options.current_slots(online);
+        let slots = self.clock.options.current_slots(online, &self.clock.data);
         let top: Vec<_> = slots[..3].iter().filter(|v| !v.is_empty()).collect();
         let rows: Vec<_> = slots[3..].iter().filter(|v| !v.is_empty()).collect();
         if top.is_empty() && rows.is_empty() {
@@ -532,10 +550,7 @@ impl Desktop {
             self.pending = None;
         }
         let readings = if fan {
-            [
-                ("CPU 风扇", "fan.rpm.2", "RPM"),
-                ("SSD 风扇", "fan.rpm.3", "RPM"),
-            ]
+            self.frame.cooling_metrics()
         } else {
             [
                 ("CPU 功率", "cpu.power.package", "W"),

@@ -341,24 +341,11 @@ impl Desktop {
                         true,
                         t.fg,
                     );
-                    b.text(x + 24., 708., "CPU 风扇", 14., false, t.muted);
-                    b.text(
-                        x + 146.,
-                        708.,
-                        &self.reading("fan.rpm.2", "RPM"),
-                        16.,
-                        true,
-                        t.fg,
-                    );
-                    b.text(x + 24., 736., "SSD 风扇", 14., false, t.muted);
-                    b.text(
-                        x + 146.,
-                        736.,
-                        &self.reading("fan.rpm.3", "RPM"),
-                        16.,
-                        true,
-                        t.fg,
-                    );
+                    for (slot, &(label, key, unit)) in self.frame.fan_metrics().iter().enumerate() {
+                        let y = 708. + 28. * slot as f32;
+                        b.text(x + 24., y, label, 14., false, t.muted);
+                        b.text(x + 146., y, &self.reading(key, unit), 16., true, t.fg);
+                    }
                 }
                 _ => {
                     b.text(
@@ -497,6 +484,10 @@ impl Desktop {
             }
             return;
         }
+        let [primary, secondary] = self
+            .frame
+            .cooling_metrics()
+            .map(|(title, key, unit)| (title, self.reading(key, unit)));
         let (left, right, hint, footer) = match self.page {
             Page::Storage => {
                 let (used, free) = if let Some((_, a, m)) = self.live.disk {
@@ -512,9 +503,13 @@ impl Desktop {
                 )
             }
             Page::Cooling => (
-                ("CPU 风扇", self.reading("fan.rpm.2", "RPM")),
-                ("SSD 风扇", self.reading("fan.rpm.3", "RPM")),
-                "选择安静、平衡或性能档位，也可以编辑风扇曲线。",
+                primary,
+                secondary,
+                if self.frame.detected == "nex395" {
+                    "两把风扇共用一条曲线，转速分别显示。"
+                } else {
+                    "选择安静、平衡或性能档位，也可以编辑风扇曲线。"
+                },
                 "风扇控制权",
             ),
             _ => (

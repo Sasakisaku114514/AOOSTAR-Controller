@@ -204,8 +204,8 @@
         "setup.upgrade.completion-note.version-unknown-installed": "A Start menu shortcut has been created.",
         "setup.upgrade.completion-note.version-unknown-package": "A Start menu shortcut has been created.",
         "setup.fail.key.package-incomplete": "The installation package is incomplete. Retry with the official, complete package.",
-        "setup.fail.key.platform-architecture": "This Beta supports AMD64 / x64 Windows only. Use the x64 package; do not force installation on ARM64.",
-        "setup.fail.key.platform-windows": "This Beta requires Windows 11 (build 22000 or later). Upgrade Windows and try again.",
+        "setup.fail.key.platform-architecture": "This version supports AMD64 / x64 Windows only. Use the x64 package; do not force installation on ARM64.",
+        "setup.fail.key.platform-windows": "This version requires Windows 11 (build 22000 or later). Upgrade Windows and try again.",
         "setup.fail.key.disk-space": "The install or data drive has less than 2 GB free. Free up disk space and try again.",
         "setup.fail.key.disk-space-unknown": "Free space on the install or data drive could not be determined. Check disk availability and folder permissions, then try again.",
         "setup.fail.key.pawnio-signature-invalid": "A PawnIO driver or library file has an invalid signature. Reinstall PawnIO from its official source; do not use untrusted driver files.",
@@ -240,6 +240,6 @@
         "setup.fail.key.uninstall-no-admin": "Administrator rights are required to uninstall AOOSTAR Controller, and this session cannot prompt for them.",
         "setup.fail.key.uninstall-elevate-failed": "Elevation failed (the permission request may have been declined); uninstallation did not start.",
         "setup.fail.key.uninstall-residual": "Uninstallation finished, but leftovers were found ({count} items). See the log.",
-        "setup.community.consent": "This community beta installer is unsigned. Windows cannot verify the publisher. Installation requires administrator rights and adds background services that can monitor and control hardware. If needed, it will install the PawnIO driver. The driver remains after uninstall.\n\nNo system trust certificates will be added. Choose No if unsure of the source. Continue installing?"
+        "setup.community.consent": "This community installer is unsigned. Windows cannot verify the publisher. Installation requires administrator rights and adds background services that can monitor and control hardware. If needed, it will install the PawnIO driver. The driver remains after uninstall.\n\nNo system trust certificates will be added. Choose No if unsure of the source. Continue installing?"
     }
 }

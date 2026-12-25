@@ -166,7 +166,7 @@ internal sealed partial class MainWindow
                 status = Join(f.BusyText, f.FeedbackText, _notice);
                 if (!f.IsAvailable) status = f.StatusText;
                 Row(T("Fan.OwnerLabel"), Join(f.ModeText, f.StrategyText, f.StatusText));
-                Row("RPM", Join(f.CpuFanRpmText, f.SystemFanRpmText, f.CurrentTempText, f.MappedDutyText));
+                Row("RPM", Join(f.RpmText, f.CurrentTempText, f.MappedDutyText));
                 Row(T("Fan.CurveTitle"), Join(f.RangeText, f.AppliedSummaryText));
                 Btn("fan-silent", "Fan.Preset.Silent", writable && f.CanPickPreset, f.IsSilentPresetActive);
                 Btn("fan-balanced", "Fan.Preset.Standard", writable && f.CanPickPreset, f.IsBalancedPresetActive);
@@ -271,6 +271,7 @@ internal sealed partial class MainWindow
         else _applicationStart = null;
         long elapsed = _applicationStart is { } since ? Math.Max(0L, Environment.TickCount64 - since) / 1000 : 0;
         return new { page = _page, title, status, rows, actions, points, prompt, question = _prompt, busy = _working || (_page == "fan" && f.BusyText.Length > 0),
+            fans_linked = _fan.Layout == FanLayout.Linked,
             floor = f.DraftFloor, ceiling = f.DraftCeiling, manual = f.IsManual, mode = f.ShowAppliedRow ? f.AppliedSummaryText : f.ModeText,
             profile_status = _page == "fan" ? f.ProfileStatusText : "",
             warning = Environment.TickCount64 < _warnUntil ? p.LastActionResultText : "",

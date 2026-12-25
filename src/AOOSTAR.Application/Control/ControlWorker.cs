@@ -758,7 +758,7 @@ public sealed class ControlWorker : IAsyncDisposable
 
             if (change.To == ControlState.Manual && change.From != ControlState.Manual)
             {
-                await EnterManualAsync(ct).ConfigureAwait(false);
+                await EnterManualAsync((e as EnterManualRequest)?.Channel, ct).ConfigureAwait(false);
             }
             else if (change.To != ControlState.Manual)
             {
@@ -838,7 +838,7 @@ public sealed class ControlWorker : IAsyncDisposable
     /// 基线读回为 <c>null</c> 是<b>合法</b>的：SDS §3.4 明确"读回为 null 时按请求值下发，
     /// 这一拍是基线建立拍"——固件自动模式下 PWM 寄存器读不到值，此时编一个基线比不编更糟。
     /// </remarks>
-    private async Task EnterManualAsync(CancellationToken ct)
+    private async Task EnterManualAsync(int? requested, CancellationToken ct)
     {
         int? channel = null;
         try
@@ -846,7 +846,8 @@ public sealed class ControlWorker : IAsyncDisposable
             var info = await _fan.ProbeAsync(ct).ConfigureAwait(false);
             foreach (var candidate in info.Channels)
             {
-                if (candidate.TachIndex is not null)
+                if (info.IsWritable && candidate.TachIndex is not null &&
+                    (requested is null || candidate.ControlIndex == requested))
                 {
                     // 只有带转速反馈的通道才可写（SDS §3.3 规则 4：没有读回就无法验证）。
                     channel = candidate.ControlIndex;
@@ -876,6 +877,8 @@ public sealed class ControlWorker : IAsyncDisposable
             return;
         }
 
+        // A previous fan's last target cannot serve as drift evidence for this channel.
+        Interlocked.Exchange(ref _lastAppliedBits, NoAppliedBits);
         Volatile.Write(ref _manualChannel, channel.Value);
 
         double? baseline = null;

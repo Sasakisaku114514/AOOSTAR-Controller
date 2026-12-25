@@ -24,7 +24,8 @@ CPU 功率	CPU 功率	CPU power	CPU 電力	CPU-Leistung	Питание CPU
 G-FLIP 小窗	G-FLIP 小視窗	G-FLIP panel	G-FLIP パネル	G-FLIP Panel	Панель G-FLIP
 紧凑小窗	精簡小視窗	Mini panel	ミニパネル	Mini-Panel	Мини-панель
 5 英寸触控面板	5 吋觸控面板	5-inch touch display	5 インチタッチ画面	5-Zoll-Touchscreen	Сенсорный экран 5″
-实时读数与快捷控制	即時讀數與快捷控制	Live stats and shortcuts	リアルタイム表示と操作	Live-Werte und Schnellzugriff	Показатели и управление
+轻点悬浮球展开	輕點懸浮球展開	Tap the orb to expand	ボールをタップして展開	Zum Öffnen Kugel antippen	Нажмите на шарик
+桌面与悬浮球同步	桌面與懸浮球同步	Sync desktop and floating orb	デスクトップとフローティングボールを同期	Desktop und Kugel synchronisieren	Синхронизация рабочего стола и шарика
 触控映射	觸控對應	Touch mapping	タッチ割り当て	Touch-Zuordnung	Привязка сенсора
 默认绑定至 GEM12 小屏	預設綁定 GEM12 小螢幕	Default target · GEM12	既定の画面 · GEM12	Standardziel · GEM12	По умолчанию · GEM12
 保留外接显示器	保留外接顯示器	Keep the external display	外部画面を維持	Externe Anzeige beibehalten	Оставить внешний экран
@@ -74,6 +75,10 @@ G-FLIP 小窗	G-FLIP 小視窗	G-FLIP panel	G-FLIP パネル	G-FLIP Panel	Пан
 运行时间	運作時間	Uptime	稼働時間	Laufzeit	В работе
 温度	溫度	Temp	温度	Temp.	Темп.
 功率	功率	Power	電力	Energie	Питание
+风扇 1	風扇 1	Fan 1	ファン 1	Lüfter 1	Кулер 1
+风扇 2	風扇 2	Fan 2	ファン 2	Lüfter 2	Кулер 2
+双风扇联动曲线	雙風扇聯動曲線	Linked fan curve	デュアルファン連動	Gemeinsame Lüfterkurve	Общая кривая вентиляторов
+两把风扇共用一条曲线，转速分别显示。	兩把風扇共用一條曲線，轉速分別顯示。	Both fans follow one curve. Each RPM is shown separately.	2基のファンを共通のカーブで制御し、回転数を個別に表示します。	Beide Lüfter folgen derselben Kurve. Die Drehzahlen werden einzeln angezeigt.	Одна кривая управляет обоими вентиляторами. Обороты отображаются отдельно.
 CPU 风扇	CPU 風扇	CPU fan	CPU ファン	CPU-Lüfter	Кулер CPU
 SSD 风扇	SSD 風扇	SSD fan	SSD ファン	SSD-Lüfter	Кулер SSD
 GPU 温度	GPU 溫度	GPU temp	GPU 温度	GPU-Temp.	Темп. GPU
@@ -242,17 +247,19 @@ GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
 轮换有占用读数的显卡	輪播有使用率讀數的顯示卡	Cycle GPUs with usage data	使用率を取得できる GPU を順に表示	GPUs mit Messwerten im Wechsel	Смена GPU с данными о загрузке
 自动优先核显，选秒数轮换	自動優先內顯，選秒數輪播	Auto prefers the iGPU · Choose an interval to cycle	内蔵 GPU を優先・秒数を選んで切り替え	Auto bevorzugt iGPU · Intervall zum Wechseln	Авто выбирает встроенный GPU · Выберите интервал
 版本说明与使用须知	版本說明與使用須知	Release notes and terms of use	リリースノートと利用上の注意	Versionshinweise und Nutzungsbedingungen	Изменения и условия использования
-测试版	測試版	Beta release	テスト版	Testversion	Тестовая версия
+正式版	正式版	Stable release	正式版	Stabile Version	Стабильная версия
 本版更新	本版更新	What’s new	今回の更新	Neu in dieser Version	Что нового
-新版控制中心加入可拖动的风扇曲线和功率后台核验，支持 NEX 395 功率调节。G-FLIP 小屏新增动态图表和多显卡轮换。	新版控制中心加入可拖曳的風扇曲線與功率背景驗證，支援 NEX 395 功率調整。G-FLIP 小螢幕新增動態圖表與多顯示卡輪播。	Edit fan curves by dragging points, verify power limits in the background and tune NEX 395 power. The G-FLIP display adds live gauges and GPU rotation.	ファンカーブのドラッグ編集、電力設定のバックグラウンド確認、NEX 395 の電力調整に対応。G-FLIP の小型画面に動くメーターと複数 GPU の切替表示を追加しました。	Lüfterkurven per Ziehen bearbeiten, Leistungsgrenzen im Hintergrund prüfen und die Leistung des NEX 395 anpassen. Das G-FLIP-Display zeigt Live-Instrumente und wechselnde GPU-Daten.	Точки кривой вентиляторов можно перетаскивать. Добавлены фоновая проверка лимитов и настройка мощности NEX 395. На экране G-FLIP появились приборы и смена показаний видеокарт.
-测试范围	測試範圍	Beta limitations	テスト範囲	Testumfang	Ограничения бета-версии
+NEX 395 的两把风扇现在共用一套预设和曲线。可分别查看两路转速，一键将两路交还固件。	NEX 395 的兩個風扇現在共用同一組預設與曲線。可分別查看轉速，一鍵將兩路交還韌體。	Both NEX 395 fans now share one preset and curve. View each RPM separately and return both fans to firmware control in one step.	NEX 395 の2基のファンはプリセットとカーブを共有します。回転数を個別に確認し、両方をまとめて自動制御に戻せます。	Beide Lüfter des NEX 395 nutzen ein gemeinsames Profil und eine Kurve. Die Drehzahlen werden einzeln angezeigt. Beide Lüfter lassen sich gemeinsam an die Firmware zurückgeben.	Оба вентилятора NEX 395 используют общий профиль и кривую. Обороты видны отдельно. Управление обоими вентиляторами можно вернуть прошивке одним нажатием.
+适用范围	適用範圍	Compatibility	対応範囲	Kompatibilität	Совместимость
 部分机型、固件和高负载场景仍在验证。使用前请保存工作，并记下原有设置。社区版安装包未签名，请核对来源和文件校验值。	部分機型、韌體與高負載情境仍在驗證。使用前請儲存工作，並記下原有設定。社群版安裝程式未簽署，請核對來源及檔案校驗值。	Some models, firmware and heavy workloads are still being tested. Save your work and note your settings. The community installer is unsigned. Verify its source and checksum.	一部の機種、ファームウェア、高負荷時の動作は検証中です。作業を保存し、元の設定を控えてください。コミュニティ版は未署名のため、配布元とチェックサムをご確認ください。	Einige Modelle, Firmwareversionen und hohe Lasten werden noch getestet. Arbeit speichern und Einstellungen notieren. Beim unsignierten Community-Installer Quelle und Prüfsumme prüfen.	Проверка ряда моделей, прошивок и режимов высокой нагрузки продолжается. Сохраните работу и запишите настройки. Установщик сообщества без подписи. Проверьте источник и контрольную сумму.
 硬件控制	硬體控制	Hardware controls	ハードウェア制御	Hardwaresteuerung	Управление оборудованием
 调整功率或风扇可能导致过热、死机或数据丢失。请小幅调整并观察温度。出现异常时立即停止负载，恢复原设置并将风扇交还固件。	調整功率或風扇可能造成過熱、當機或資料遺失。請小幅調整並觀察溫度。若有異常，請立即停止負載、還原設定並交回韌體控扇。	Power and fan changes can cause overheating, crashes or data loss. Make small changes and watch temperatures. If problems occur, stop the workload, restore settings and return fan control to firmware.	電力やファンの変更で過熱、フリーズ、データ消失が起こる場合があります。温度を見ながら少しずつ調整し、異常時は負荷を止め、元の設定とファームウェアのファン制御に戻してください。	Änderungen an Leistung und Lüftern können Überhitzung, Abstürze oder Datenverlust verursachen. Temperatur beobachten, in kleinen Schritten ändern. Bei Problemen Last stoppen, Werte zurücksetzen und Lüfter an die Firmware übergeben.	Изменения могут вызвать перегрев, сбой и потерю данных. Меняйте параметры постепенно и следите за температурой. При сбое остановите нагрузку, верните настройки и передайте управление вентиляторами прошивке.
 数据与权限	資料與權限	Data and permissions	データと権限	Daten und Berechtigungen	Данные и разрешения
 软件读取硬件状态，在本机保存设置和日志。硬件控制可能请求管理员权限。登录、反馈和更新检查会在使用时向配置的服务器发送相关请求。	軟體讀取硬體狀態，在本機儲存設定和記錄。硬體控制可能要求系統管理員權限。使用登入、意見回饋及更新檢查時會向已設定的伺服器發送相關請求。	The app reads hardware status and stores settings and logs locally. Controls may require administrator access. Sign-in, feedback and update checks send requests to the configured server when used.	ハードウェアの状態を読み取り、設定とログを端末に保存します。制御に管理者権限が必要な場合があります。ログイン、フィードバック、更新確認時は設定されたサーバーと通信します。	Die App liest Hardwaredaten und speichert Einstellungen und Protokolle lokal. Die Steuerung kann Adminrechte erfordern. Anmeldung, Feedback und Updates senden Anfragen an den konfigurierten Server.	Приложение читает данные оборудования и хранит настройки и журналы локально. Для управления могут потребоваться права администратора. Вход, отзывы и проверка обновлений отправляют запросы настроенному серверу.
-我已阅读并理解测试版使用须知	我已閱讀並理解測試版使用須知	I have read and understood the beta notice	テスト版の注意事項を読み、理解しました	Ich habe die Testhinweise gelesen und verstanden	Я прочитал и понимаю условия тестирования
+我已阅读并理解使用须知	我已閱讀並理解使用須知	I have read and understood the usage notice	使用上の注意を読み、理解しました	Ich habe die Nutzungshinweise gelesen und verstanden	Я прочитал и понимаю условия использования
 不同意并退出	不同意並結束	Decline and exit	同意せず終了	Ablehnen und beenden	Не принимать и выйти
 同意并进入	同意並進入	Agree and continue	同意して開始	Zustimmen und weiter	Принять и продолжить
 返回控制中心	返回控制中心	Back to Control Center	コントロールセンターに戻る	Zurück zum Kontrollzentrum	Вернуться в центр управления
 拖动屏幕调整位置	拖曳螢幕調整位置	Drag to arrange displays	ドラッグで画面を配置	Bildschirme durch Ziehen anordnen	Перетащите экран для настройки
+最小化到任务栏	最小化到工作列	Minimize to taskbar	タスクバーに最小化	In die Taskleiste minimieren	Свернуть на панель задач
+最小化后，控制中心将在后台继续运行。	最小化後，控制中心將在背景繼續執行。	The control center will keep running in the background when minimized.	最小化すると、コントロールセンターはバックグラウンドで動作を続けます。	Nach dem Minimieren läuft das Kontrollzentrum im Hintergrund weiter.	После сворачивания центр управления продолжит работать в фоновом режиме.

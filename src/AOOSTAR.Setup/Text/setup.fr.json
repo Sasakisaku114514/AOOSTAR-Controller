@@ -204,8 +204,8 @@
         "setup.upgrade.completion-note.version-unknown-installed": "Le raccourci du menu Démarrer a été créé.",
         "setup.upgrade.completion-note.version-unknown-package": "Le raccourci du menu Démarrer a été créé.",
         "setup.fail.key.package-incomplete": "Le paquet d'installation est incomplet. Relancez l'opération avec le paquet officiel complet.",
-        "setup.fail.key.platform-architecture": "Cette version bêta prend uniquement en charge AMD64 / x64 Windows. Utilisez la version x64 et ne forcez pas l'installation sur ARM64.",
-        "setup.fail.key.platform-windows": "Cette version bêta nécessite Windows 11 (build 22000 ou ultérieur). Mettez Windows à niveau avant de réessayer.",
+        "setup.fail.key.platform-architecture": "Cette version prend uniquement en charge AMD64 / x64 Windows. Utilisez la version x64 et ne forcez pas l'installation sur ARM64.",
+        "setup.fail.key.platform-windows": "Cette version nécessite Windows 11 (build 22000 ou ultérieur). Mettez Windows à niveau avant de réessayer.",
         "setup.fail.key.disk-space": "Moins de 2 Go d'espace libre restent sur le disque d'installation ou de données. Libérez de l'espace, puis réessayez.",
         "setup.fail.key.disk-space-unknown": "Impossible de déterminer l'espace libre du disque d'installation ou de données. Vérifiez le disque et les autorisations du dossier.",
         "setup.fail.key.pawnio-signature-invalid": "La signature d'un pilote ou d'une bibliothèque PawnIO est invalide. Réinstallez PawnIO depuis sa source officielle et n'utilisez pas de pilotes non fiables.",
@@ -240,6 +240,6 @@
         "setup.fail.key.uninstall-no-admin": "La désinstallation de AOOSTAR Controller nécessite des droits d'administrateur et cette session ne peut pas les demander.",
         "setup.fail.key.uninstall-elevate-failed": "L'élévation a échoué (la demande d'autorisation a peut-être été refusée) : la désinstallation n'a pas commencé.",
         "setup.fail.key.uninstall-residual": "La désinstallation est terminée, mais des résidus subsistent ({count} éléments). Consultez le journal.",
-        "setup.community.consent": "Cet installateur bêta communautaire est non signé. Windows ne peut pas vérifier l’éditeur. Des droits administrateur sont requis pour installer des services de surveillance et de contrôle du matériel. Si nécessaire, le pilote PawnIO sera installé et restera après la désinstallation.\n\nAucun certificat de confiance ne sera ajouté au système. En cas de doute sur la provenance, choisissez Non. Continuer ?"
+        "setup.community.consent": "Cet installateur communautaire est non signé. Windows ne peut pas vérifier l’éditeur. Des droits administrateur sont requis pour installer des services de surveillance et de contrôle du matériel. Si nécessaire, le pilote PawnIO sera installé et restera après la désinstallation.\n\nAucun certificat de confiance ne sera ajouté au système. En cas de doute sur la provenance, choisissez Non. Continuer ?"
     }
 }

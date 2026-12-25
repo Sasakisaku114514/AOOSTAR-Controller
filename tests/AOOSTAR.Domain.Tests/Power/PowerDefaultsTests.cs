@@ -46,7 +46,7 @@ public sealed class PowerDefaultsTests
         // NEX 395 和 G-FLIP 370 分别校验 BIOS。空 SKU 只允许目录中定义的 CPU 匹配规则。
         Assert.All(PowerDefaults.Catalog, row =>
         {
-            Assert.Contains(row.SkuPattern, new[] { "G-FLIP", "MACO", "NEX", string.Empty });
+            Assert.Contains(row.SkuPattern, new[] { "G-FLIP", "MACO", "NEX", "WORK", "GEM12", "GT37", string.Empty });
             Assert.Equal(3, row.Presets.Count);
             Assert.Contains(row.CpuFamily, new uint[] { Hx370Family, 0x19 });
         });
@@ -108,7 +108,7 @@ public sealed class PowerDefaultsTests
             }
 
             Assert.Equal(30.0, row.HardMinW);
-            Assert.Equal(70.0, row.HardMaxW);
+            Assert.Equal(row.IsGt37 ? 54.0 : 70.0, row.HardMaxW);
         }
     }
 

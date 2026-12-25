@@ -61,7 +61,7 @@ internal static class DiagnosticSnapshotCollector
                  !string.Equals(signature.SignerThumbprint, manifestSigner, StringComparison.OrdinalIgnoreCase))
         {
             findings.Add(new("错误", "UI 内部校验指纹与安装清单不一致。",
-                "安装文件可能被替换或来自不同构建。删除当前安装后，从同一 Beta 包完整重装。"));
+                "安装文件可能被替换或来自不同构建。删除当前安装后，从同一版本的安装包完整重装。"));
         }
 
         CollectCapability(deployment, capabilities, findings, uiHash);
@@ -128,7 +128,7 @@ internal static class DiagnosticSnapshotCollector
         if (!File.Exists(capabilityPath) || !File.Exists(signaturePath))
         {
             findings.Add(new("错误", "capability.json 或 detached 签名缺失，服务会按全部不可用处理。",
-                "重新安装完整的 Beta 包；不要只复制 UI 或 capability.json 单文件。"));
+                "重新安装完整安装包；不要只复制 UI 或 capability.json 单文件。"));
             return;
         }
 
@@ -166,7 +166,7 @@ internal static class DiagnosticSnapshotCollector
         {
             capabilities.Add("能力诊断失败：" + ex.GetType().Name + " / " + ex.Message);
             findings.Add(new("错误", "无法完成能力配置的只读核验。",
-                "以管理员身份重新生成报告并提交；若持续失败，请从完整 Beta 包重装。"));
+                "以管理员身份重新生成报告并提交；若持续失败，请从完整安装包重装。"));
         }
     }
 
@@ -218,7 +218,7 @@ internal static class DiagnosticSnapshotCollector
         if (missingRuntime.Length > 0)
         {
             findings.Add(new("错误", "自包含运行时或 WPF 原生文件不完整。",
-                "安装包可能损坏或被安全软件部分拦截。关闭可能误报的实时扫描后，从完整 Beta 包重新安装。"));
+                "安装包可能损坏或被安全软件部分拦截。请核实安装包来源和校验值，保留系统安全设置。"));
         }
 
         var pawnio = ReadService("PawnIO");
@@ -248,7 +248,7 @@ internal static class DiagnosticSnapshotCollector
         if (missingVcruntime.Length > 0 && File.Exists(monoPosix))
         {
             findings.Add(new("警告", "MonoPosixHelper.dll 依赖的 VC 运行库缺失，原生调用可能失败。",
-                "重新安装包含 VC 运行库的完整 Beta 包；若报告来自旧包，请升级后再判断。"));
+                "重新安装包含 VC 运行库的完整安装包；若报告来自旧包，请升级后再判断。"));
         }
 
         dependencies.Add(new("安装盘剩余空间", AvailableSpace(paths.InstallRoot)));

@@ -31,6 +31,7 @@ pub(super) struct Console {
     pub offer: String,
     elapsed: u64,
     manual: bool,
+    fans_linked: bool,
     mode: String,
     profile_status: String,
     floor: f64,
@@ -348,12 +349,11 @@ impl Tools {
             }
         }
     }
-    fn controls(&mut self, b: &Board, c: &Console, signals: &[String; 2]) {
+    fn controls(&mut self, b: &Board, c: &Console, signals: &[(&str, String)]) {
         let t = b.t;
-        let labels = ["处理器功率", "处理器温度"];
-        for (i, value) in signals.iter().enumerate() {
+        for (i, (label, value)) in signals.iter().enumerate() {
             let x = if i == 0 { 712. } else { 973. };
-            b.fit(b.r(x, 110., 120., 28.), labels[i], 15., false, t.muted);
+            b.fit(b.r(x, 110., 120., 28.), label, 15., false, t.muted);
             b.fit_raw(
                 b.r(x, 137., 196., 31.),
                 value,
@@ -440,7 +440,7 @@ impl Tools {
         fields: &mut Ui,
         c: &Console,
         live: bool,
-        signals: &[String; 2],
+        signals: &[(&str, String)],
     ) {
         let t = b.t;
         let s = b.s;
@@ -453,6 +453,34 @@ impl Tools {
         if let Some(p) = &c.prompt {
             self.confirm = None;
             b.center_fit_raw(b.r(292., 286., 914., 58.), &p.title, 26., true, t.fg);
+            if c.question == "exit" {
+                b.center_fit(
+                    b.r(292., 348., 914., 39.),
+                    "最小化后，控制中心将在后台继续运行。",
+                    18.,
+                    false,
+                    t.muted,
+                );
+                b.center_fit_raw(b.r(292., 387., 914., 42.), &p.body, 18., false, t.muted);
+                let cancel = b.act("decline", b.r(425., 477., 176., 51.), &p.no, false);
+                let minimize = b.act(
+                    "minimize",
+                    b.r(618., 477., 262., 51.),
+                    "最小化到任务栏",
+                    true,
+                );
+                let exit = b.act("accept", b.r(897., 477., 176., 51.), &p.yes, false);
+                if live && (cancel || minimize || exit) {
+                    // Reject the exit request before parking the native window.
+                    // This also restores any pending consent prompt on return.
+                    self.trigger(c, if exit { "yes" } else { "no" });
+                    if minimize {
+                        b.ui.ctx()
+                            .send_viewport_cmd(ViewportCommand::Minimized(true));
+                    }
+                }
+                return;
+            }
             b.center_fit_raw(b.r(292., 361., 914., 76.), &p.body, 18., false, t.muted);
             let no = b.act("decline", b.r(498., 490., 235., 51.), &p.no, false);
             let yes = b.act("accept", b.r(750., 490., 235., 51.), &p.yes, true);
@@ -610,6 +638,104 @@ impl Tools {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn close_prompt_can_park_only_the_desktop_and_declines_exit() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        let mut tools = Tools::default();
+        let mut click = |question: &str, x: f32, live: bool| {
+            let c = Console {
+                question: question.to_owned(),
+                prompt: Some(Prompt {
+                    title: "Title".into(),
+                    body: "Body".into(),
+                    yes: "Yes".into(),
+                    no: "No".into(),
+                }),
+                ..Default::default()
+            };
+            let pos = pos2(x, 505.);
+            let button = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            let mut draw = |events| {
+                ctx.run(
+                    RawInput {
+                        events,
+                        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        CentralPanel::default()
+                            .frame(egui::Frame::NONE)
+                            .show(ctx, |ui| {
+                                let mut fields = ui.new_child(UiBuilder::new());
+                                let b = Board::new(ui, palette(false), 1280., 800.);
+                                tools.show(&b, &mut fields, &c, live, &[]);
+                            });
+                    },
+                )
+                .viewport_output
+                .remove(&ViewportId::ROOT)
+                .unwrap()
+                .commands
+            };
+            SENT.with_borrow_mut(Vec::clear);
+            draw(vec![Event::PointerMoved(pos)]);
+            draw(vec![button(true)]);
+            let commands = draw(vec![button(false)]);
+            let minimized = commands
+                .iter()
+                .any(|cmd| matches!(cmd, ViewportCommand::Minimized(true)));
+            assert!(
+                !commands
+                    .iter()
+                    .any(|cmd| matches!(cmd, ViewportCommand::Close))
+            );
+            let sent = SENT.with_borrow_mut(std::mem::take);
+            assert!(sent.len() <= 1);
+            let op = sent
+                .first()
+                .map(|message| {
+                    let data: serde_json::Value =
+                        serde_json::from_str(message.strip_prefix("ui:").unwrap()).unwrap();
+                    assert_eq!(data["question"], question);
+                    data["op"].as_str().unwrap().to_owned()
+                })
+                .unwrap_or_default();
+            (minimized, op)
+        };
+        assert_eq!(click("exit", 749., true), (true, "no".into()));
+        assert_eq!(click("exit", 510., true), (false, "no".into()));
+        assert_eq!(click("exit", 975., true), (false, "yes".into()));
+        assert_eq!(click("exit", 749., false), (false, String::new()));
+        for question in ["fan", "keep"] {
+            assert_eq!(click(question, 740., true), (false, String::new()));
+            assert_eq!(click(question, 850., true), (false, "yes".into()));
+        }
+    }
+
+    #[test]
+    fn nex_keeps_both_rpm_labels_on_one_control() {
+        let mut frame = crate::metrics::Frame {
+            selected: "nex395".into(),
+            detected: "aoostaramd".into(),
+            fan_layout: "CpuSsd".into(),
+            ..Default::default()
+        };
+        assert_eq!(frame.fan_metrics()[1].0, "SSD 风扇");
+        frame.detected = "nex395".into();
+        frame.fan_layout = "Linked".into();
+        assert_eq!(frame.fan_metrics()[0].0, "风扇 1");
+        assert_eq!(frame.fan_metrics()[1].0, "风扇 2");
+        let c: Console = serde_json::from_str(r#"{"fans_linked":true}"#).unwrap();
+        assert!(c.fans_linked);
+        assert!(!Console::default().fans_linked);
+    }
+
     #[test]
     fn translated_confirmation_expires_without_erasing_drafts() {
         let mut tools = Tools {

@@ -966,13 +966,13 @@ $cpuArchitecture = [string]$env:PROCESSOR_ARCHITECTURE
 if ($env:PROCESSOR_ARCHITEW6432) { $cpuArchitecture = [string]$env:PROCESSOR_ARCHITEW6432 }
 T 'platform-os' ([Environment]::OSVersion.VersionString + ' architecture=' + $cpuArchitecture)
 if ($cpuArchitecture -ne 'AMD64') {
-    Fail 'platform-architecture' ('本 Beta 仅支持 AMD64 / x64 Windows。当前架构：' + $cpuArchitecture + '。请使用 x64 版本，不要在 ARM64 上强制安装。')
+    Fail 'platform-architecture' ('本版本仅支持 AMD64 / x64 Windows。当前架构：' + $cpuArchitecture + '。请使用 x64 版本，不要在 ARM64 上强制安装。')
 }
 $currentBuild = 0
 try { $currentBuild = [int](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber } catch { $currentBuild = 0 }
 T 'platform-build' $currentBuild
 if ($currentBuild -lt 22000) {
-    Fail 'platform-windows' ('本 Beta 要求 Windows 11（build 22000 或更高）。当前 build：' + $currentBuild + '。请先升级系统。')
+    Fail 'platform-windows' ('本版本要求 Windows 11（build 22000 或更高）。当前 build：' + $currentBuild + '。请先升级系统。')
 }
 foreach ($spaceTarget in @(@('安装盘', $InstallRoot), @('数据盘', $DataRoot))) {
     try {
@@ -1105,7 +1105,7 @@ if ($manifest.mode -eq 'selfcontained') {
     $missingPayload = @($requiredPayload | Where-Object { -not (Test-Path -LiteralPath (Join-Path $SourceDir $_)) })
     T 'selfcontained-payload' ($requiredPayload.Count - $missingPayload.Count).ToString() + '/' + $requiredPayload.Count
     if ($missingPayload.Count -gt 0 -and -not $WhatIf) {
-        Fail 'package-incomplete' ('自包含 Beta 包缺少必要运行时/组件：' + ($missingPayload -join '; ') + '。请重新下载完整安装包。')
+        Fail 'package-incomplete' ('自包含安装包缺少必要运行时/组件：' + ($missingPayload -join '; ') + '。请重新下载完整安装包。')
     }
 }
 

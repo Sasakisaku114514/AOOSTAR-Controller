@@ -354,6 +354,11 @@ impl<'a> Board<'a> {
         if count == 0 {
             return;
         }
+        if count == 150 {
+            self.p
+                .circle_stroke(self.pos(x, y), r * self.s, Stroke::new(width * self.s, c));
+            return;
+        }
         let points = (0..=count)
             .map(|i| {
                 let a = TAU * i as f32 / 150.;

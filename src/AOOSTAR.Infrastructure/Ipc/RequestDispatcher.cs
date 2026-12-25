@@ -1005,6 +1005,15 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
             return Reject(connection, request.Id, request.Op, RequestRejection.Malformed, disconnect: false, "fan.default-args");
         }
 
+        // Releasing a different fan must not drop the active manual lease.
+        if (channel is int target && _manual.ManualChannel is int active && target != active)
+        {
+            TryAudit(ProtocolOps.FanDefault, "denied:channel-mismatch", ErrorCode.ControlUnavailable, Args(("channel", target)));
+            return new DispatchOutcome(
+                ProtocolResponse.Failure(request.Id, ErrorCode.ControlUnavailable, _time.GetUtcNow()),
+                Disconnect: false);
+        }
+
         // fan.default 没有 expectedStateVersion（SDS 表格里只有 channel），故版本校验显式跳过：
         // 交还固件是"往安全方向"的动作，让它依赖 UI 手里的版本号只会让回退更难做成。
         if (!TryAudit(ProtocolOps.FanDefault, "attempt", ErrorCode.Ok, Args(("channel", channel))))
@@ -1105,8 +1114,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
     /// </remarks>
     private async Task<DispatchOutcome> HandleFanTakeoverAsync(IpcConnection connection, ProtocolRequest request, CancellationToken ct)
     {
-        // 通道是"要求"而不是"选择"：状态机按"第一个带转速反馈的通道"选路（SDS §3.3 规则 4），
-        // 协议层只能校验结果与要求是否一致。缺省 = 让服务端选。
+        // 缺省使用第一个可写通道，显式编号必须匹配。联动风扇只暴露一个通道。
         if (!ArgsReader.TryGetOptionalInt32(request.Args, "channel", out var requested))
         {
             return Reject(connection, request.Id, request.Op, RequestRejection.Malformed, disconnect: false, "fan.takeover-args");

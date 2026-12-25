@@ -74,9 +74,11 @@ internal sealed partial class MainWindow : Window
         _gpu = new GpuViewModel(ui.Sensors);
         _storage = new StorageViewModel(ui.Sensors, smartDetail: ui.SmartDetail, smartCacheStore: new SmartDetailCacheFile());
         _fan = new FanControlViewModel(ui.Fan, ui.ControlState, new SnapshotHub.FanSource(_hub, () => _refreshIntervalMs), ui.Capabilities,
-            footer: new PageFooterService(), localizer: LocalizerHost.Current);
+            footer: new PageFooterService(), localizer: LocalizerHost.Current)
+        { Layout = FanDisplay.ForDevice(_settings.DetectedProfileToken, _settings.DetectedCpuToken) };
         _settings.Fan = _fan;
-        _power = new PowerViewModel(ui.PowerRead, ui.Power, ui.Capabilities, delay: null, localizer: LocalizerHost.Current);
+        _power = new PowerViewModel(ui.PowerRead, ui.Power, ui.Capabilities, delay: null, localizer: LocalizerHost.Current)
+        { IsGt37 = _settings.DetectedProfileToken == "gt37" };
         _power.VerificationWarning += text =>
         {
             _warnUntil = Environment.TickCount64 + 12000;
@@ -345,14 +347,14 @@ internal sealed partial class MainWindow : Window
                 watch == "watch-fan" ? _fan.StatusText : _power.LastActionResultText;
             var actions = new DesktopHost.Actions(
                 writable && _fan.CanPickPreset, writable && _power.CanApplyFromDesktop,
-                Connected && CanPark && !_power.IsApplying && _fan.CanAdjust, _fan.ActivePreset, tier, message);
+                Connected && CanPark && !_power.IsApplying && _fan.CanReturn, _fan.ActivePreset, tier, message);
             host.Publish(DesktopHost.Snapshot(snapshot, now, _refreshIntervalMs,
                 DesktopPreferences.IsLight, _settings.MachineProfileSummary, _fan.ModeText, power, actions,
                 _settings.SelectedProfileToken, _settings.DetectedProfileToken,
                 DesktopHost.DeviceInfo.From(_settings.DetectedCpuToken, _settings.CanUsePanel, _profileReceipt, _settings.CanMapTouch)
                     with { panel_on = CanPark ? _settings.PanelQuickAction : null },
                 host == _desktop ? _navigation : null, _settings.LanguageTag, _languageUnsaved, graphics,
-                Connected, host == _desktop ? BuildConsole(writable) : null));
+                Connected, host == _desktop ? BuildConsole(writable) : null, _fan.Layout));
         }
         Publish(_desktop, _desktopWatch, _desktopBlocked);
         if (_touchWindow is { } touch)
@@ -400,7 +402,9 @@ internal sealed partial class MainWindow : Window
             CloseTouchWindow();
         }
         _touchBounds = floating ? null : CurrentPanelBounds();
-        _touchWindow = DesktopHost.TryStart(Dispatcher, OnTouchAction, compact: true, docked: _touchBounds is not null);
+        // The detected panel capability remains true on a floating G-FLIP, even with its panel off.
+        _touchWindow = DesktopHost.TryStart(Dispatcher, OnTouchAction, compact: true,
+            docked: _touchBounds is not null, capsule: !_settings.CanUsePanel);
         if (_touchWindow is null)
         {
             _touchBounds = null;

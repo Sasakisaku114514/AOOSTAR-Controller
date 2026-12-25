@@ -139,6 +139,39 @@ public sealed class ControlWorkerTests
         Assert.Contains("manual-baseline-established", harness.AuditMessages);
     }
 
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(0, null)]
+    [InlineData(3, null)]
+    [InlineData(-1, null)]
+    public async Task RequestedChannelNeverFallsThroughToAnotherFan(int? requested, int? expected)
+    {
+        await using var h = new WorkerHarness();
+        h.Fan.Channels.Add(new FanChannel(2, "Control #2", 2, "Fan #3", 1, 100));
+        h.Fan.Channels.Add(new FanChannel(3, "Control #3", null, "", 1, 100));
+        await h.StartAsync();
+        await h.Leases.AcquireAsync(h.SessionId, false, false, CancellationToken.None);
+        h.MakeTempsReady();
+        await h.PostAsync(new EnterManualRequest(true, h.Time.GetUtcNow()) { Channel = requested });
+        await h.DrainAsync();
+
+        Assert.Equal(expected, h.Worker.ManualChannel);
+        if (expected is null)
+        {
+            Assert.Equal(ControlState.Auto, h.Worker.State);
+            Assert.Empty(h.Fan.Writes);
+            return;
+        }
+
+        Assert.Equal(ErrorCode.Ok, (await h.Worker.SetManualTargetAsync(h.SessionId, 55)).Code);
+        Assert.Equal(expected, Assert.Single(h.Fan.Writes).Channel);
+        await h.PostAsync(new FirmwareTakeoverEvent(h.Time.GetUtcNow()));
+        await h.DrainAsync();
+        Assert.Null(h.Worker.ManualChannel);
+    }
+
     [Fact]
     public async Task 基线读不到时仍然进入Manual()
     {

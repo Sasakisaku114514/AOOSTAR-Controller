@@ -213,7 +213,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     /// <b>断连必须清空</b>：只保留"有没有这一路"而不清数据，切语言重算时会把上一拍的值
     /// 当成"现在读到 1980 RPM"——映射行从「转速读不到」跳成「→ 实测 1980 RPM」。
     /// </remarks>
-    private (int Index, double? Rpm)[] _rpmChannels = [];
+    internal FanLayout Layout { get; init; }
+    private FanDisplay _rpmChannels;
 
     /// <summary>转速行的三态：没读到 / 读到但没有通道 / 有数据。</summary>
     private RpmAvailability _rpmAvailability = RpmAvailability.Pending;
@@ -337,7 +338,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         _footer = footer;
 
         TakeoverCommand = new DelegateCommand(() => TakeoverAsync(), () => CanTakeover);
-        ReturnCommand = new DelegateCommand(() => ReturnToFirmwareAsync(), () => CanAdjust);
+        ReturnCommand = new DelegateCommand(() => ReturnToFirmwareAsync(), () => CanReturn);
         ApplyCurveCommand = new DelegateCommand(() => ApplyCurveAsync(), () => CanAdjust);
         AddPointCommand = new DelegateCommand(() => { AddPoint(); return Task.CompletedTask; }, () => CanAddPoint);
         RemovePointCommand = new DelegateCommand(() => { RemovePoint(); return Task.CompletedTask; }, () => CanRemovePoint);
@@ -844,7 +845,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     /// <c>"CPU 风扇 --"</c>，那串既不等于 <c>--</c> 也不等于"读取中…"，按整串比较会把它当"有读数"，
     /// 映射行于是显示「实测 CPU 风扇 --」（M11-B2 审核实测的既有缺陷）。
     /// </remarks>
-    private bool HasRpmReading => _rpmChannels.Any(channel => channel.Rpm.HasValue);
+    private bool HasRpmReading => _rpmChannels.Primary.HasValue || _rpmChannels.Secondary.HasValue;
 
     /// <summary>CPU 风扇转速（<c>fan.rpm.2</c>，带单位）；这一路没有读数时为 <c>--</c>。</summary>
     public string CpuFanRpmText
@@ -1178,7 +1179,9 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     public bool CanTakeover => !App.ReadOnly && IsAvailable && !IsManual && !_busy;
 
     /// <summary>调档/应用/交还是否可点。</summary>
-    public bool CanAdjust => !App.ReadOnly && IsAvailable && IsManual && !_busy;
+    public bool CanAdjust => IsAvailable && CanReturn;
+
+    internal bool CanReturn => !App.ReadOnly && IsManual && !_busy;
 
     // 当前生效的快捷档位（"silent"/"balanced"/"performance"；空 = 固件控制或自定义曲线）。
     // 它只驱动档位芯片的高亮：哪颗是"现在正在跑的"一眼可读，不用三颗按钮长得一模一样还得猜。
@@ -2552,53 +2555,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         PushFooter();
     }
 
-    /// <summary>把本拍快照里的两路转速落到界面上（"有没有这一路"与"有没有读数"分开）。</summary>
-    /// <param name="snapshot">本拍快照；<c>null</c> = 这一拍没读到（只收回读数，不改 presence）。</param>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么 <c>null</c> 时不动 presence</b>：断连 / 单拍失败时这一帧根本没问到硬件，
-    /// 把卡片一起收掉等于把"没读到"说成"没装风扇"——用户会去查硬件，而该查的是连接。
-    /// 读数由 <see cref="ShowFanUnavailable"/> 与 <c>--</c> 表达。
-    /// </para>
-    /// <para>
-    /// <b>为什么非 370 通道（0/1）也算"有风扇"</b>：通道号不是固件契约
-    /// （见 <see cref="FanReadings.ResolveChannels"/>），只认 2/3 会让换机型的机器永远显示
-    /// "未检测到风扇"，而它明明报了转速。兜底按出现顺序取前两路，与总览页同一口径；
-    /// 它只回答"有没有这一路"，不编造第三路。
-    /// </para>
-    /// </remarks>
-    private void ApplyFanChannels(SensorSnapshot? snapshot)
-    {
-        if (snapshot is null)
-        {
-            CpuFanRpmText = SensorValueText.Missing;
-            SystemFanRpmText = SensorValueText.Missing;
-            return;
-        }
-
-        // 出现过的通道（与有没有数值无关）：它才是"这台机器有没有这一路风扇"的证据。
-        var present = snapshot.Indexed(SensorIds.FanRpmPrefix);
-
-        int? cpuChannel = present.Any(channel => channel.Index == CpuFanChannel) ? CpuFanChannel : null;
-        int? systemChannel = present.Any(channel => channel.Index == SystemFanChannel) ? SystemFanChannel : null;
-
-        if (cpuChannel is null && systemChannel is null && present.Count > 0)
-        {
-            cpuChannel = present[0].Index;
-            systemChannel = present.Count > 1 ? present[1].Index : null;
-        }
-
-        HasCpuFan = cpuChannel is not null;
-        HasSystemFan = systemChannel is not null;
-        CpuFanRpmText = SensorValueText.Number(RpmOf(snapshot, cpuChannel), Units.Rpm, 0);
-        SystemFanRpmText = SensorValueText.Number(RpmOf(snapshot, systemChannel), Units.Rpm, 0);
-    }
-
-    /// <summary>某个通道的转速（通道没解析出来 = 没有这一路，不是 0 RPM）。</summary>
-    private static double? RpmOf(SensorSnapshot snapshot, int? channel) => channel is { } value
-        ? FanReadings.ChannelRpm(snapshot, value)
-        : null;
-
     /// <summary>把选中下标重新对齐到选中对象（增删点后集合平移，下标必须跟着走）。</summary>
     private void SyncSelectedPointIndex()
     {
@@ -3206,7 +3162,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     /// <param name="ct">取消。</param>
     public async Task ReturnToFirmwareAsync(CancellationToken ct = default)
     {
-        if (!CanAdjust)
+        if (!CanReturn)
         {
             return;
         }
@@ -3315,14 +3271,18 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         if (snapshot is null)
         {
             _rpmAvailability = RpmAvailability.Pending;
-            _rpmChannels = [];
+            _rpmChannels = default;
         }
         else
         {
-            _rpmChannels = [.. FanReadings.Read(snapshot)];
-            _rpmAvailability = _rpmChannels.Length == 0 ? RpmAvailability.Missing : RpmAvailability.Ready;
+            _rpmChannels = FanReadings.ResolveChannels(snapshot, Layout);
+            HasCpuFan = _rpmChannels.Primary.HasValue || Layout != FanLayout.Numbered;
+            HasSystemFan = _rpmChannels.HasSecond;
+            _rpmAvailability = HasRpmReading ? RpmAvailability.Ready : RpmAvailability.Missing;
         }
 
+        CpuFanRpmText = SensorValueText.Number(_rpmChannels.Primary, Units.Rpm, 0);
+        SystemFanRpmText = SensorValueText.Number(_rpmChannels.Secondary, Units.Rpm, 0);
         OnPropertyChanged(nameof(RpmText));
     }
 
@@ -3333,14 +3293,12 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         {
             // V0.07：读数类字段不再写 `--`（它会被读成"传感器坏了"）。这一拍没读到就保持"读取中…"。
             ApplyRpmChannels(null);
-            ApplyFanChannels(null);
             SetCurrentTemp(null);
             return;
         }
 
         var snapshot = sensors.Value!;
         ApplyRpmChannels(snapshot);
-        ApplyFanChannels(snapshot);
         SetCurrentTemp(snapshot.Value(SensorIds.CpuTemperaturePackage));
     }
 
@@ -3365,7 +3323,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         ActivePreset = string.Empty;
         SetMode(null);
         ApplyRpmChannels(null);
-        ApplyFanChannels(null);
         DegradeStrategyOnTransientFailure();
         ClearFeedback();
         SetCurrentTemp(null);
@@ -3395,7 +3352,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         IsAvailable = false;
         SetMode(null);
         ApplyRpmChannels(null);
-        ApplyFanChannels(null);
         // 降级判据已经由上面的 streak 决定，这里不再二次累加（否则阈值等于变成 1 拍）。
         SetStrategy(null);
         SetCurrentTemp(null);
