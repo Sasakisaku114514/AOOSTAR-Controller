@@ -203,7 +203,7 @@
   <sys:String x:Key="S.Settings.Display.Status.Normal">正常</sys:String>
   <sys:String x:Key="S.Settings.Display.Status.Degraded">降級：未識別小螢幕</sys:String>
   <sys:String x:Key="S.Settings.Display.Monitor.PrimaryBadge">主</sys:String>
-  <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">內建</sys:String>
+  <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">內建螢幕</sys:String>
   <sys:String x:Key="S.Settings.Display.Monitor.Tag.External">外接</sys:String>
   <sys:String x:Key="S.Settings.Display.Monitor.State.Active">活動</sys:String>
   <sys:String x:Key="S.Settings.Display.Monitor.State.Available">可接入</sys:String>
@@ -211,8 +211,8 @@
   <sys:String x:Key="S.Settings.Display.Monitor.Position">位置 {position}</sys:String>
   <sys:String x:Key="S.Settings.Display.Monitor.SetPrimary">設為主螢幕</sys:String>
   <sys:String x:Key="S.Settings.Display.TouchSection">觸控綁定</sys:String>
-  <sys:String x:Key="S.Settings.Display.BindTouch">綁定到 GEM12</sys:String>
-  <sys:String x:Key="S.Settings.Display.AutoMap">自動綁定到 GEM12</sys:String>
+  <sys:String x:Key="S.Settings.Display.BindTouch">綁定至內建螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.AutoMap">自動綁定至內建螢幕</sys:String>
   <sys:String x:Key="S.Settings.Display.AutoMapFailed">無法儲存觸控對應設定</sys:String>
   <sys:String x:Key="S.Settings.Display.LayoutEditor.Title">螢幕位置</sys:String>
   <sys:String x:Key="S.Settings.Display.LayoutEditor.Hint">拖動內建螢幕調整相對位置；靠近主螢幕邊緣時自動吸附對齊。</sys:String>
@@ -237,7 +237,7 @@
   <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoBuiltIn">未識別到內建螢幕，沒有可切換的目標</sys:String>
   <sys:String x:Key="S.Settings.Display.Hint.Toggle.VirtualOnly">只有虛擬外接螢幕，關閉後將無法顯示畫面</sys:String>
   <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoPhysical">沒有物理外接顯示器，關閉後將無法顯示畫面</sys:String>
-  <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">找不到唯一的 GEM12 小螢幕</sys:String>
+  <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">無法識別唯一的內建螢幕</sys:String>
   <sys:String x:Key="S.Settings.Display.Hint.Bind.BuiltInInactive">內建螢幕目前未開啟，請先開啟後再綁定</sys:String>
   <sys:String x:Key="S.Settings.Display.Hint.Bind.NoDevice">未檢測到觸控裝置</sys:String>
   <sys:String x:Key="S.Settings.Display.Hint.Bind.NoneSelected">未勾選任何觸控裝置（勾選後才參與綁定）</sys:String>
@@ -485,7 +485,7 @@
   <sys:String x:Key="S.Display.HotkeyUnavailable">熱鍵不可用</sys:String>
   <sys:String x:Key="S.Display.EscapeHatchMissing">顯示切換已停用</sys:String>
   <sys:String x:Key="S.Display.PrimaryMismatch">主螢幕未按預期切換</sys:String>
-  <sys:String x:Key="S.Display.TouchRebindFailed">觸控未綁回小螢幕，請在顯示設定中重新綁定 GEM12。</sys:String>
+  <sys:String x:Key="S.Display.TouchRebindFailed">觸控對應失敗，請在顯示設定中重新綁定至內建螢幕。</sys:String>
   <sys:String x:Key="S.Display.Ok">成功</sys:String>
   <sys:String x:Key="S.Display.Fallback">操作失敗，請再試一次</sys:String>
   <sys:String x:Key="S.Display.FailureFormat">{prefix}（{reason}）</sys:String>

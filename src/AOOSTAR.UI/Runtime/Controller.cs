@@ -99,7 +99,11 @@ internal sealed partial class MainWindow : Window
         Closing += (_, e) => { if (!_exiting) { e.Cancel = true; RequestClose(); } };
     }
 
-    private void Report(DisplayCode? code, string text) => _notice = UiText.Sanitize(text);
+    private void Report(DisplayCode? code, string text) =>
+        _notice = code is DisplayCode.Ok or DisplayCode.NoBuiltIn &&
+            text.Contains(BuiltInDisplayResolver.BuiltInNameHint, StringComparison.OrdinalIgnoreCase)
+            ? UiText.DescribeCode(code.Value)
+            : UiText.Sanitize(text);
 
     private IReadOnlyList<KeyValuePair<string, string>> DiagnosticFacts() =>
     [
@@ -510,7 +514,7 @@ internal sealed partial class MainWindow : Window
         }
         if (!DesktopHost.CanNavigate(action) || (action == "touch" && !_settings.CanMapTouch) ||
             (action == "panel" && !_settings.CanMapTouch)) return;
-        // The clock stays on GEM12. Restore the Rust desktop on the primary
+        // The clock stays on the built-in display. Restore the Rust desktop on the primary
         // display and send an idempotent, read-only page selection.
         if (!_desktopReady || !PresentController() || !CanPark) return;
         if (DesktopHost.TouchDestination(action) is { } destination)

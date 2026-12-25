@@ -359,14 +359,17 @@ impl Desktop {
                     );
                 }
                 if panel == Some(i) && r.height() > 60. * b.s && r.width() > 75. * b.s {
-                    b.centered(
-                        r.center_bottom() - vec2(0., 14. * b.s),
-                        "GEM12",
-                        FontId::proportional(13. * b.s),
+                    b.center_fit(
+                        Rect::from_center_size(
+                            r.center_bottom() - vec2(0., 14. * b.s),
+                            vec2(r.width() - 8. * b.s, 22. * b.s),
+                        ),
+                        "内置屏",
+                        13.,
+                        false,
                         line,
                     );
-                }
-                if self.displays.screens[i].primary
+                } else if self.displays.screens[i].primary
                     && r.width() > 107. * b.s
                     && r.height() > 105. * b.s
                 {
@@ -397,7 +400,7 @@ impl Desktop {
                 902.,
                 248.,
                 if panel == Some(self.displays.index) {
-                    "GEM12"
+                    "内置屏"
                 } else if s.primary {
                     "主显示器"
                 } else {
@@ -471,7 +474,7 @@ impl Desktop {
             ),
             (
                 "触控映射",
-                "默认绑定至 GEM12 小屏",
+                "默认绑定至内置屏",
                 '\u{e815}',
                 "touch",
                 t.violet,

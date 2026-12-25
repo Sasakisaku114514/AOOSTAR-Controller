@@ -217,7 +217,7 @@
     <sys:String x:Key="S.Settings.Display.Status.Normal">正常</sys:String>
     <sys:String x:Key="S.Settings.Display.Status.Degraded">縮退：小画面を認識できません</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.PrimaryBadge">メイン</sys:String>
-    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">内蔵</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">内蔵画面</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.Tag.External">外部</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Active">アクティブ</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Available">接続可能</sys:String>
@@ -225,8 +225,8 @@
     <sys:String x:Key="S.Settings.Display.Monitor.Position">位置 {position}</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.SetPrimary">メイン画面に設定</sys:String>
     <sys:String x:Key="S.Settings.Display.TouchSection">タッチのバインド</sys:String>
-    <sys:String x:Key="S.Settings.Display.BindTouch">GEM12 に割り当て</sys:String>
-    <sys:String x:Key="S.Settings.Display.AutoMap">GEM12 にタッチを自動割り当て</sys:String>
+    <sys:String x:Key="S.Settings.Display.BindTouch">内蔵画面にタッチを割り当てる</sys:String>
+    <sys:String x:Key="S.Settings.Display.AutoMap">内蔵画面にタッチを自動で割り当てる</sys:String>
     <sys:String x:Key="S.Settings.Display.AutoMapFailed">タッチの設定を保存できませんでした</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Title">画面位置</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Hint">内蔵画面をドラッグして相対位置を調整します。メイン画面の端に近づけると自動的にスナップします。</sys:String>
@@ -251,7 +251,7 @@
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoBuiltIn">内蔵ディスプレイを認識できず、切り替え先がありません</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.VirtualOnly">仮想外部画面しかないため、オフにすると映像が表示されません</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoPhysical">物理外部ディスプレイがないため、オフにすると映像が表示されません</sys:String>
-    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">GEM12 が 1 台だけ接続されている必要があります</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">内蔵画面を特定できません。</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.BuiltInInactive">内蔵ディスプレイが現在オフです。先にオンにしてからバインドしてください</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoDevice">タッチ デバイスが検出されません</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoneSelected">タッチ デバイスが選択されていません（選択したものだけがバインド対象になります）</sys:String>
@@ -510,7 +510,7 @@
     <sys:String x:Key="S.Display.HotkeyUnavailable">ホットキーを利用できません</sys:String>
     <sys:String x:Key="S.Display.EscapeHatchMissing">表示切り替えは無効化されています</sys:String>
     <sys:String x:Key="S.Display.PrimaryMismatch">メイン画面が想定どおりに切り替わりませんでした</sys:String>
-    <sys:String x:Key="S.Display.TouchRebindFailed">タッチの再割り当てに失敗しました。画面設定で GEM12 に再度割り当ててください。</sys:String>
+    <sys:String x:Key="S.Display.TouchRebindFailed">タッチの割り当てに失敗しました。画面設定で内蔵画面にもう一度割り当ててください。</sys:String>
     <sys:String x:Key="S.Display.Ok">成功</sys:String>
     <sys:String x:Key="S.Display.Fallback">操作に失敗しました。再試行してください</sys:String>
     <sys:String x:Key="S.Display.FailureFormat">{prefix}（{reason}）</sys:String>

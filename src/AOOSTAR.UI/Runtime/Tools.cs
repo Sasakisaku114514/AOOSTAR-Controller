@@ -195,7 +195,7 @@ internal sealed partial class MainWindow
                 Row(T("Settings.Display.Layout"), s.LayoutHint);
                 int m = 0;
                 foreach (var monitor in s.DisplayMonitors)
-                    Row(monitor.FriendlyName, Join(monitor.ResolutionText, monitor.PositionText, monitor.StatusText,
+                    Row(s.MonitorLabel(monitor.FriendlyName), Join(monitor.ResolutionText, monitor.PositionText, monitor.StatusText,
                         monitor.IsPrimary ? T("Settings.Display.Monitor.PrimaryBadge") : monitor.CanSetPrimary ? T("Settings.Display.Monitor.SetPrimary") : ""),
                         monitor.CanSetPrimary && !App.ReadOnly ? "primary" : "", m++, monitor.IsPrimary);
                 bool edit = s.DisplayWritable && !s.IsBusy;

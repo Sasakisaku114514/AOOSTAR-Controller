@@ -212,7 +212,7 @@
     <sys:String x:Key="S.Settings.Display.Status.Normal">OK</sys:String>
     <sys:String x:Key="S.Settings.Display.Status.Degraded">degraded: small screen not identified</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.PrimaryBadge">Primary</sys:String>
-    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">Built-in</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">Built-in display</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.Tag.External">External</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Active">Active</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Available">Ready</sys:String>
@@ -220,8 +220,8 @@
     <sys:String x:Key="S.Settings.Display.Monitor.Position">at {position}</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.SetPrimary">Set as primary</sys:String>
     <sys:String x:Key="S.Settings.Display.TouchSection">Touch binding</sys:String>
-    <sys:String x:Key="S.Settings.Display.BindTouch">Map touch to GEM12</sys:String>
-    <sys:String x:Key="S.Settings.Display.AutoMap">Automatically map touch to GEM12</sys:String>
+    <sys:String x:Key="S.Settings.Display.BindTouch">Map touch to the built-in display</sys:String>
+    <sys:String x:Key="S.Settings.Display.AutoMap">Automatically map touch to the built-in display</sys:String>
     <sys:String x:Key="S.Settings.Display.AutoMapFailed">Could not save touch mapping settings</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Title">Screen layout</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Hint">Drag the built-in screen to adjust its position; edges snap when close to the primary screen.</sys:String>
@@ -246,7 +246,7 @@
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoBuiltIn">Built-in display not identified; nothing to switch</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.VirtualOnly">Only virtual external displays are present; turning it off would leave nothing visible</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoPhysical">No physical external display; turning it off would leave nothing visible</sys:String>
-    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">Connect exactly one GEM12 display.</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">Could not identify a single built-in display.</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.BuiltInInactive">The built-in display is off; turn it on before binding</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoDevice">No touch device detected</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoneSelected">No touch device selected (only selected devices are bound)</sys:String>
@@ -512,7 +512,7 @@
     <sys:String x:Key="S.Display.HotkeyUnavailable">Hotkey unavailable</sys:String>
     <sys:String x:Key="S.Display.EscapeHatchMissing">Display switching disabled</sys:String>
     <sys:String x:Key="S.Display.PrimaryMismatch">Primary display not switched as expected</sys:String>
-    <sys:String x:Key="S.Display.TouchRebindFailed">Touch mapping failed. Bind touch to GEM12 again in display settings.</sys:String>
+    <sys:String x:Key="S.Display.TouchRebindFailed">Touch mapping failed. Map touch to the built-in display again in display settings.</sys:String>
     <sys:String x:Key="S.Display.Ok">OK</sys:String>
     <sys:String x:Key="S.Display.Fallback">Operation failed, please retry</sys:String>
     <sys:String x:Key="S.Display.FailureFormat">{prefix} ({reason})</sys:String>

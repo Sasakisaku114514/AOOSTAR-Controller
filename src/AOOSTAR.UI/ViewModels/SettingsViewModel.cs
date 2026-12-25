@@ -1616,7 +1616,9 @@ public sealed class SettingsViewModel : ObservableObject
             : L10n.Of(
                 "S.Settings.Display.BuiltIn.Value",
                 ("name", _builtIn.GdiDeviceName),
-                ("friendly", _builtIn.FriendlyName),
+                ("friendly", IsPanel(_builtIn.FriendlyName)
+                    ? L10n.Of("S.Settings.Display.Monitor.Tag.Internal")
+                    : _builtIn.FriendlyName),
                 ("state", L10n.Of(_builtIn.IsActive
                     ? "S.Settings.Display.BuiltIn.State.Active"
                     : "S.Settings.Display.BuiltIn.State.Inactive")));
@@ -1923,7 +1925,11 @@ public sealed class SettingsViewModel : ObservableObject
             ?? state.ActiveTargets.FirstOrDefault();
     }
 
-    /// <summary>重建逐显示器列表（B1.5-d，每次 <see cref="Refresh"/> 全量重建）。</summary>
+    private bool IsPanel(string name) => CanUsePanel && GFlipTouch.IsPanelName(name);
+
+    internal string MonitorLabel(string name) =>
+        IsPanel(name) ? Render(L10n.Of("S.Settings.Display.Monitor.Tag.Internal")) : name;
+
     private void SyncMonitorItems(DisplayState state)
     {
         var primary = FindPrimaryTarget(state);

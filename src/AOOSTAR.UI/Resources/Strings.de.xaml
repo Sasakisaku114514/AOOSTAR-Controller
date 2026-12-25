@@ -217,7 +217,7 @@
     <sys:String x:Key="S.Settings.Display.Status.Normal">Normal</sys:String>
     <sys:String x:Key="S.Settings.Display.Status.Degraded">Abgestuft: kleines Display nicht erkannt</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.PrimaryBadge">Haupt</sys:String>
-    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">Integriert</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">Internes Display</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.Tag.External">Extern</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Active">Aktiv</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Available">Verfügbar</sys:String>
@@ -225,8 +225,8 @@
     <sys:String x:Key="S.Settings.Display.Monitor.Position">Position {position}</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.SetPrimary">Als Hauptbildschirm festlegen</sys:String>
     <sys:String x:Key="S.Settings.Display.TouchSection">Touch-Zuordnung</sys:String>
-    <sys:String x:Key="S.Settings.Display.BindTouch">Touch GEM12 zuordnen</sys:String>
-    <sys:String x:Key="S.Settings.Display.AutoMap">Touch automatisch GEM12 zuordnen</sys:String>
+    <sys:String x:Key="S.Settings.Display.BindTouch">Touch dem internen Display zuordnen</sys:String>
+    <sys:String x:Key="S.Settings.Display.AutoMap">Touch automatisch dem internen Display zuordnen</sys:String>
     <sys:String x:Key="S.Settings.Display.AutoMapFailed">Touch-Einstellungen konnten nicht gespeichert werden</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Title">Bildschirmposition</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Hint">Ziehen Sie das integrierte Display, um die relative Position anzupassen; nahe am Rand des Hauptbildschirms rastet es automatisch ein.</sys:String>
@@ -251,7 +251,7 @@
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoBuiltIn">Eingebauter Bildschirm nicht erkannt, kein Umschaltziel vorhanden</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.VirtualOnly">Nur ein virtuelles externes Display vorhanden; nach dem Abschalten ist kein Bild mehr sichtbar</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoPhysical">Kein physischer externer Bildschirm vorhanden; nach dem Abschalten ist kein Bild mehr sichtbar</sys:String>
-    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">Genau ein GEM12-Display erforderlich</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">Das interne Display konnte nicht eindeutig ermittelt werden.</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.BuiltInInactive">Eingebauter Bildschirm ist derzeit ausgeschaltet; bitte zuerst einschalten und dann binden</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoDevice">Kein Touch-Gerät erkannt</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoneSelected">Kein Touch-Gerät ausgewählt (erst nach der Auswahl wird gebunden)</sys:String>
@@ -510,7 +510,7 @@
     <sys:String x:Key="S.Display.HotkeyUnavailable">Hotkey nicht verfügbar</sys:String>
     <sys:String x:Key="S.Display.EscapeHatchMissing">Anzeigeumschaltung deaktiviert</sys:String>
     <sys:String x:Key="S.Display.PrimaryMismatch">Hauptbildschirm nicht wie erwartet gewechselt</sys:String>
-    <sys:String x:Key="S.Display.TouchRebindFailed">Die Touch-Zuordnung ist fehlgeschlagen. Ordnen Sie die Touch-Eingabe in den Anzeigeeinstellungen erneut GEM12 zu.</sys:String>
+    <sys:String x:Key="S.Display.TouchRebindFailed">Touch-Zuordnung fehlgeschlagen. Ordnen Sie die Touch-Eingabe in den Anzeigeeinstellungen erneut dem internen Display zu.</sys:String>
     <sys:String x:Key="S.Display.Ok">Erfolgreich</sys:String>
     <sys:String x:Key="S.Display.Fallback">Vorgang fehlgeschlagen, bitte erneut versuchen</sys:String>
     <sys:String x:Key="S.Display.FailureFormat">{prefix} ({reason})</sys:String>

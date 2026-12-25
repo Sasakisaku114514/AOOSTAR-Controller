@@ -217,7 +217,7 @@
     <sys:String x:Key="S.Settings.Display.Status.Normal">В норме</sys:String>
     <sys:String x:Key="S.Settings.Display.Status.Degraded">Деградация: мини-экран не распознан</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.PrimaryBadge">Основной</sys:String>
-    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">Встроенный</sys:String>
+    <sys:String x:Key="S.Settings.Display.Monitor.Tag.Internal">Встроенный экран</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.Tag.External">Внешний</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Active">Активный</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.State.Available">Доступен</sys:String>
@@ -225,8 +225,8 @@
     <sys:String x:Key="S.Settings.Display.Monitor.Position">Позиция {position}</sys:String>
     <sys:String x:Key="S.Settings.Display.Monitor.SetPrimary">Сделать основным</sys:String>
     <sys:String x:Key="S.Settings.Display.TouchSection">Привязка сенсорного ввода</sys:String>
-    <sys:String x:Key="S.Settings.Display.BindTouch">Привязать к GEM12</sys:String>
-    <sys:String x:Key="S.Settings.Display.AutoMap">Автопривязка касаний к GEM12</sys:String>
+    <sys:String x:Key="S.Settings.Display.BindTouch">Привязать касания к встроенному экрану</sys:String>
+    <sys:String x:Key="S.Settings.Display.AutoMap">Автоматически привязывать касания к встроенному экрану</sys:String>
     <sys:String x:Key="S.Settings.Display.AutoMapFailed">Не удалось сохранить настройки касаний</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Title">Расположение экранов</sys:String>
     <sys:String x:Key="S.Settings.Display.LayoutEditor.Hint">Перетащите встроенный экран, чтобы изменить расположение; у края основного экрана выполняется автоматическое выравнивание.</sys:String>
@@ -251,7 +251,7 @@
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoBuiltIn">Собственный дисплей не распознан, переключать нечего</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.VirtualOnly">Есть только виртуальный внешний экран, после отключения изображения не будет</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Toggle.NoPhysical">Нет физического внешнего монитора, после отключения изображения не будет</sys:String>
-    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">Нужен один дисплей GEM12</sys:String>
+    <sys:String x:Key="S.Settings.Display.Hint.Bind.NoBuiltIn">Не удалось однозначно определить встроенный экран.</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.BuiltInInactive">Собственный дисплей сейчас выключен, сначала включите его</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoDevice">Сенсорные устройства не обнаружены</sys:String>
     <sys:String x:Key="S.Settings.Display.Hint.Bind.NoneSelected">Не выбрано ни одного сенсорного устройства (привязка выполняется только для выбранных)</sys:String>
@@ -510,7 +510,7 @@
     <sys:String x:Key="S.Display.HotkeyUnavailable">Горячая клавиша недоступна</sys:String>
     <sys:String x:Key="S.Display.EscapeHatchMissing">Переключение дисплея отключено</sys:String>
     <sys:String x:Key="S.Display.PrimaryMismatch">Основной экран не переключился, как ожидалось</sys:String>
-    <sys:String x:Key="S.Display.TouchRebindFailed">Сенсор не привязан. Повторно привяжите его к GEM12 в настройках экрана.</sys:String>
+    <sys:String x:Key="S.Display.TouchRebindFailed">Не удалось привязать касания. Повторите привязку к встроенному экрану в настройках экрана.</sys:String>
     <sys:String x:Key="S.Display.Ok">Успешно</sys:String>
     <sys:String x:Key="S.Display.Fallback">Не удалось выполнить, повторите</sys:String>
     <sys:String x:Key="S.Display.FailureFormat">{prefix} ({reason})</sys:String>
