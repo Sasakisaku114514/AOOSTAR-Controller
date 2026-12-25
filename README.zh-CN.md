@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-[![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [查看检查范围](#用户可以核实什么)
+[![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
 
 面向 AOOSTAR（天钡）迷你主机的 Windows 11 x64 控制中心，当前为 **1.0.6 样机测试版**。桌面和小窗采用 Rust 界面，本地硬件监控无需登录。
 
