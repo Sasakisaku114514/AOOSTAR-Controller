@@ -61,7 +61,6 @@
         "setup.page.done.spoken": "安装完成了！",
         "setup.page.done.root": "安装位置：{root}",
         "setup.page.done.root-mismatch": "注意：安装器报告的位置与所选不一致（{reported}）",
-        "setup.page.done.auto-launched": "已自动启动 AOOSTAR Controller。",
         "setup.page.done.migrated": "已从旧位置 {root} 迁移，历史数据已保留。",
         "setup.page.done.log": "安装日志：{log}",
         "setup.button.install": "安装",

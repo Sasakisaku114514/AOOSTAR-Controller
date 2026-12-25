@@ -61,7 +61,6 @@
         "setup.page.done.spoken": "Installation terminée !",
         "setup.page.done.root": "Emplacement d'installation : {root}",
         "setup.page.done.root-mismatch": "Remarque : l'emplacement signalé par le programme d'installation diffère de celui choisi ({reported})",
-        "setup.page.done.auto-launched": "AOOSTAR Controller a été lancé automatiquement.",
         "setup.page.done.migrated": "Migration depuis l'ancien emplacement {root} effectuée, les données existantes ont été conservées.",
         "setup.page.done.log": "Journal d'installation : {log}",
         "setup.button.install": "Installer",

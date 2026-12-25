@@ -61,7 +61,6 @@
         "setup.page.done.spoken": "インストールが完了しました！",
         "setup.page.done.root": "インストール先: {root}",
         "setup.page.done.root-mismatch": "注意: インストーラーが報告したインストール先が、選択した場所と一致しません（{reported}）",
-        "setup.page.done.auto-launched": "AOOSTAR Controller を自動で起動しました。",
         "setup.page.done.migrated": "以前の場所 {root} から移行しました。既存のデータは保持されています。",
         "setup.page.done.log": "インストールログ: {log}",
         "setup.button.install": "インストール",

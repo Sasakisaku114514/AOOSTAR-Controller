@@ -61,7 +61,6 @@
         "setup.page.done.spoken": "Установка завершена!",
         "setup.page.done.root": "Папка установки: {root}",
         "setup.page.done.root-mismatch": "Внимание: установщик указал папку, отличную от выбранной ({reported})",
-        "setup.page.done.auto-launched": "AOOSTAR Controller запущен.",
         "setup.page.done.migrated": "Выполнен перенос из прежней папки {root}, прежние данные сохранены.",
         "setup.page.done.log": "Журнал установки: {log}",
         "setup.button.install": "Установить",

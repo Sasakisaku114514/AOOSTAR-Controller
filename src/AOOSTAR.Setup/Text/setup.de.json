@@ -61,7 +61,6 @@
         "setup.page.done.spoken": "Installation abgeschlossen!",
         "setup.page.done.root": "Installationsordner – {root}",
         "setup.page.done.root-mismatch": "Der gemeldete Installationsort {reported} weicht von Ihrer Auswahl ab.",
-        "setup.page.done.auto-launched": "AOOSTAR Controller wurde gestartet.",
         "setup.page.done.migrated": "Aus {root} übernommen. Ihre Daten blieben erhalten.",
         "setup.page.done.log": "Protokoll – {log}",
         "setup.button.install": "Installieren",

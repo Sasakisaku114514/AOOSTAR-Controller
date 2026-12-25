@@ -2199,7 +2199,6 @@ internal static class Program
         private static bool _done;
         private static UpgradeDecision _decision;            // 升级判定（标题/提示/按钮/完成页共用）
         private static string _hintForLayout = HintText;      // 布局期实测行高用的提示文本
-        private static bool _uiLaunched;                      // 升级成功后是否已自动拉起 UI
         private static bool _hintDanger;                      // 提示行是否用错误色（降级阻断）
 
         // ---- 卸载模式（同一窗口、同一套自绘控件；页序换成 确认 → 进度 → 完成） ----
@@ -2959,15 +2958,10 @@ internal static class Program
 
                 case DmGetDefId:
                 {
-                    // 回车落到哪个按钮。三个状态：进行中（无默认按钮——否则会 BM_CLICK
-                    // 隐藏的"启动 AOOSTARController"/"完成"、绕过进行中禁关窗）、首屏、完成页。
-                    // 首屏默认安装或卸载；安装成功默认启动，失败默认关闭，卸载结束默认完成。
-                    if (_installing) { return IntPtr.Zero; }
-                    IntPtr def = !_installStarted
-                        ? _btnInstall
-                        : (_uninstall ? _btnDone : _exitCode == ExitOk ? _btnStart : _btnClose);
-                    if (!Native.IsWindowVisible(def)) { return IntPtr.Zero; }
-                    int defId = !_installStarted ? IdBtnInstall : (_uninstall ? IdBtnDone : _exitCode == ExitOk ? IdBtnStart : IdBtnClose);
+                    if (_installing) return IntPtr.Zero;
+                    var (button, defId) = !_installStarted ? (_btnInstall, IdBtnInstall)
+                        : _uninstall ? (_btnDone, IdBtnDone) : (_btnClose, IdBtnClose);
+                    if (!Native.IsWindowVisible(button)) return IntPtr.Zero;
                     return (IntPtr)((DcHasDefId << 16) | defId);
                 }
 
@@ -3033,13 +3027,8 @@ internal static class Program
                                     id == IdModelButton ? _modelButton : _cpuButton);
                                 break;
                             case IdBtnStart:
-                                if (!_done || _exitCode != ExitOk || _uninstall) break;
-                                // 升级/修复成功后已经自动拉起过一份（_uiLaunched）：
-                                // 再点一次"启动"会让同一个用户会话里出现两个 UI，跳过。
-                                if (!_uiLaunched)
-                                {
-                                    _launchRequested = true;
-                                }
+                                if (!_done || _exitCode != ExitOk || _uninstall || _dryRunUi || PreviewMode) break;
+                                _launchRequested = true;
                                 _ = Native.DestroyWindow(h);
                                 break;
                             case IdBtnBibi:
@@ -4374,10 +4363,6 @@ internal static class Program
                 extra = Environment.NewLine + InstallerText.T("setup.page.done.root-mismatch", ("reported", reported));
             }
 
-            string launched = _uiLaunched
-                ? Environment.NewLine + InstallerText.T("setup.page.done.auto-launched")
-                : "";
-
             return UpgradePlan.CompletionLead(_decision) + Environment.NewLine +
                    InstallerText.T("setup.page.done.root", ("root", _installRoot)) + Environment.NewLine +
                    UpgradePlan.CompletionNote(_decision) +
@@ -4385,7 +4370,7 @@ internal static class Program
                     && !string.Equals(_decision.Installed.Root, _installRoot, StringComparison.OrdinalIgnoreCase)
                        ? Environment.NewLine + InstallerText.T("setup.page.done.migrated", ("root", _decision.Installed.Root))
                        : "") +
-                   extra + launched;
+                   extra;
         }
 
         private static string BuildFailureDetail() => FailureDetail(_logPath);
@@ -4993,8 +4978,6 @@ internal static class Program
             RefreshLayout();
             _ = Native.InvalidateRect(_hwnd, IntPtr.Zero, true);
 
-            // 失败完成页自动朗读一次（M15 §4）：安装与卸载共用 PostDone 路径（语义一致），
-            // 只读一次——失败页上反复刷新输出不该连环哔啵；dry-run/探针形态不发声。
             if (code != ExitOk && !_dryRunUi && !_bibiSpoken)
             {
                 _bibiSpoken = true;
@@ -5004,8 +4987,6 @@ internal static class Program
                     : InstallerText.T("setup.fail.spoken.install"));
             }
 
-            // 卸载完成页与安装完成页的分支完全不同（版本/迁移/自动拉起/快捷方式都不适用）：
-            // 只有"进行中→结束"的骨架共用。
             if (_uninstall)
             {
                 OnUninstallDone(code);
@@ -5013,56 +4994,28 @@ internal static class Program
             }
 
             _launchRequested = false;
-            // 两个分支都要把语言控件放回按钮行：SwapToInstallPage 已经把它隐藏，
-            // 失败页若不放回，用户就再也看不到语言选择了。
             _ = Native.ShowWindow(_detail, SwShow);
             PlaceLanguageInButtonRow();
 
-            // 语言在**结束时点**落盘，成功与失败都写（G2 审核 S10）：
-            // 旧的"只在 ExitOk 写"会让中途选了英文却装失败的用户丢选择；
-            // 而"选中即写"同样不行——升级路径上旧版卸载会在脚本中途清掉整个
-            // HKLM\SOFTWARE\AOOSTARController（机器级事实不跨版本继承），早写等于白写。
+            // Save after an upgrade has replaced the old registry entry.
             if (!_dryRunUi && !PreviewMode) PersistInstallLanguage();
 
             if (code == ExitOk)
             {
                 _statusColor = ColorAccent;
                 _ = Native.SetWindowTextW(_status, UpgradePlan.CompletionTitle(_decision));
-                string extra = "";
                 string? reported = ParseRoot(_pendingOutput);
                 if (reported is not null && !string.Equals(reported, _installRoot, StringComparison.OrdinalIgnoreCase))
                 {
-                    // 选了 A 却装到 B 是"参数没传到安装器"的典型症状：必须说出来，不能只报成功
-                    extra = Environment.NewLine + InstallerText.T(
-                        "setup.page.done.root-mismatch", ("reported", reported));
                     SafeLog("root mismatch requested=" + _installRoot + " reported=" + reported);
                 }
-                // 成功页只说结果：版本变化 + 安装位置 + 数据是否保留。
-                // 日志路径含用户名与临时目录，属于排障数据（用户 2026-11-05 口径：不上界面），
-                // 只在失败页出现——那时它是用户唯一能提供给我们的线索。
-                string launched = "";
-                if (!_dryRunUi && !PreviewMode && _decision.Kind is (UpgradeKind.Upgrade or UpgradeKind.Repair))
-                {
-                    // 升级/修复时旧 UI 已被安装器结束（文件占用），这里自动拉起新版：
-                    // 否则用户看到"升级完成"之后还得自己找快捷方式，体验上像被关掉了一次。
-                    LaunchUi(_installRoot);
-                    _uiLaunched = true;
-                    launched = Environment.NewLine + InstallerText.T("setup.page.done.auto-launched");
-                    SafeLog("auto-launch after " + _decision.Kind);
-                }
-
-                // 正文由 BuildSuccessDetail 统一构造（切语言时同一个函数重算一遍）。
-                // 前缀这里已算过的 extra/launched 只用于日志（root mismatch / 自动拉起），
-                // 重复计算没有副作用：ParseRoot 只解析输出，_uiLaunched 是幂等事实。
-                _ = extra;
-                _ = launched;
                 _ = Native.SetWindowTextW(_detail, BuildSuccessDetail());
                 _progressVisible = false;
                 _ = Native.ShowWindow(_chk, SwHide);      // 复选框只属于位置页
                 _ = Native.ShowWindow(_btnStart, SwShow);
                 _ = Native.ShowWindow(_btnClose, SwShow);
                 _ = Native.ShowWindow(_btnBibi, SwShow);  // [哔啵啵一下]（M15 §4）：只在成功完成页
-                _ = Native.SetFocus(_btnStart);
+                _ = Native.SetFocus(_btnClose);
             }
             else
             {

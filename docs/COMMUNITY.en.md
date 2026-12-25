@@ -19,7 +19,8 @@ Compare the result with the SHA-256 value from a trusted source. A matching hash
 1. Uninstall any other edition first. The editions use the same Windows service names.
 2. Run the installer and approve the administrator prompt. Choose the installation folder, model, language and shortcuts. The confirmation dialog defaults to **No**.
 3. If you confirm, the installer sets up the controller, display watchdog and the Agent and Guardian services. If PawnIO is missing, it tries to install the official driver bundled with the installer. It adds no certificates to the Windows trust store.
-4. Read and accept the usage notice on first launch. The controller checks the detected hardware before enabling controls. Selecting a model manually cannot enable hardware writes.
+4. After installation, upgrade or repair, select **Launch** to open the controller or **Close** to leave it closed. Closing the installer keeps the background services running.
+5. Read and accept the usage notice on first launch. The controller checks the detected hardware before enabling controls. Selecting a model manually cannot enable hardware writes.
 
 To uninstall, open **Windows Settings → Apps → Installed apps**. You can keep your personal settings. The PawnIO driver may remain on the system after you uninstall the app or interrupt installation.
 

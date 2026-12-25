@@ -61,7 +61,6 @@
         "setup.page.done.spoken": "¡Instalación completada!",
         "setup.page.done.root": "Ubicación de instalación: {root}",
         "setup.page.done.root-mismatch": "Aviso: la ubicación indicada por el instalador no coincide con la elegida ({reported})",
-        "setup.page.done.auto-launched": "Se ha iniciado AOOSTAR.",
         "setup.page.done.migrated": "Se migró desde la ubicación anterior {root}; los datos existentes se conservaron.",
         "setup.page.done.log": "Registro de instalación: {log}",
         "setup.button.install": "Instalar",
