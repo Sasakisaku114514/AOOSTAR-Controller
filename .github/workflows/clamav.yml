@@ -1,0 +1,65 @@
+name: ClamAV
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan tracked files with ClamAV
+        shell: bash
+        run: |
+          set -euo pipefail
+          tree=$(mktemp -d)
+          report=$(mktemp)
+          git checkout-index --all --prefix="$tree/"
+          chmod -R a+rX "$tree"
+          expected=$(git ls-files -z | tr -cd '\0' | wc -c)
+          files=$(find "$tree" -type f -size +0c -printf . | wc -c)
+          empty=$(find "$tree" -type f -empty -printf . | wc -c)
+          {
+            echo '## ClamAV · Community source'
+            echo "Commit `$GITHUB_SHA` · $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo
+            echo "Tracked files: $expected · Empty files: $empty"
+            echo
+            echo "Scope: this Git checkout only. Separately distributed installers are outside the scan."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if (( files == 0 || files + empty != expected )); then
+            echo "::error::The exported files do not cover the Git index."
+            exit 1
+          fi
+
+          image=clamav/clamav:stable
+          docker pull "$image"
+          scanner=(docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid
+            --cap-drop ALL --security-opt no-new-privileges
+            --volume "$tree:/scan:ro" --entrypoint clamscan "$image")
+          version=$("${scanner[@]}" --version)
+          echo "$version"
+          echo "Engine and signature database: $version" >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          "${scanner[@]}" \
+            --recursive --infected --fail-if-cvd-older-than=7 --alert-exceeds-max=yes \
+            --max-filesize=100M --max-scansize=400M /scan > "$report" 2>&1 || status=$?
+          cat "$report"
+          scanned=$(awk '/^Scanned files:/ {print $3}' "$report")
+          infected=$(awk '/^Infected files:/ {print $3}' "$report")
+          {
+            echo
+            echo '~~~'
+            sed -n '/^---.*SCAN SUMMARY/,$p' "$report"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" != 0 || "$infected" != 0 || "$scanned" != "$files" ]]; then
+            echo "::error::A detection, scan error or incomplete coverage requires review. Expected $files non-empty files, scanned ${scanned:-unknown}."
+            exit 1
+          fi
+          echo "ClamAV reported no detections in $scanned non-empty files." >> "$GITHUB_STEP_SUMMARY"
