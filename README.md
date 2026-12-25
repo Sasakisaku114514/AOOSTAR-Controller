@@ -1,45 +1,57 @@
 # AOOSTAR Controller
 
-面向 AOOSTAR（天钡）迷你主机的 Windows 11 x64 控制中心，当前为 **1.0.6 样机测试版**。桌面和小窗采用 Rust 界面，本地硬件监控无需登录。
+**English** · [简体中文](README.zh-CN.md)
 
-| G-FLIP · 四季时钟 | G-FLIP · 电竞仪表盘 |
+Monitor hardware, adjust CPU power limits and tune fan curves on AOOSTAR mini PCs running **Windows 11 x64**. The current **1.0.6 test build** uses Rust for the desktop interface and mini window. Local monitoring works without an account.
+
+[Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source) · [What's new in 1.0.6](docs/1.0.6.en.md) · [1.0.5 features and GPU list](docs/1.0.5.en.md)
+
+| G-FLIP · Seasonal clock | G-FLIP · Gaming dashboard |
 | :---: | :---: |
-| ![冬季时钟与硬件读数示例](docs/winter.png) | ![平衡模式下的仪表盘示例](docs/balanced-demo.png) |
+| ![Winter clock with sample hardware readings](docs/winter.png) | ![Gaming dashboard in Balanced mode](docs/balanced-demo.png) |
 
-*截图使用演示数据。*
+*Both screenshots use demo data.*
 
-[1.0.6 新功能与验收清单](docs/1.0.6.md) · [1.0.5 版本简介与功能清单](docs/1.0.5.md)
+<a name="github-版与官网自分发版"></a>
 
-## GitHub 版与官网自分发版
+## GitHub edition and vendor edition
 
-两个版本共用控制中心的核心功能。以同一版本的源码为基础时，硬件监控、功耗管理、风扇控制和小窗功能遵循相同的机型适配规则。
+Both editions share the core controller features. Builds based on the same source version use the same model-specific rules for monitoring, power limits, fan control and the mini window.
 
-| 项目 | GitHub 版 | 官网自分发版 |
+| Comparison | GitHub edition | Vendor edition |
 | --- | --- | --- |
-| 获取方式 | 使用本仓库源码自行构建 | 由厂商单独提供安装包 |
-| 客服入口 | 不包含厂商客服模块 | 在左侧导航中提供「联系我们」，根据界面语言显示相应的支持渠道 |
-| 源码范围 | 本仓库包含社区版的构建脚本和源码 | 客服模块和自分发版打包配置由厂商单独维护，不随本仓库发布 |
+| How to get it | Build from the source in this repository. | Obtain the installer directly from the manufacturer. |
+| Support options | No built-in customer support module. | **Contact us** in the sidebar shows support options for the selected interface language. |
+| Source and packaging | This repository contains the community source code and build scripts. | The manufacturer maintains the support module and packaging configuration separately, outside this repository. |
 
-从本仓库直接构建得到的是 GitHub 版。两个渠道的安装包可能有不同的文件版本和校验值，请使用对应渠道提供的校验信息。
+Building directly from this repository produces the GitHub edition. Installer file versions and checksums can differ between editions. Check your download against the checksum supplied with the same edition and build.
 
-## 主要功能
+<a name="主要功能"></a>
 
-- **系统概览**　首页显示物理核心数和线程数。主窗口和小屏会随可用宽高调整布局。
-- **硬件监控**　查看 CPU、内存和显卡负载，指定或轮换显示显卡。通过 Windows 原生接口读取固定硬盘 SMART，无需 CrystalDiskInfo。
-- **功率与散热**　调整处理器功率、编辑风扇曲线，也可右键托盘图标快速切换性能和风扇模式。
-- **NEX 395 双风扇联动**　已验证的 BIOS 1.02 机型共用一套风扇预设和曲线，两路转速分别显示。交还固件时会同时恢复两路自动控制。
-- **紧凑小窗**　悬浮球每 3 秒轮换一项可用读数。靠边停留会自动收起。同屏应用全屏时可自动隐藏、保留边缘入口或保持置顶，三种模式均开启鼠标穿透。单击展开胶囊，同时查看 CPU 占用、温度、功率、GPU 占用、内存占用和风扇转速。再点圆环收起。
-- **G-FLIP 小屏**　在「设置中心 → 外观 → 小窗样式」切换小屏看板和悬浮胶囊。支持独立开关、拖动排列双屏和 GEM12 触控映射。四季时钟使用全屏风景和液态玻璃读数区。可自选读数、裁剪壁纸或切换到深色动态仪表盘。
-- **个性化**　支持多语言和明暗主题。账号、反馈与更新检查需另行配置云服务。
+## Features
 
-[机型目录](src/AOOSTAR.Domain/MachineCatalog.cs)用于识别与选择机型。可用读数和控制项取决于硬件、固件、驱动及服务状态。
+- **Overview.** See physical CPU cores and logical threads at a glance. The main window and small display adapt to the available screen space.
+- **Hardware monitoring.** Track CPU, memory and GPU usage. Select a GPU or cycle through adapters. Read SMART data for fixed drives through Windows without installing CrystalDiskInfo.
+- **Power and cooling.** Adjust CPU power limits, edit fan curves or right-click the tray icon to switch power and fan modes.
+- **Linked fans on NEX 395.** On verified systems with BIOS 1.02, a single preset or curve controls both fans. Each fan has its own RPM reading. Returning control to the firmware restores automatic control for both fans together.
+- **Floating mini window.** The orb cycles through available readings every 3 seconds. Click it to see CPU usage, temperature and power, GPU and RAM usage, and fan speed in one strip. Click the CPU ring to collapse it. At the screen edge, the window retracts to a small tab.
+- **Full-screen games.** Choose [Auto-hide, Keep edge tab or Keep on top](docs/1.0.6.en.md#games-and-full-screen-apps) for the monitor running the full-screen app. All three modes pass mouse input through to the app.
+- **G-FLIP display.** Choose **Panel** or **Floating strip** under **Settings → Theme → Mini window**. The seasonal clock pairs a full-screen landscape with a frosted glass readout. Choose your readings, crop wallpaper or switch to the dark animated gaming dashboard.
+- **Display controls.** Toggle the built-in screen independently, drag displays to arrange a dual-screen desktop and map touch input on GEM12.
+- **Preferences.** Choose a language and a light or dark theme. Accounts, feedback and update checks require a separately configured cloud service.
 
-## 安装与构建
+The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection and manual selection. Available readings and controls depend on the hardware, firmware, drivers and running services.
 
-主分支提供源码。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限，首次使用须阅读并同意使用须知。
+<a name="安装与构建"></a>
 
-[安装说明与源码构建](docs/COMMUNITY.md) · [第三方声明与致谢](THIRD-PARTY-NOTICES.md) · [依赖清单](docs/DEPENDENCIES.md)
+## Installation and builds
 
-## 许可范围
+The main branch provides source code. **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Read and accept the usage notice on first launch.
 
-原创部分采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，含特定主体排除条款，未获 OSI 开源认证。[bibibobo 移植](src/AOOSTAR.Domain/BibiBobo.cs)和 [AOOSTAR Gauge 字体与脚本](src/AOOSTAR.RustUI/fonts/)单独采用 MIT 许可。第三方组件遵循各自许可，商标权归原权利人所有。
+[Installation and build guide](docs/COMMUNITY.en.md) · [Third-party notices and credits](THIRD-PARTY-NOTICES.en.md) · [Dependency index](docs/DEPENDENCIES.en.md)
+
+<a name="许可范围"></a>
+
+## License
+
+Original work is licensed under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). This license excludes specified parties and is not OSI-approved. The [bibibobo port](src/AOOSTAR.Domain/BibiBobo.cs) and [AOOSTAR Gauge font and scripts](src/AOOSTAR.RustUI/fonts/) have separate MIT licenses. Third-party components retain their respective licenses. Trademarks belong to their respective owners.
