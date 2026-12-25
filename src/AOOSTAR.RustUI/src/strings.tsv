@@ -200,7 +200,7 @@ GPU 温度	GPU 溫度	GPU temp	GPU 温度	GPU-Temp.	Темп. GPU
 设备服务已连接	裝置服務已連接	Connected	接続済み	Verbunden	Подключено
 等待设备服务	等待裝置服務	Connecting	接続待ち	Verbinde	Подключение
 本机实时监控	本機即時監控	Local monitor	ローカル	Lokale Werte	Мониторинг
-{}  逻辑处理器     /     {}	{} 個邏輯處理器   /   {}	{} logical CPUs   /   {}	{} 論理 CPU   /   {}	{} logische CPUs   /   {}	{} логических CPU   /   {}
+{}核{}线程     /     {}	{}核心{}執行緒   /   {}	{} cores, {} threads   /   {}	{}コア{}スレッド   /   {}	{} Kerne, {} Threads   /   {}	Ядра: {} · Потоки: {}   /   {}
 查看性能	檢視效能	Performance	性能を見る	Leistung	Показатели
 运行时间   {}	運作時間   {}	Uptime   {}	稼働時間   {}	Laufzeit   {}	В работе   {}
 CPU 占用	CPU 使用率	CPU usage	CPU 使用率	CPU-Auslastung	Загрузка CPU
@@ -264,3 +264,11 @@ NEX 395 的两把风扇现在共用一套预设和曲线。可分别查看两路
 拖动屏幕调整位置	拖曳螢幕調整位置	Drag to arrange displays	ドラッグで画面を配置	Bildschirme durch Ziehen anordnen	Перетащите экран для настройки
 最小化到任务栏	最小化到工作列	Minimize to taskbar	タスクバーに最小化	In die Taskleiste minimieren	Свернуть на панель задач
 最小化后，控制中心将在后台继续运行。	最小化後，控制中心將在背景繼續執行。	The control center will keep running in the background when minimized.	最小化すると、コントロールセンターはバックグラウンドで動作を続けます。	Nach dem Minimieren läuft das Kontrollzentrum im Hintergrund weiter.	После сворачивания центр управления продолжит работать в фоновом режиме.
+应用全屏时的悬浮小窗	同螢幕全螢幕時的懸浮球與膠囊	Orb and strip in full screen	同じ画面の全画面表示中の小窓	Kompaktfenster im Vollbild	Мини-окно в полноэкранном режиме
+鼠标穿透，退出全屏后可操作	滑鼠穿透，離開全螢幕後可操作	Clicks pass through until full screen ends	全画面中はマウス操作を透過	Bis zum Vollbildende klickdurchlässig	Щелчки передаются полноэкранному приложению
+自动隐藏	自動隱藏	Auto-hide	自動的に隠す	Automatisch ausblenden	Скрывать
+保留边缘入口	保留邊緣入口	Keep edge tab	端にタブを残す	Randlasche behalten	Оставлять вкладку
+保持置顶	保持置頂	Keep on top	最前面に表示	Im Vordergrund halten	Поверх окон
+小窗样式	小窗樣式	Mini window	小窓の種類	Mini-Fenster	Вид мини-окна
+小屏看板	小螢幕看板	Panel	パネル	Display	Панель
+悬浮胶囊	浮動膠囊	Floating strip	フローティング	Schwebende Leiste	Мини-индикатор

@@ -36,9 +36,17 @@ internal sealed class DesktopHost : IDisposable
     }
 
     // Enumerated UI commands only. Never accept paths, service opcodes or arbitrary values.
-    internal static bool CanNavigate(string action) => action is
-        "compact" or "desktop" or "cpu" or "gpu" or "storage" or "fan" or "power" or "light" or "dark" or "system" ||
+    internal static bool CanNavigate(string action) => CapsulePolicy(action) is not null || action is
+        "compact-panel" or "compact-capsule" or "compact" or "desktop" or "cpu" or "gpu" or "storage" or "fan" or "power" or "light" or "dark" or "system" ||
         SettingsTarget(action) is not null;
+
+    internal static string? CapsulePolicy(string action) => action switch
+    {
+        "capsule-hide" => "hide",
+        "capsule-edge" => "edge",
+        "capsule-top" => "top",
+        _ => null
+    };
 
     internal sealed record Navigation(long sequence, string destination);
 
@@ -167,7 +175,9 @@ internal sealed class DesktopHost : IDisposable
         }
         return JsonSerializer.Serialize(new { v = 1, interval, fan_layout = fanLayout.ToString(), graphics, connected, console, online = values.Count > 0 || graphics.cards.Any(c => c.load.HasValue), values, light, model, fan, power, actions,
             profiles = Profiles, selected, detected, device, navigation, cloud = CloudClient.Current.Enabled, theme = DesktopPreferences.Mode,
-            language, lunar = Lunar(now.LocalDateTime, language), language_unsaved = languageUnsaved, theme_unsaved = !DesktopPreferences.ThemeSaved });
+            language, lunar = Lunar(now.LocalDateTime, language), language_unsaved = languageUnsaved, theme_unsaved = !DesktopPreferences.ThemeSaved,
+            prefer_capsule = DesktopPreferences.PreferCapsule, style_unsaved = !DesktopPreferences.StyleSaved,
+            capsule_fullscreen = DesktopPreferences.CapsuleFullscreen, capsule_unsaved = !DesktopPreferences.CapsuleSaved });
     }
 
     // Physical coordinates are only applied to a verified active built-in display.

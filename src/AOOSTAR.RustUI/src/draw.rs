@@ -186,21 +186,29 @@ pub struct Board<'a> {
     pub ui: &'a Ui,
     pub p: Painter,
     pub t: Palette,
+    // Layout and hit targets fill both axes. Glyphs, dials and stroke widths stay proportional.
+    pub layout: Vec2,
     pub s: f32,
     o: Pos2,
 }
 impl<'a> Board<'a> {
     pub fn new(ui: &'a Ui, t: Palette, w: f32, h: f32) -> Self {
         let r = ui.max_rect();
-        let s = (r.width() / w).min(r.height() / h);
-        let o = r.center() - vec2(w, h) * s * 0.5;
+        let layout = r.size().max(Vec2::splat(0.01)) / vec2(w, h);
         Self {
             ui,
             p: ui.painter().clone(),
             t,
-            s,
-            o,
+            s: layout.min_elem(),
+            layout,
+            o: r.min,
         }
+    }
+    pub fn uniform_at(&self, x: f32, y: f32) -> Board<'_> {
+        let mut board = self.section(self.ui, self.pos(x, y) - vec2(x, y) * self.s);
+        board.layout = Vec2::splat(self.s);
+        board.p = self.p.clone();
+        board
     }
     pub fn section<'b>(&self, ui: &'b Ui, origin: Pos2) -> Board<'b> {
         Board {
@@ -208,14 +216,15 @@ impl<'a> Board<'a> {
             p: ui.painter().clone(),
             t: self.t,
             s: self.s,
+            layout: self.layout,
             o: origin,
         }
     }
     pub fn pos(&self, x: f32, y: f32) -> Pos2 {
-        self.o + vec2(x, y) * self.s
+        self.o + vec2(x, y) * self.layout
     }
     pub fn r(&self, x: f32, y: f32, w: f32, h: f32) -> Rect {
-        Rect::from_min_size(self.pos(x, y), vec2(w, h) * self.s)
+        Rect::from_min_max(self.pos(x, y), self.pos(x + w, y + h))
     }
     pub fn hit(&self, id: &str, rect: Rect) -> Response {
         self.ui
@@ -264,7 +273,7 @@ impl<'a> Board<'a> {
             .layout_no_wrap(crate::i18n::tr(txt).into(), self.font(size, bold), C::WHITE)
             .size()
             .x
-            / self.s
+            / self.layout.x
     }
     pub fn text(&self, x: f32, y: f32, txt: &str, size: f32, bold: bool, c: C) {
         let txt = crate::i18n::tr(txt);
@@ -362,7 +371,7 @@ impl<'a> Board<'a> {
         let points = (0..=count)
             .map(|i| {
                 let a = TAU * i as f32 / 150.;
-                self.pos(x + a.sin() * r, y - a.cos() * r)
+                self.pos(x, y) + vec2(a.sin(), -a.cos()) * (r * self.s)
             })
             .collect();
         self.p

@@ -19,6 +19,23 @@ internal static class DesktopPreferences
         catch (Exception ex) { UiLog.Write("preferences", ex.GetType().Name); return false; }
     }
     public static bool PanelOff { get => Read("PanelOff") == "1"; set => Write("PanelOff", value ? "1" : "0"); }
+    internal static bool PreferCapsule { get; private set; }
+    internal static bool StyleSaved { get; private set; } = true;
+    internal static void SelectCompactStyle(bool capsule)
+    {
+        PreferCapsule = capsule;
+        StyleSaved = Write("GFlipCompact", capsule ? "capsule" : "panel");
+    }
+
+    internal static string CapsuleFullscreen { get; private set; } = "hide";
+    internal static bool CapsuleSaved { get; private set; } = true;
+    internal static string NormalizeCapsule(string value) => value is "edge" or "top" ? value : "hide";
+    internal static void SelectCapsule(string value)
+    {
+        CapsuleFullscreen = NormalizeCapsule(value);
+        CapsuleSaved = Write("CapsuleFullscreen", CapsuleFullscreen);
+    }
+
     public static string Mode { get; private set; } = "System";
     private static ResourceDictionary? _light;
     internal static bool ThemeSaved { get; private set; } = true;
@@ -32,6 +49,8 @@ internal static class DesktopPreferences
     }
     public static void Initialize()
     {
+        PreferCapsule = Read("GFlipCompact") == "capsule";
+        CapsuleFullscreen = NormalizeCapsule(Read("CapsuleFullscreen"));
         Mode = Read("Theme") switch { "Light" => "Light", "Dark" => "Dark", _ => "System" };
         Apply();
         SystemEvents.UserPreferenceChanged += Changed;

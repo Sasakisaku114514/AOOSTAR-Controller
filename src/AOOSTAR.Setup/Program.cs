@@ -323,7 +323,7 @@ internal static class Program
             });
 
             return InstallWithUi(
-                "preview-install.cmd", "1.0.5", previewRoot, previewDecision, null, false);
+                "preview-install.cmd", "1.0.6", previewRoot, previewDecision, null, false);
         }
 
         string extractDir = Path.Combine(

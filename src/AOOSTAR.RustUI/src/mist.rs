@@ -218,8 +218,13 @@ pub struct Layer {
 // the clock's refracted coordinates differ. Uncovered areas in Fit mode
 // have no source pixel, so the clear glass simply shows the haze below.
 impl Layer {
-    pub fn refract(&self, mut lens: Mesh, opacity: f32) -> Mesh {
-        let area = Rect::from_min_size(Pos2::ZERO, self.crop.target());
+    fn region(&self, b: &Board) -> Rect {
+        let size = self.crop.target();
+        b.r(0., 0., size.x, size.y)
+    }
+
+    pub fn refract(&self, b: &Board, mut lens: Mesh, opacity: f32) -> Mesh {
+        let area = self.region(b);
         let (bounds, uv) = self.crop.geometry(self.art.image.size_vec2(), area);
         lens.texture_id = self.art.image.id();
         let gain = (255. * self.crop.light) as u8;
@@ -260,7 +265,11 @@ impl Layer {
             )
             .with_blur_width(10. * b.s),
         );
-        let uv = |point: Pos2| ((point - all.min) / all.size()).to_pos2();
+        let (bounds, corners) = self.crop.geometry(self.art.image.size_vec2(), all);
+        let uv = |point: Pos2| {
+            let f = (point - bounds.min) / bounds.size();
+            corners[0] + (corners[1] - corners[0]) * f.x + (corners[3] - corners[0]) * f.y
+        };
         let area = Rect::from_min_max(uv(pane.min), uv(pane.max));
         p.add(
             epaint::RectShape::filled(pane, radius, alpha(C::WHITE))
@@ -334,7 +343,7 @@ impl Layer {
             Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
             alpha(C::WHITE),
         );
-        let region = Rect::from_min_size(all.min, self.crop.target() * b.s);
+        let region = self.region(b);
         self.crop.paint(p, &self.art.image, region, opacity, true);
         if self.personal || !self.white {
             let shadow = alpha(C::from_rgba_unmultiplied(

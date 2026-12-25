@@ -409,7 +409,7 @@ impl eframe::App for Desktop {
         if self.capsule.is_some() {
             [0.; 4]
         } else {
-            C::from_rgba_unmultiplied(12, 12, 12, 180).to_normalized_gamma_f32()
+            palette(self.light).bg.to_normalized_gamma_f32()
         }
     }
     fn update(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
@@ -417,7 +417,14 @@ impl eframe::App for Desktop {
         let online = self.online();
         if let Some(panel) = &mut self.capsule {
             let data = capsule::Readings::collect(&self.frame, &self.live, online);
-            panel.show(ctx, frame, self.light, self.hosted, data);
+            panel.show(
+                ctx,
+                frame,
+                self.light,
+                self.hosted,
+                data,
+                &self.frame.capsule_fullscreen,
+            );
             return;
         }
         if !cfg!(feature = "preview")
@@ -506,8 +513,13 @@ impl eframe::App for Desktop {
                         b.center(764., 732., msg, 16., true, t.accent);
                     }
                 }
-                if !self.docked {
-                    b.stroke(b.r(0., 0., w, h), 0., t.line);
+                if !self.docked
+                    && !ctx.input(|i| {
+                        i.viewport().maximized == Some(true)
+                            || i.viewport().fullscreen == Some(true)
+                    })
+                {
+                    b.stroke(ui.max_rect(), 0., t.line);
                 }
             });
     }
@@ -547,8 +559,23 @@ fn main() -> eframe::Result {
     } else {
         [1216., 760.]
     };
+    #[cfg(feature = "preview")]
+    let size = if render && !capsule {
+        arg("--render-size=")
+            .and_then(|value| {
+                let (w, h) = value.split_once('x')?;
+                let dims = [w.parse::<u16>().ok()?, h.parse::<u16>().ok()?];
+                dims.iter()
+                    .all(|n| (240..=8192).contains(n))
+                    .then(|| dims.map(f32::from))
+            })
+            .unwrap_or(size)
+    } else {
+        size
+    };
     let mut viewport = ViewportBuilder::default()
         .with_inner_size(size)
+        .with_clamp_size_to_monitor_size(!render)
         .with_decorations(false)
         .with_min_inner_size(if capsule {
             size
@@ -557,7 +584,8 @@ fn main() -> eframe::Result {
         } else {
             [896., 560.]
         })
-        .with_active(!has("--passive"))
+        .with_active(!capsule && !docked && !has("--passive"))
+        .with_mouse_passthrough(capsule)
         .with_resizable(!docked && !capsule);
     if capsule {
         viewport = viewport.with_transparent(true).with_maximize_button(false);
@@ -591,6 +619,77 @@ fn main() -> eframe::Result {
 #[cfg(test)]
 mod navigation_tests {
     use super::*;
+
+    #[test]
+    fn viewport_fills_each_display_and_keeps_maximize_clickable() {
+        let ctx = Context::default();
+        let mut desktop = Desktop::new(&ctx);
+        for (width, height, dpi) in [
+            (2560., 1440., 1.),
+            (2560., 1392., 1.25),
+            (1920., 1080., 1.5),
+            (1920., 1200., 1.25),
+            (3840., 2160., 2.),
+            (3440., 1440., 1.5),
+            (5120., 1440., 1.25),
+            (1366., 768., 1.),
+            (1024., 768., 1.),
+            (1200., 1920., 1.),
+            (1024., 600., 1.),
+            (800., 480., 1.),
+        ] {
+            let size = vec2(width, height) / dpi;
+            let pos = (size * vec2(1206. / 1280., 44. / 800.)).to_pos2();
+            let mut run = |events| {
+                let mut input = RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+                    events,
+                    ..Default::default()
+                };
+                input
+                    .viewports
+                    .get_mut(&ViewportId::ROOT)
+                    .unwrap()
+                    .native_pixels_per_point = Some(dpi);
+                ctx.run(input, |ctx| {
+                    CentralPanel::default()
+                        .frame(egui::Frame::NONE)
+                        .show(ctx, |ui| {
+                            for (w, h) in [(640., 360.), (1280., 800.)] {
+                                let board = Board::new(ui, palette(false), w, h);
+                                let rect = board.r(0., 0., w, h);
+                                assert!(rect.min.distance(Pos2::ZERO) < 0.01);
+                                assert!((rect.size() * dpi - vec2(width, height)).length() < 0.1);
+                                let dial = board.uniform_at(w / 2., h / 2.);
+                                assert!(dial.pos(w / 2., h / 2.).distance(rect.center()) < 0.01);
+                                assert!(
+                                    (dial.r(0., 0., 100., 100.).aspect_ratio() - 1.).abs() < 0.001
+                                );
+                            }
+                            let board = Board::new(ui, palette(false), 1280., 800.);
+                            desktop.nav(&board);
+                            desktop.home(&board);
+                        });
+                })
+            };
+            let press = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            run(vec![Event::PointerMoved(pos)]);
+            run(vec![press(true)]);
+            let out = run(vec![press(false)]);
+            assert!(
+                out.viewport_output[&ViewportId::ROOT]
+                    .commands
+                    .iter()
+                    .any(|cmd| matches!(cmd, ViewportCommand::Maximized(true))),
+                "{width}x{height} {dpi}"
+            );
+        }
+    }
 
     #[test]
     fn touch_routes_once_and_cannot_request_hardware_changes() {

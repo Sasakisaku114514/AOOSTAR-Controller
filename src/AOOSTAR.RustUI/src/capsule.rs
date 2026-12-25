@@ -1,14 +1,18 @@
 //! Read-only desktop strip for machines without a G-FLIP panel.
+mod dock;
 use crate::{Frame, Stats, draw::*, send};
+use dock::View;
 use eframe::egui::{self, *};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
     Foundation::RECT,
     Graphics::Gdi::{
-        CreateRoundRectRgn, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-        MonitorFromWindow, SetWindowRgn,
+        CreateRectRgn, CreateRoundRectRgn, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST,
+        MONITORINFO, MonitorFromWindow, SetWindowRgn,
     },
-    UI::WindowsAndMessaging::{GetWindowRect, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos},
+    UI::WindowsAndMessaging::{
+        GetWindowRect, IsIconic, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
+    },
 };
 
 const SIZE: [f32; 2] = [476., 68.];
@@ -220,12 +224,20 @@ fn hit_region(w: i32, h: i32) -> windows_sys::Win32::Graphics::Gdi::HRGN {
     }
 }
 
+pub(super) fn policy(value: &str) -> &str {
+    match value {
+        "top" | "edge" => value,
+        _ => "hide",
+    }
+}
+
 pub(super) struct Capsule {
     shell: Option<(Shell, TextureHandle)>,
     rotation: Rotation,
     mode: Mode,
     pinned: bool,
-    region: [i32; 2],
+    dock: dock::Dock,
+    region: Option<[i32; 4]>,
 }
 
 impl Capsule {
@@ -239,11 +251,12 @@ impl Capsule {
             rotation: Rotation::default(),
             mode: Mode::initial(),
             pinned: !crate::has("--passive"),
-            region: [0, 0],
+            dock: dock::Dock::default(),
+            region: None,
         }
     }
 
-    fn sync_window(&mut self, frame: &eframe::Frame, ctx: &Context, toggle: bool) {
+    fn sync_window(&mut self, frame: &eframe::Frame, ctx: &Context, toggle: bool, policy: &str) {
         let Ok(handle) = frame.window_handle() else {
             return;
         };
@@ -252,70 +265,132 @@ impl Capsule {
         };
         let hwnd = win.hwnd.get() as _;
         let mut rect = RECT::default();
-        // SAFETY: the window belongs to this frame on the UI thread. All Win32
-        // buffers are local. Windows takes ownership of a successful region.
+        let scale = ctx.native_pixels_per_point().unwrap_or(1.) * crate::capsule_scale();
+        // The HWND is owned by this frame. Windows owns the region once SetWindowRgn succeeds.
         unsafe {
-            if GetWindowRect(hwnd, &mut rect) == 0 {
+            if GetWindowRect(hwnd, &mut rect) == 0 || IsIconic(hwnd) != 0 {
                 return;
             }
             let (mut w, mut h) = (rect.right - rect.left, rect.bottom - rect.top);
             if h <= 0 || w < h {
                 return;
             }
-            if toggle || self.region == [0, 0] {
-                let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-                let mut info = MONITORINFO {
-                    cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                if GetMonitorInfoW(monitor, &mut info) != 0 {
-                    let work = info.rcWork;
-                    let scale =
-                        ctx.native_pixels_per_point().unwrap_or(1.) * crate::capsule_scale();
-                    let (mode, target) = if toggle {
-                        self.mode.toggle(rect, work, scale)
-                    } else {
-                        let left = (work.right - w - (18. * scale).round() as i32).max(work.left);
-                        let top = work.top + (work.bottom - work.top - h) / 2;
-                        (
-                            self.mode,
-                            RECT {
-                                left,
-                                top,
-                                right: left + w,
-                                bottom: top + h,
-                            },
-                        )
-                    };
-                    let nw = target.right - target.left;
-                    let nh = target.bottom - target.top;
-                    if SetWindowPos(
-                        hwnd,
-                        std::ptr::null_mut(),
-                        target.left,
-                        target.top,
-                        nw,
-                        nh,
-                        SWP_NOACTIVATE | SWP_NOZORDER,
-                    ) != 0
-                    {
-                        self.mode = mode;
-                        (w, h) = (nw, nh);
-                        ctx.request_repaint();
-                    }
-                }
-            }
-            if self.region == [w, h] {
+            let mut info = MONITORINFO {
+                cbSize: size_of::<MONITORINFO>() as u32,
+                ..Default::default()
+            };
+            if GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut info) == 0 {
                 return;
             }
-            let clip = hit_region(w, h);
+            let work = info.rcWork;
+            let before = self.dock.view;
+            let was_full = self.dock.full;
+            let mut mode = self.mode;
+            let mut target = rect;
+            if toggle {
+                (mode, target) = self.mode.toggle(rect, work, scale);
+            } else if self.region.is_none() {
+                target.left = (work.right - w - (18. * scale).round() as i32).max(work.left);
+                target.top = work.top + (work.bottom - work.top - h) / 2;
+                target.right = target.left + w;
+                target.bottom = target.top + h;
+            }
+            if !toggle && (!cfg!(feature = "preview") || crate::arg("--render=").is_none()) {
+                self.dock.full = dock::fullscreen(hwnd, info.rcMonitor).unwrap_or(was_full);
+                let input = ctx.input(|i| dock::Input {
+                    rect: target,
+                    work,
+                    scale,
+                    time: i.time,
+                    hover: i.pointer.hover_pos().is_some(),
+                    pressed: i.pointer.any_down() || i.pointer.any_pressed(),
+                    policy,
+                });
+                if let Some([x, y]) = self.dock.update(input) {
+                    target = RECT {
+                        left: x,
+                        top: y,
+                        right: x + w,
+                        bottom: y + h,
+                    };
+                }
+            }
+            let (nw, nh) = (target.right - target.left, target.bottom - target.top);
+            if (target.left, target.top, nw, nh) != (rect.left, rect.top, w, h)
+                && SetWindowPos(
+                    hwnd,
+                    std::ptr::null_mut(),
+                    target.left,
+                    target.top,
+                    nw,
+                    nh,
+                    SWP_NOACTIVATE | SWP_NOZORDER,
+                ) != 0
+            {
+                self.mode = mode;
+                (w, h) = (nw, nh);
+                ctx.request_repaint();
+            }
+            let view = self.dock.view;
+            if self.region.is_none() || was_full != self.dock.full {
+                ctx.send_viewport_cmd(ViewportCommand::MousePassthrough(self.dock.full));
+            }
+            if was_full != self.dock.full || before != view {
+                self.apply_level(ctx);
+                ctx.request_repaint();
+            }
+            let tab = match view {
+                View::Tab(edge) => Some(edge.tab(w, h, scale)),
+                _ => None,
+            };
+            let region = tab.unwrap_or([0, 0, w, h]);
+            if self.region == Some(region) {
+                return;
+            }
+            let clip = if let Some([x, y, width, height]) = tab {
+                CreateRectRgn(x, y, x + width, y + height)
+            } else {
+                hit_region(w, h)
+            };
             if !clip.is_null() {
                 if SetWindowRgn(hwnd, clip, 1) == 0 {
                     DeleteObject(clip);
                 } else {
-                    self.region = [w, h];
+                    self.region = Some(region);
                 }
             }
+        }
+    }
+
+    fn apply_level(&self, ctx: &Context) {
+        let top = self.dock.view != View::Hidden && (self.pinned || self.dock.full);
+        ctx.send_viewport_cmd(ViewportCommand::WindowLevel(if top {
+            WindowLevel::AlwaysOnTop
+        } else {
+            WindowLevel::Normal
+        }));
+    }
+
+    fn paint_tab(&self, ctx: &Context, light: bool) {
+        let Some([x, y, w, h]) = self.region else {
+            return;
+        };
+        let dpi = ctx.pixels_per_point();
+        let r = Rect::from_min_size(
+            pos2(x as f32 / dpi, y as f32 / dpi),
+            vec2(w as f32, h as f32) / dpi,
+        );
+        let p = ctx.layer_painter(LayerId::background());
+        let t = palette(light);
+        p.rect_filled(r, 6., t.panel);
+        let along = if h > w { Vec2::Y } else { Vec2::X };
+        let d = along * r.size().max_elem() * 0.24;
+        p.line_segment(
+            [r.center() - d, r.center() + d],
+            Stroke::new(3.0_f32, t.accent),
+        );
+        if !self.dock.full {
+            ctx.set_cursor_icon(CursorIcon::PointingHand);
         }
     }
 
@@ -326,16 +401,25 @@ impl Capsule {
         light: bool,
         hosted: bool,
         data: Readings,
+        policy: &str,
     ) {
+        self.sync_window(frame, ctx, false, policy);
+        match self.dock.view {
+            View::Hidden => return,
+            View::Tab(_) => return self.paint_tab(ctx, light),
+            View::Open => {}
+        }
         let [width, height] = self.mode.size();
         let toggle = CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ctx, |ui| {
                 let b = Board::new(ui, palette(light), width, height);
-                self.paint(&b, &data, light, hosted)
+                self.paint(&b.uniform_at(width / 2., height / 2.), &data, light, hosted)
             })
             .inner;
-        self.sync_window(frame, ctx, toggle);
+        if toggle {
+            self.sync_window(frame, ctx, true, policy);
+        }
     }
 
     fn paint(&mut self, b: &Board, d: &Readings, light: bool, hosted: bool) -> bool {
@@ -355,15 +439,19 @@ impl Capsule {
             height / 2.
         };
         let cy = height / 2.;
-        let toggle =
+        let toggle = (!self.dock.full).then(|| {
             b.ui.interact(
                 b.r(cx - cy, 0., height, height),
                 Id::new("orb-toggle"),
                 Sense::click_and_drag(),
             )
-            .on_hover_cursor(CursorIcon::PointingHand);
+            .on_hover_cursor(CursorIcon::PointingHand)
+        });
         let ctx = b.ui.ctx();
-        if toggle.drag_started_by(PointerButton::Primary) {
+        if toggle
+            .as_ref()
+            .is_some_and(|t| t.drag_started_by(PointerButton::Primary))
+        {
             ctx.send_viewport_cmd(ViewportCommand::StartDrag);
         }
         let scale = b.ui.ctx().pixels_per_point();
@@ -374,7 +462,11 @@ impl Capsule {
             ],
             border: (b.s * scale).max(1.),
             face,
-            edge: if toggle.hovered() { t.accent } else { edge },
+            edge: if toggle.as_ref().is_some_and(Response::hovered) {
+                t.accent
+            } else {
+                edge
+            },
         };
         if key.size.contains(&0) {
             return false;
@@ -422,6 +514,14 @@ impl Capsule {
         }
         b.center_fit_raw(b.r(cx - 18., cy - 14., 36., 12.), label, 10.5, true, tint);
         number(b, cx, cy + 7., 38., value, unit, 16.);
+        let offset = if left { 42. - 68. } else { 0. };
+        let metrics = b.section(b.ui, b.pos(offset, 0.));
+        let Some(toggle) = toggle else {
+            if !small {
+                Self::metrics(&metrics, d, rail, amber, face);
+            }
+            return false;
+        };
         let escape = ctx.input(|i| i.key_pressed(Key::Escape));
         if small {
             if escape {
@@ -443,9 +543,6 @@ impl Capsule {
             send("desktop");
         }
 
-        // Move only the two end caps. Keep the metric order and text direction.
-        let offset = if left { 42. - 68. } else { 0. };
-        let metrics = b.section(b.ui, b.pos(offset, 0.));
         Self::metrics(&metrics, d, rail, amber, face);
         let controls = if left { 6. } else { 435. };
         let close = b.hit("capsule-close", b.r(controls, 7., 35., 27.));
@@ -473,11 +570,7 @@ impl Capsule {
         }
         if pin.clicked() {
             self.pinned = !self.pinned;
-            ctx.send_viewport_cmd(ViewportCommand::WindowLevel(if self.pinned {
-                WindowLevel::AlwaysOnTop
-            } else {
-                WindowLevel::Normal
-            }));
+            self.apply_level(ctx);
         }
         if close.clicked() {
             ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -822,6 +915,60 @@ mod tests {
             ),
             Ram
         );
+    }
+
+    #[test]
+    fn fullscreen_overlay_never_starts_drag_or_consumes_controls() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        SENT.with_borrow_mut(Vec::clear);
+        let mut strip = Capsule::new();
+        strip.dock.full = true;
+        for mode in [Mode::GrowRight, Mode::GrowLeft, Mode::Ball] {
+            strip.mode = mode;
+            for pos in [
+                pos2(30., 30.),
+                pos2(130., 30.),
+                pos2(451., 46.),
+                pos2(451., 15.),
+            ] {
+                let press = |pressed| Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Modifiers::NONE,
+                };
+                for e in [
+                    Event::PointerMoved(pos),
+                    press(true),
+                    Event::PointerMoved(pos + vec2(15., 5.)),
+                    press(false),
+                ] {
+                    let out = ctx.run(
+                        RawInput {
+                            events: vec![e],
+                            screen_rect: Some(Rect::from_min_size(
+                                Pos2::ZERO,
+                                Vec2::from(mode.size()),
+                            )),
+                            ..Default::default()
+                        },
+                        |ctx| {
+                            CentralPanel::default()
+                                .frame(egui::Frame::NONE)
+                                .show(ctx, |ui| {
+                                    let [w, h] = mode.size();
+                                    let b = Board::new(ui, palette(false), w, h);
+                                    assert!(!strip.paint(&b, &Readings::default(), false, true));
+                                });
+                        },
+                    );
+                    assert!(out.viewport_output[&ViewportId::ROOT].commands.is_empty());
+                    assert!(!ctx.is_using_pointer());
+                }
+            }
+        }
+        SENT.with_borrow(|ops| assert!(ops.is_empty()));
     }
 
     #[test]

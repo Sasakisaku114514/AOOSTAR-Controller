@@ -119,7 +119,7 @@ impl Desktop {
         b.text(
             35.,
             659.,
-            if self.frame.panel() {
+            if self.frame.panel_window() {
                 "G-FLIP 小窗"
             } else {
                 "紧凑小窗"
@@ -195,23 +195,19 @@ impl Desktop {
             true,
             WHITE,
         );
-        b.fit(
-            b.r(281., 191., 476., 28.),
-            &i18n::phrase(
-                "{}  逻辑处理器     /     {}",
-                &[
-                    &self.live.cores.to_string(),
-                    if self.frame.graphics.configured() {
-                        self.frame.graphics.name()
-                    } else {
-                        &self.live.gpu_name
-                    },
-                ],
+        let gpu = if self.frame.graphics.configured() {
+            self.frame.graphics.name()
+        } else {
+            &self.live.gpu_name
+        };
+        let hardware = match self.live.processor_counts {
+            Some((cores, threads)) => i18n::phrase(
+                "{}核{}线程     /     {}",
+                &[&cores.to_string(), &threads.to_string(), gpu],
             ),
-            16.,
-            false,
-            SUB,
-        );
+            None => gpu.to_owned(),
+        };
+        b.fit_raw(b.r(281., 191., 476., 28.), &hardware, 16., false, SUB);
         let button = b.r(281., 236., 142., 38.);
         let response = b.hit("goto-monitor", button);
         b.rect(

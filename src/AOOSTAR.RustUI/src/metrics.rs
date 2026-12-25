@@ -176,6 +176,10 @@ pub struct Frame {
     pub light: bool,
     pub theme: String,
     pub theme_unsaved: bool,
+    pub prefer_capsule: bool,
+    pub style_unsaved: bool,
+    pub capsule_fullscreen: String,
+    pub capsule_unsaved: bool,
     pub graphics: crate::graphics::Graphics,
     pub language: String,
     pub lunar: Option<LunarDate>,
@@ -229,6 +233,9 @@ impl Frame {
     }
     pub fn panel(&self) -> bool {
         self.device.as_ref().is_some_and(|d| d.panel)
+    }
+    pub fn panel_window(&self) -> bool {
+        self.panel() && !self.prefer_capsule
     }
     pub fn touch_mapping(&self) -> bool {
         // The host checks firmware identity separately from the selected model.
@@ -388,10 +395,64 @@ fn graphics() -> String {
     }
     "—".into()
 }
+// RelationProcessorCore returns one group affinity per physical core.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct CoreRecord {
+    relation: i32,
+    size: u32,
+    core: windows_sys::Win32::System::SystemInformation::PROCESSOR_RELATIONSHIP,
+}
+
+fn topology(records: &[CoreRecord]) -> Option<(usize, usize)> {
+    let mut threads = 0;
+    for record in records {
+        if record.relation != windows_sys::Win32::System::SystemInformation::RelationProcessorCore
+            || record.size as usize != size_of::<CoreRecord>()
+            || record.core.GroupCount != 1
+        {
+            return None;
+        }
+        let mask = record.core.GroupMask[0].Mask;
+        if mask == 0 {
+            return None;
+        }
+        threads += mask.count_ones() as usize;
+    }
+    (threads > 0).then_some((records.len(), threads))
+}
+
+fn processor_counts() -> Option<(usize, usize)> {
+    use windows_sys::Win32::System::SystemInformation::{
+        GetLogicalProcessorInformationEx, RelationProcessorCore,
+    };
+    let mut bytes = 0;
+    unsafe {
+        GetLogicalProcessorInformationEx(RelationProcessorCore, std::ptr::null_mut(), &mut bytes)
+    };
+    let stride = size_of::<CoreRecord>();
+    if bytes == 0 || !(bytes as usize).is_multiple_of(stride) {
+        return None;
+    }
+    let mut records = vec![CoreRecord::default(); bytes as usize / stride];
+    // The buffer is aligned for the native records and spans exactly the requested byte count.
+    let ok = unsafe {
+        GetLogicalProcessorInformationEx(
+            RelationProcessorCore,
+            records.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if ok == 0 || bytes as usize != records.len() * stride {
+        return None;
+    }
+    topology(&records)
+}
+
 pub struct Stats {
     pub cpu_name: String,
     pub gpu_name: String,
-    pub cores: usize,
+    pub processor_counts: Option<(usize, usize)>,
     pub cpu: Option<f64>,
     pub ram: Option<(f64, f64)>,
     pub disk: Option<(char, f64, f64)>,
@@ -407,9 +468,7 @@ impl Stats {
         Self {
             cpu_name: brand(),
             gpu_name: graphics(),
-            cores: std::thread::available_parallelism()
-                .map(usize::from)
-                .unwrap_or(0),
+            processor_counts: processor_counts(),
             cpu: None,
             ram: memory(),
             disk: system_disk(),
@@ -456,6 +515,27 @@ impl Stats {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn counts_physical_cores_and_active_threads_separately() {
+        let mut core = CoreRecord {
+            size: size_of::<CoreRecord>() as u32,
+            ..Default::default()
+        };
+        core.core.GroupCount = 1;
+        core.core.GroupMask[0].Mask = 3;
+        assert_eq!(topology(&[core; 16]), Some((16, 32)));
+        assert_eq!(topology(&[core; 8]), Some((8, 16)));
+        let mut single = core;
+        single.core.GroupMask[0].Mask = 4;
+        assert_eq!(topology(&[single; 8]), Some((8, 8)));
+        assert_eq!(topology(&[core, single]), Some((2, 3)));
+        assert_eq!(topology(&[]), None);
+        assert_eq!(topology(&[CoreRecord::default()]), None);
+        let (cores, threads) = processor_counts().unwrap();
+        println!("CPU topology: {cores} cores, {threads} threads");
+        assert!(cores > 0 && threads >= cores);
+    }
+
     #[test]
     fn load_uses_idle_once() {
         assert_eq!(load((11, 20), (41, 60)), Some(25.0));

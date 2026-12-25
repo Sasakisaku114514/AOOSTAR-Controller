@@ -311,8 +311,10 @@ impl Chooser {
             .auto_shrink([false, false])
             .show(&mut grid, |ui| {
                 let height = (n.div_ceil(3) as f32 * 86. - 12.).max(0.);
-                let (area, _) = ui
-                    .allocate_exact_size(vec2(ui.available_width(), height * b.s), Sense::hover());
+                let (area, _) = ui.allocate_exact_size(
+                    vec2(ui.available_width(), height * b.layout.y),
+                    Sense::hover(),
+                );
                 let g = b.section(ui, area.min);
                 for (index, m) in items.iter().enumerate() {
                     let x = (index % 3) as f32 * 336.;

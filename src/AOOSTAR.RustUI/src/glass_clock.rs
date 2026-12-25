@@ -22,7 +22,7 @@ struct LensKey {
     image: TextureId,
     crop: mist::Crop,
     origin: Pos2,
-    scale: f32,
+    layout: Vec2,
 }
 
 struct Glyph {
@@ -221,6 +221,7 @@ impl Clock {
             b.center_fit_raw(b.r(12., 49., 216., 74.), &value, 80., true, WHITE);
             return;
         };
+        let digits = b.uniform_at(120., 84.);
         let slots = value
             .bytes()
             .zip([36., 85.5, 120., 154.5, 204.])
@@ -240,7 +241,7 @@ impl Clock {
             image: art.front.art.image.id(),
             crop: art.front.crop,
             origin: b.pos(0., 0.),
-            scale: b.s,
+            layout: b.layout,
         };
         if let Some((old, shape)) = &self.cached
             && old == &key
@@ -254,14 +255,14 @@ impl Clock {
                 let start = lens.vertices.len();
                 lens.append_ref(&g.lens);
                 for v in &mut lens.vertices[start..] {
-                    v.pos = b.pos(x + v.pos.x, 84. + v.pos.y);
-                    v.uv += vec2(x, 84.);
+                    v.pos = digits.pos(x + v.pos.x, 84. + v.pos.y);
+                    v.uv = digits.pos(x + v.uv.x, 84. + v.uv.y);
                 }
             }
             if let Some(old) = art.previous {
-                b.p.add(Shape::mesh(old.refract(lens.clone(), 1. - art.progress)));
+                b.p.add(Shape::mesh(old.refract(b, lens.clone(), 1. - art.progress)));
             }
-            let shape = Shape::mesh(art.front.refract(lens, art.progress));
+            let shape = Shape::mesh(art.front.refract(b, lens, art.progress));
             if art.previous.is_none() {
                 self.cached = Some((key, shape.clone()));
             }
@@ -269,7 +270,7 @@ impl Clock {
         }
         for (c, x) in slots {
             let g = &glyphs[usize::from(c - b'0')];
-            let p = b.pos(x, 84.);
+            let p = digits.pos(x, 84.);
             b.p.image(
                 g.texture.id(),
                 Rect::from_center_size(p, g.size * b.s),

@@ -452,7 +452,7 @@ impl Desktop {
                 );
             }
         }
-        let panel = self.frame.panel();
+        let panel = self.frame.panel_window();
         let links = [
             (
                 if panel {
@@ -536,6 +536,74 @@ impl Desktop {
         }
     }
 
+    fn choice(b: &Board, rect: Rect, command: &str, label: &str, active: bool) -> Response {
+        let t = b.t;
+        let hit = b.hit(command, rect);
+        b.rect(rect, 9., if active { t.accent } else { t.bg });
+        if hit.hovered() && !active {
+            b.stroke(rect, 9., t.accent);
+        }
+        b.center_fit(
+            rect.shrink(5. * b.s),
+            label,
+            15.,
+            active,
+            if active { t.bg } else { t.fg },
+        );
+        hit
+    }
+
+    fn compact_style(&self, b: &Board) {
+        b.fit(b.r(730., 287., 142., 42.), "小窗样式", 16., true, b.t.fg);
+        for (x, cmd, label, active) in [
+            (877., "compact-panel", "小屏看板", self.frame.panel_window()),
+            (
+                1052.,
+                "compact-capsule",
+                "悬浮胶囊",
+                self.frame.prefer_capsule,
+            ),
+        ] {
+            let hit = Self::choice(b, b.r(x, 287., 165., 42.), cmd, label, active);
+            if hit.clicked() && (!active || self.frame.style_unsaved) {
+                send(cmd);
+            }
+        }
+    }
+
+    fn capsule_policy(&self, b: &Board) {
+        let t = b.t;
+        b.fit(
+            b.r(280., 432., 302., 22.),
+            "应用全屏时的悬浮小窗",
+            16.,
+            true,
+            t.fg,
+        );
+        b.fit(
+            b.r(280., 456., 302., 22.),
+            "鼠标穿透，退出全屏后可操作",
+            13.,
+            false,
+            t.muted,
+        );
+        for (i, (key, label, command)) in [
+            ("hide", "自动隐藏", "capsule-hide"),
+            ("edge", "保留边缘入口", "capsule-edge"),
+            ("top", "保持置顶", "capsule-top"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let rect = b.r(595. + 211. * i as f32, 434., 201., 42.);
+            let active = key == capsule::policy(&self.frame.capsule_fullscreen);
+            let hit = Self::choice(b, rect, command, label, active);
+            if hit.clicked() && (!active || self.frame.capsule_unsaved) {
+                send(command);
+            }
+        }
+    }
+
     pub(super) fn settings_page(&mut self, b: &Board) {
         let t = b.t;
         if self.language_open {
@@ -573,15 +641,24 @@ impl Desktop {
             self.link("profiles");
         }
 
+        let capsule = !self.frame.panel_window() && (self.hosted || cfg!(feature = "preview"));
         b.panel(b.r(251., 275., 996., 218.));
+        if self.frame.panel() {
+            self.compact_style(b);
+        }
+        if capsule {
+            self.capsule_policy(b);
+        }
         b.text(280., 313., "外观", 20., true, t.fg);
-        b.text(
-            476.,
-            313.,
-            if self.frame.theme_unsaved {
+        b.fit(
+            b.r(380., 293., 330., 40.),
+            if self.frame.theme_unsaved
+                || (capsule && self.frame.capsule_unsaved)
+                || (self.frame.panel() && self.frame.style_unsaved)
+            {
                 "偏好未能写入，仅本次生效"
             } else if self.hosted {
-                if self.frame.panel() {
+                if self.frame.panel_window() {
                     "桌面与四季小窗同步"
                 } else {
                     "桌面与悬浮球同步"
@@ -609,7 +686,8 @@ impl Desktop {
         .enumerate()
         {
             let x = 279. + i as f32 * 318.;
-            let r = b.r(x, 348., 303., 117.);
+            let (y, height) = if capsule { (339., 82.) } else { (348., 117.) };
+            let r = b.r(x, y, 303., height);
             let active = theme == option;
             let can_use = self.hosted || i != 0;
             let hit = b.hit(&format!("theme-{i}"), r);
@@ -623,6 +701,9 @@ impl Desktop {
                     t.line
                 },
             );
+            let mid = y + height / 2.;
+            let mut preview = b.section(b.ui, b.pos(x + 19., mid - (height - 22.) / 2.));
+            preview.layout.y *= (height - 22.) / 79.;
             for part in 0..2 {
                 let light = match i {
                     0 => part == 1,
@@ -630,26 +711,26 @@ impl Desktop {
                     _ => true,
                 };
                 let sample = palette(light);
-                let clip = b.r(x + 19. + part as f32 * 48., 367., 48., 79.);
+                let clip = preview.r(part as f32 * 48., 0., 48., 79.);
                 let paint = b.p.with_clip_rect(clip);
-                paint.rect_filled(b.r(x + 19., 367., 96., 79.), 7. * b.s, sample.bg);
-                paint.rect_filled(b.r(x + 26., 374., 18., 65.), 4. * b.s, sample.panel);
-                paint.rect_filled(b.r(x + 50., 374., 58., 24.), 4. * b.s, sample.subtle);
-                paint.rect_filled(b.r(x + 56., 383., 27., 5.), 1. * b.s, sample.accent);
-                paint.rect_filled(b.r(x + 50., 404., 26., 35.), 4. * b.s, sample.panel);
-                paint.rect_filled(b.r(x + 82., 404., 26., 35.), 4. * b.s, sample.panel);
+                paint.rect_filled(preview.r(0., 0., 96., 79.), 7. * b.s, sample.bg);
+                paint.rect_filled(preview.r(7., 7., 18., 65.), 4. * b.s, sample.panel);
+                paint.rect_filled(preview.r(31., 7., 58., 24.), 4. * b.s, sample.subtle);
+                paint.rect_filled(preview.r(37., 16., 27., 5.), 1. * b.s, sample.accent);
+                paint.rect_filled(preview.r(31., 37., 26., 35.), 4. * b.s, sample.panel);
+                paint.rect_filled(preview.r(63., 37., 26., 35.), 4. * b.s, sample.panel);
             }
-            b.stroke(b.r(x + 19., 367., 96., 79.), 7., t.line);
+            b.stroke(preview.r(0., 0., 96., 79.), 7., t.line);
             b.text(
                 x + 137.,
-                406.,
+                mid,
                 label,
                 17.,
                 true,
                 if can_use { t.fg } else { t.muted },
             );
             if active {
-                b.icon(x + 271., 406., '\u{e73e}', 18., t.accent);
+                b.icon(x + 271., mid, '\u{e73e}', 18., t.accent);
             }
             if hit.clicked() && can_use && (!active || self.frame.theme_unsaved) {
                 if self.hosted {
@@ -873,6 +954,22 @@ mod tests {
         app.page = Page::Settings;
         draw(&mut app, vec![]);
         click(&mut app, 400., 554., &["account"]);
+        click(&mut app, 901., 456., &["dark"]);
+        click(&mut app, 965., 306., &[]);
+        click(&mut app, 1134., 306., &["compact-capsule"]);
+        app.frame.prefer_capsule = true;
+        draw(&mut app, vec![]);
+        assert!(!app.frame.panel_window() && app.frame.touch_mapping());
+        click(&mut app, 901., 456., &["capsule-edge"]);
+        click(&mut app, 965., 306., &["compact-panel"]);
+        app.frame.prefer_capsule = false;
+        app.frame.device.as_mut().unwrap().panel = false;
+        draw(&mut app, vec![]);
+        click(&mut app, 901., 456., &["capsule-edge"]);
+        click(&mut app, 1123., 456., &["capsule-top"]);
+        app.frame.capsule_fullscreen = "top".into();
+        click(&mut app, 1123., 456., &[]);
+        click(&mut app, 694., 456., &["capsule-hide"]);
         app.frame.cloud = true;
         draw(&mut app, vec![]);
         for (x, y, key) in [

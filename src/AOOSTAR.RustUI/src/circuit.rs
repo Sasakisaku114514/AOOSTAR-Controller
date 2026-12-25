@@ -390,6 +390,7 @@ impl Dial {
 
     fn draw(&self, b: &Board, item: Option<&Reading>, catalog: &Catalog, trends: bool) {
         let Self { x, y, radius: r } = *self;
+        let b = &b.uniform_at(x, y);
         let small = r < 80.;
         let t = b.t;
         glow(b, x, y, r * 1.2, r * 1.2, t.accent, 0.08);

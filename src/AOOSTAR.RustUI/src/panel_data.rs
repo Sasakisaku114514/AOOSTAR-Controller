@@ -331,7 +331,7 @@ pub fn draw_row(b: &Board, y: f32, r: &Reading, history: &VecDeque<Option<f64>>,
     if g.size().x > 116. * b.s {
         g = measure(text_size * 116. * b.s / g.size().x);
     }
-    let right = 615. - (g.size().x / b.s + 13.).max(75.);
+    let right = 615. - (g.size().x / b.layout.x + 13.).max(75.);
     b.p.galley(
         b.pos(615., y) - crate::draw::ink(&g).right_center().to_vec2(),
         g,

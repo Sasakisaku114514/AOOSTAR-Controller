@@ -394,17 +394,18 @@ internal sealed partial class MainWindow : Window
             MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private bool UseCapsule => !_settings.CanUsePanel || DesktopPreferences.PreferCapsule;
+
     private bool OpenTouchWindow(bool floating = false)
     {
         if (_touchWindow is not null)
         {
-            if (!_touchReady || _touchWindow.Present(_touchBounds)) return true;
+            if (!_touchReady || _touchWindow.Present(_touchBounds, activate: !UseCapsule)) return true;
             CloseTouchWindow();
         }
-        _touchBounds = floating ? null : CurrentPanelBounds();
-        // The detected panel capability remains true on a floating G-FLIP, even with its panel off.
+        _touchBounds = floating || UseCapsule ? null : CurrentPanelBounds();
         _touchWindow = DesktopHost.TryStart(Dispatcher, OnTouchAction, compact: true,
-            docked: _touchBounds is not null, capsule: !_settings.CanUsePanel);
+            docked: _touchBounds is not null, capsule: UseCapsule);
         if (_touchWindow is null)
         {
             _touchBounds = null;
@@ -441,7 +442,7 @@ internal sealed partial class MainWindow : Window
         // and the cross-monitor DPI transition before declaring the dock successful.
         for (int attempt = 0; attempt < 3; attempt++)
         {
-            host.Present(bounds, activate: attempt == 0);
+            host.Present(bounds, activate: false);
             await Task.Delay(350);
             if (version != _placementVersion || host != _touchWindow || bounds != _touchBounds) return;
             if (host.Covers(bounds)) return;
@@ -569,6 +570,25 @@ internal sealed partial class MainWindow : Window
                 DesktopPreferences.Select(action switch { "light" => "Light", "dark" => "Dark", _ => "System" });
                 SendDesktopState(null, EventArgs.Empty);
                 return;
+        }
+        if (_desktopReady && _settings.CanUsePanel && action is ("compact-panel" or "compact-capsule"))
+        {
+            bool capsule = action == "compact-capsule";
+            bool reopen = _touchWindow is not null && UseCapsule != capsule;
+            DesktopPreferences.SelectCompactStyle(capsule);
+            if (reopen)
+            {
+                CloseTouchWindow();
+                RequestTouchWindow();
+            }
+            SendDesktopState(null, EventArgs.Empty);
+            return;
+        }
+        if (_desktopReady && UseCapsule && DesktopHost.CapsulePolicy(action) is { } policy)
+        {
+            DesktopPreferences.SelectCapsule(policy);
+            SendDesktopState(null, EventArgs.Empty);
+            return;
         }
         if (_desktopReady && SelectGpuSource(action)) return;
         if (DesktopHost.RequestedLanguage(action) is { } language)
