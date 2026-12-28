@@ -188,7 +188,7 @@ public sealed class DisplaySessionService
 
     // A panel action is idempotent. A second request must not invert the first.
     public Task<DisplayOperationResult> SetSmallPanelAsync(bool on, ExtendedLayout layout, LayoutOffset? savedOffset = null,
-        PanelPlacement? placement = null, Action<PanelPlacement?>? remember = null) =>
+        PanelPlacement? placement = null, Action<PanelPlacement?>? remember = null, PanelLayoutMemory? memory = null) =>
         GuardAsync(nameof(SetSmallPanelAsync), async () =>
         {
             if (!_platform.IsGFlip) return DisplayOperationResult.Failure(DisplayCode.NoBuiltIn, "未识别到 G-FLIP");
@@ -208,7 +208,7 @@ public sealed class DisplaySessionService
             {
                 DisplayTarget? opened = null;
                 var result = await EnsureExtendedCore(savedOffset is null ? layout : null, savedOffset,
-                    requirePanel: true, placement: placement, resolved: p => opened = p).ConfigureAwait(false);
+                    requirePanel: true, placement: placement, resolved: p => opened = p, memory: memory).ConfigureAwait(false);
                 return !result.Ok || opened is null ? result :
                     await ConfirmPanelTouchAsync(request, opened, result).ConfigureAwait(false);
             }
@@ -1364,8 +1364,11 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
     public Task<DisplayOperationResult> EnsureExtendedAsync(LayoutOffset offset) =>
         GuardAsync("EnsureExtendedAsync", () => EnsureExtendedCore(null, offset));
 
+    public Task<DisplayOperationResult> EnsurePanelExtendedAsync(ExtendedLayout layout, PanelLayoutMemory memory) =>
+        GuardAsync(nameof(EnsurePanelExtendedAsync), () => EnsureExtendedCore(layout, null, memory: memory));
+
     private Task<DisplayOperationResult> EnsureExtendedCore(ExtendedLayout? preset, LayoutOffset? offset, bool requirePanel = false,
-        PanelPlacement? placement = null, Action<DisplayTarget>? resolved = null)
+        PanelPlacement? placement = null, Action<DisplayTarget>? resolved = null, PanelLayoutMemory? memory = null)
     {
         var started = _time.GetTimestamp();
 
@@ -1523,7 +1526,12 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         var builtInIsAnchor = builtIn.IsPrimary;
         LayoutOffset? overrideOffset;
         resolved?.Invoke(builtIn);
-        var resume = requirePanel ? placement?.Resolve(afterA, builtIn, external) : null;
+        var resume = memory?.Resolve(afterA) ?? (requirePanel ? placement?.Resolve(afterA, builtIn, external) : null);
+        // Windows may already have arranged several external displays during expansion.
+        // A two-screen preset can overlap a third screen, so preserve a valid desktop.
+        if (resume is null && afterA.ActiveTargets.Count > 2 && GFlipLayout.Read(afterA) is { } current &&
+            current.Accepts(afterA, new(current.X, current.Y)))
+            resume = new(current.X, current.Y);
         if (resume is { } actual)
         {
             preset = null;
@@ -1595,8 +1603,8 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         {
             // 已经摆好就别再动：Persist 会原样重放当前坐标（它仍要落库，阶段 A 刻意没落库）。
             evidence.Add($"stageB=skipped（{anchor.GdiDeviceName} 已在 (0,0) 且布局与请求一致）");
-            positions.Add(new DisplayPositionTarget(external.GdiDeviceName, external.Bounds.Left, external.Bounds.Top));
-            positions.Add(new DisplayPositionTarget(builtIn.GdiDeviceName, builtIn.Bounds.Left, builtIn.Bounds.Top));
+            foreach (var t in afterA.ActiveTargets)
+                positions.Add(new DisplayPositionTarget(t.GdiDeviceName, t.Bounds.Left, t.Bounds.Top));
         }
         else if (overrideOffset is not { } planOffset)
         {
@@ -1604,11 +1612,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
             // 锚已是主屏时它在真实 Windows 里恒在原点、其余屏本就贴合（alreadyArranged 通常
             // 已在此前拦截）；走到这里说明锚不在原点（伪态/极端驱动）或两块重叠——
             // 让规划器按"保持相对位形"重排一次仍是最接近用户意图的修复。
-            var screens = new[]
-            {
-                new LayoutScreen(builtIn.GdiDeviceName, builtIn.Bounds),
-                new LayoutScreen(external.GdiDeviceName, external.Bounds),
-            };
+            var screens = CollectActiveScreens(afterA);
 
             if (!ExtendedLayoutPlanner.TryPlan(screens, anchor.GdiDeviceName, null, evidence, out var planned))
             {
@@ -1621,11 +1625,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         else
         {
             // 泛化规划（§3.1 P3-1）：锚 → (0,0)，被 override 的屏按偏移，消除两份摆位逻辑。
-            var screens = new[]
-            {
-                new LayoutScreen(builtIn.GdiDeviceName, builtIn.Bounds),
-                new LayoutScreen(external.GdiDeviceName, external.Bounds),
-            };
+            var screens = CollectActiveScreens(afterA);
             var overrides = new[]
             {
                 (GdiDeviceName: overrideGdi, Offset: planOffset),
@@ -1693,7 +1693,8 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         List<string> evidence,
         long started,
         string successMessage,
-        string commitFailureMessage, bool deferPanelTouch = false, LayoutOffset? resume = null, LayoutOffset? preview = null)
+        string commitFailureMessage, bool deferPanelTouch = false, LayoutOffset? resume = null, LayoutOffset? preview = null,
+        DisplayState? expectedDesktop = null)
     {
         // 触控自动重绑（§3.2）：quiet 内层自判内置活动态，no-op 不留痕。
         var rebind = deferPanelTouch
@@ -1719,6 +1720,11 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
             ? Array.Empty<TouchBindingView>()
             : bindings;
         evidence.Add($"readbackAfterPositions={JoinDeviceNames(afterB.ActiveTargets)}");
+        if (expectedDesktop != null && (afterB.ActiveTargets.Count != expectedDesktop.ActiveTargets.Count ||
+            expectedDesktop.ActiveTargets.Any(old => !afterB.ActiveTargets.Any(t => GFlipTouch.SameTarget(t, old) &&
+                t.IsPrimary == old.IsPrimary && t.Bounds.Width == old.Bounds.Width && t.Bounds.Height == old.Bounds.Height))))
+            return Finish(DisplayOperationResult.Failure(DisplayCode.InvalidConfig, "显示器组合已变化"),
+                action, builtIn, mode, null, false, started);
         if (deferPanelTouch)
         {
             var active = GFlipTouch.Target(afterB);
@@ -1871,7 +1877,23 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
         return Task.FromResult(result);
     });
 
-    private Task<DisplayOperationResult> ApplyExtendedLayoutCore(LayoutOffset offset, int? revision = null)
+    public Task<DisplayOperationResult> RestorePanelPositionAsync(LayoutOffset offset, int revision) =>
+        GuardAsync(nameof(RestorePanelPositionAsync), async () =>
+        {
+            if (_preview != null)
+                return DisplayOperationResult.Failure(DisplayCode.PendingUnresolved, "正在确认显示布局");
+            var preview = await ApplyExtendedLayoutCore(offset, revision, automatic: true).ConfigureAwait(false);
+            if (!preview.Ok) return preview;
+            var verified = _preview?.Layout;
+            var saved = await KeepLayoutAsync().ConfigureAwait(false);
+            if (!saved.Ok && _platform.ReadPending() == null &&
+                verified != null && GFlipLayout.Read(_platform.ReadState()) == verified)
+                await RestoreLastConfigAsync().ConfigureAwait(false);
+            return saved;
+        });
+
+    private Task<DisplayOperationResult> ApplyExtendedLayoutCore(LayoutOffset offset, int? revision = null,
+        bool automatic = false)
     {
         var started = _time.GetTimestamp();
 
@@ -2006,7 +2028,12 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
                 started);
         }
 
-        var applied = ApplyPositionsWithFallback(positions, evidence);
+        if (automatic && GFlipLayout.Read(_platform.ReadState())?.Revision != revision)
+            return Task.FromResult(DisplayOperationResult.Failure(DisplayCode.InvalidConfig, "显示布局已变化"));
+        var applied = automatic ? _platform.ApplyPositions(positions, PositionApplyMode.Exact)
+            : ApplyPositionsWithFallback(positions, evidence);
+        if (automatic && !applied.Ok)
+            return Finish(applied, ActionApplyLayout, builtIn, null, null, false, started);
         if (!applied.Ok)
         {
             var rolledBack = RestoreAfterFailure(applied.Code, $"摆位失败（{applied.Code}）", evidence);
@@ -2024,7 +2051,7 @@ private Task<DisplayOperationResult> SetTopologyCore(bool? wantExternalOnlyOverr
             started,
             successMessage: "相对位置已应用（相对主屏），并已落库",
             commitFailureMessage: "相对位置已生效并落库，但 pending 提交失败（超时由看门狗按快照回滚）",
-            preview: revision.HasValue ? offset : null);
+            preview: revision.HasValue ? offset : null, expectedDesktop: revision.HasValue ? beforeState : null);
     }
 
     /// <summary>把某块屏设为 Windows 主屏（B1.5-d §3.5「设为主屏」/ §5 质询结论 1）。</summary>

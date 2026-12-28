@@ -22,6 +22,9 @@ internal sealed partial class MainWindow : Window
     public const long WindowedCommandId = 0x47464C50;
     internal bool EnableDesktop { get; set; }
     private readonly DisplaySessionService _service;
+    private readonly PanelLayoutMemory _layouts = PanelSwitch.ReadLayouts();
+    private long _checkLayoutAt;
+    private bool _displayChanged;
     private readonly UiDataSources _ui;
     private readonly IUiPreferencesStore _preferences = new JsonFileUiPreferencesStore();
     private readonly SnapshotHub _hub = new();
@@ -163,9 +166,9 @@ internal sealed partial class MainWindow : Window
             {
                 var state = _service.GetState();
                 if (state.HasPhysicalExternal && state.Topology != TopologyKind.Extended)
-                    await (_preferences.ReadDisplayLayoutOffset() is { } o
+                    await (!_layouts.HasEntries && _preferences.ReadDisplayLayoutOffset() is { } o
                         ? _service.EnsureExtendedAsync(new LayoutOffset(o.X, o.Y))
-                        : _service.EnsureExtendedAsync(_settings.RelativeLayout));
+                        : _service.EnsurePanelExtendedAsync(_settings.RelativeLayout, _layouts));
                 _settings.Refresh();
                 await _settings.ApplyDefaultTouchAsync();
             }
@@ -265,7 +268,12 @@ internal sealed partial class MainWindow : Window
                     Report(commit.Code, commit.Message);
                     if (commit.Ok)
                     {
-                        if (_pendingOffset is { } o) _preferences.SaveDisplayLayoutOffset(new UiDisplayLayoutOffset(o.X, o.Y));
+                        if (_pendingOffset is { } o)
+                        {
+                            var state = _service.GetState();
+                            if (GFlipLayout.Read(state) is { } panel && panel.X == o.X && panel.Y == o.Y)
+                                PanelSwitch.Remember(_layouts, state);
+                        }
                         return;
                     }
                 }
@@ -294,6 +302,7 @@ internal sealed partial class MainWindow : Window
         if (_desktop == null) { _ = FinishDesktopAsync(false); return; }
         _desktopTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(400) };
         _desktopTimer.Tick += SendDesktopState;
+        _desktopTimer.Tick += CheckPanelLayout;
         _desktopTimer.Start();
         SendDesktopState(null, EventArgs.Empty);
     }
@@ -302,12 +311,71 @@ internal sealed partial class MainWindow : Window
     private IntPtr OnWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == 0x0218 && wParam.ToInt64() == 4) _ = _gem.StopAsync(); // PBT_APMSUSPEND
-        if (msg == 0x007E && !_exiting) // WM_DISPLAYCHANGE
-            Dispatcher.InvokeAsync(() => { if (CanPark && !_working) _settings.Refresh(); }, DispatcherPriority.Background);
+        // WM_DISPLAYCHANGE, DBT_DEVNODES_CHANGED and resume. Coalesce driver notifications.
+        if (msg == 0x007E || (msg == 0x0219 && wParam.ToInt64() == 7) ||
+            (msg == 0x0218 && wParam.ToInt64() is 7 or 18))
+        {
+            _checkLayoutAt = Environment.TickCount64 + 900;
+            _displayChanged |= msg == 0x007E;
+        }
         if (msg != NativeUi.WmCopyData || lParam == IntPtr.Zero ||
             Marshal.PtrToStructure<NativeUi.CopyDataStruct>(lParam).DwData.ToInt64() != WindowedCommandId) return IntPtr.Zero;
         handled = PresentController();
         return handled ? new IntPtr(1) : IntPtr.Zero;
+    }
+
+    private async void CheckPanelLayout(object? sender, EventArgs args)
+    {
+        long now = Environment.TickCount64;
+        if (now < _checkLayoutAt || !CanPark || _working || _panelSwitching || _settings.IsBusy) return;
+        _checkLayoutAt = now + 5000;
+        try
+        {
+            bool changed = _displayChanged;
+            _displayChanged = false;
+            if (!_settings.CanMapTouch || DesktopPreferences.PanelOff)
+            {
+                _layouts.Reset();
+                if (changed) _settings.Refresh();
+                return;
+            }
+            var state = _service.GetState();
+            var layout = GFlipLayout.Read(state);
+            if (changed || layout != _settings.NativeLayout)
+                _settings.Refresh();
+            if (!_layouts.Observe(state, now, out var move))
+            {
+                if (_layouts.Settling) _checkLayoutAt = now + 1100;
+                else if (changed) RefreshTouchPlacement();
+                return;
+            }
+            if (move is not { } target || layout == null)
+            {
+                PanelSwitch.Remember(_layouts, state, automatic: _layouts.EnvironmentChanged);
+                RefreshTouchPlacement();
+                return;
+            }
+
+            _settings.IsBusy = true;
+            try
+            {
+                var result = await _service.RestorePanelPositionAsync(target, layout.Revision);
+                UiLog.Write("panel.layout", result.Code.ToString());
+                if (result.Code is DisplayCode.WatchdogNotAlive or DisplayCode.PendingUnresolved)
+                    _layouts.Reset();
+                if (!result.Ok) return;
+                var actual = _service.GetState();
+                if (GFlipLayout.Read(actual) is { } p && p.X == target.X && p.Y == target.Y)
+                    PanelSwitch.Remember(_layouts, actual, automatic: true);
+            }
+            finally
+            {
+                _settings.IsBusy = false;
+                _settings.Refresh();
+                RefreshTouchPlacement();
+            }
+        }
+        catch (Exception ex) { UiLog.Write("panel.layout", ex.GetType().Name); }
     }
 
     private void RequestClose()
@@ -603,6 +671,7 @@ internal sealed partial class MainWindow : Window
         {
             _desktopTimer.Stop();
             _desktopTimer.Tick -= SendDesktopState;
+            _desktopTimer.Tick -= CheckPanelLayout;
             _desktopTimer = null;
         }
         _desktop?.Dispose();
@@ -898,7 +967,8 @@ internal sealed partial class MainWindow : Window
             if (!CanPark || _settings.IsBusy || !_settings.CanMapTouch) return false;
             acquired = true;
             _settings.IsBusy = true;
-            var result = await PanelSwitch.ApplyAsync(_service, on, _settings.RelativeLayout, _preferences);
+            var result = await PanelSwitch.ApplyAsync(_service, on, _settings.RelativeLayout, _preferences, _layouts);
+            _checkLayoutAt = 0;
             if (!result.Ok)
             {
                 UiLog.Write("panel", result.Code.ToString());

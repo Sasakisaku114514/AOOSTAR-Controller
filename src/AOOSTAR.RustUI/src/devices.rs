@@ -442,7 +442,9 @@ impl Desktop {
             } else {
                 b.fit(
                     b.r(902., 447., 314., 34.),
-                    if panel.is_some() {
+                    if panel.is_some() && n > 2 {
+                        "拖动内置屏，确认后记住此布局"
+                    } else if panel.is_some() {
                         "拖动屏幕调整位置"
                     } else if n > 1 {
                         "选择左侧屏幕查看详情"

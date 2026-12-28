@@ -263,6 +263,7 @@ NEX 395 的两把风扇现在共用一套预设和曲线。可分别查看两路
 不同意并退出	不同意並結束	Decline and exit	同意せず終了	Ablehnen und beenden	Не принимать и выйти	Rechazar y salir
 同意并进入	同意並進入	Agree and continue	同意して開始	Zustimmen und weiter	Принять и продолжить	Aceptar y continuar
 返回控制中心	返回控制中心	Back to Control Center	コントロールセンターに戻る	Zurück zum Kontrollzentrum	Вернуться в центр управления	Volver al centro de control
+拖动内置屏，确认后记住此布局	拖曳內建螢幕，確認後記住此配置	Drag the built-in display, then confirm to save	内蔵画面をドラッグし、確認して配置を保存	Internes Display ziehen und Layout bestätigen	Перетащите встроенный экран и подтвердите	Arrastra la pantalla integrada y confirma para guardar
 拖动屏幕调整位置	拖曳螢幕調整位置	Drag to arrange displays	ドラッグで画面を配置	Bildschirme durch Ziehen anordnen	Перетащите экран для настройки	Arrastra para organizar las pantallas
 最小化到任务栏	最小化到工作列	Minimize to taskbar	タスクバーに最小化	In die Taskleiste minimieren	Свернуть на панель задач	Minimizar a la barra de tareas
 最小化后，控制中心将在后台继续运行。	最小化後，控制中心將在背景繼續執行。	The control center will keep running in the background when minimized.	最小化すると、コントロールセンターはバックグラウンドで動作を続けます。	Nach dem Minimieren läuft das Kontrollzentrum im Hintergrund weiter.	После сворачивания центр управления продолжит работать в фоновом режиме.	Al minimizar, el centro de control seguirá activo en segundo plano.
