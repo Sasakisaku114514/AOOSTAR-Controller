@@ -2,6 +2,11 @@ use super::*;
 
 const SIZE: Vec2 = vec2(484., 224.);
 
+fn dialog_size(owner: Vec2) -> Vec2 {
+    let scale = (owner.x / 1280.).min(owner.y / 800.).clamp(1., 1.35);
+    (SIZE * scale).round()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Reply {
     Dismiss,
@@ -98,15 +103,17 @@ impl Tools {
         let exit = c.question == "exit";
         let id = ViewportId::from_hash_of(("desktop-confirmation", &c.question, &prompt.title));
         let title = format!("AOOSTAR Controller · {}", prompt.title);
+        let owner = ctx.input(|i| i.viewport().inner_rect);
+        let size = owner.map_or(SIZE, |r| dialog_size(r.size()));
         let mut builder = ViewportBuilder::default()
             .with_title(&title)
-            .with_inner_size(SIZE)
+            .with_inner_size(size)
             .with_decorations(false)
             .with_taskbar(false)
             .with_active(!has("--passive"))
             .with_resizable(false);
-        if let Some(r) = ctx.input(|i| i.viewport().inner_rect) {
-            builder = builder.with_position(r.center() - SIZE * 0.5);
+        if let Some(r) = owner {
+            builder = builder.with_position(r.center() - size * 0.5);
         }
         let refocus = ctx.input(|i| i.pointer.any_pressed());
         let reply = ctx.show_viewport_immediate(id, builder, |child, class| {
@@ -247,6 +254,14 @@ mod tests {
         serde_json::from_value(json!({"question":name,"prompt":{
             "title":"Question","body":"Body","yes":"Yes","no":"No"}}))
         .unwrap()
+    }
+
+    #[test]
+    fn dialog_scales_with_logical_owner_size_within_bounds() {
+        assert_eq!(dialog_size(vec2(1024., 640.)), SIZE);
+        assert_eq!(dialog_size(vec2(1600., 1000.)), vec2(605., 280.));
+        assert_eq!(dialog_size(vec2(2560., 1440.)), vec2(653., 302.));
+        assert_eq!(dialog_size(vec2(3840., 2160.) / 2.), vec2(653., 302.));
     }
 
     #[test]

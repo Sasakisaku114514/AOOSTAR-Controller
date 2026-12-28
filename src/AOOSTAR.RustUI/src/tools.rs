@@ -724,7 +724,7 @@ impl Tools {
                     |ui| {
                         ui.set_clip_rect(content);
                         if !c.progress.is_empty() && control {
-                            ui.disable();
+                            disable_in_theme(ui, t);
                         }
                         ui.set_min_width(content.width());
                         *ui.visuals_mut() = if t.bg.r() < 128 {

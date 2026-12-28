@@ -462,7 +462,7 @@ impl eframe::App for Desktop {
                     (1280., 800.)
                 };
                 if confirming {
-                    ui.disable();
+                    disable_in_theme(ui, t);
                     ctx.input_mut(|i| {
                         i.events
                             .retain(|e| !matches!(e, Event::Key { .. } | Event::Text(_)))

@@ -58,6 +58,12 @@ pub fn palette(light: bool) -> Palette {
     }
 }
 
+pub(super) fn disable_in_theme(ui: &mut Ui, theme: Palette) {
+    // egui snapshots this tint when disabling a UI. The OS and app themes can differ.
+    ui.visuals_mut().widgets.noninteractive.weak_bg_fill = theme.bg;
+    ui.disable();
+}
+
 pub fn fonts(ctx: &Context) {
     let mut f = FontDefinitions::default();
     let root =
@@ -510,6 +516,53 @@ impl<'a> Board<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn disabled_owner_uses_app_colors_and_restores_on_dismissal() {
+        let ctx = Context::default();
+        for light in [false, true] {
+            let t = palette(light);
+            ctx.set_visuals(if light {
+                Visuals::dark()
+            } else {
+                Visuals::light()
+            });
+            for disabled in [false, true, false] {
+                let output = ctx.run(RawInput::default(), |ctx| {
+                    CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
+                        if disabled {
+                            disable_in_theme(ui, t);
+                        }
+                        let b = Board::new(ui, t, 1280., 800.);
+                        let rect = b.r(260., 100., 900., 400.);
+                        assert_eq!(b.hit("background", rect).enabled(), !disabled);
+                        b.rect(rect, 8., t.panel);
+                        ui.scope(|child| {
+                            assert_eq!(child.is_enabled(), !disabled);
+                            child.painter().rect_filled(rect.shrink(5.), 4., t.side);
+                        });
+                    });
+                });
+                let fills: Vec<_> = output
+                    .shapes
+                    .into_iter()
+                    .filter_map(|s| match s.shape {
+                        Shape::Rect(r) if r.fill != C::TRANSPARENT => Some(r.fill),
+                        _ => None,
+                    })
+                    .collect();
+                assert_eq!(fills.len(), 2);
+                for (actual, base) in fills.into_iter().zip([t.panel, t.side]) {
+                    let expected = if disabled {
+                        ecolor::tint_color_towards(base, t.bg)
+                    } else {
+                        base
+                    };
+                    assert_eq!(actual, expected);
+                }
+            }
+        }
+    }
 
     #[test]
     fn icon_and_wordmark_centres_follow_rendered_bounds_at_each_scale() {

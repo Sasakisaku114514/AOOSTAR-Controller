@@ -7,7 +7,7 @@ fn field(ui: &mut Ui, b: &Board, rect: Rect, editor: TextEdit<'_>, enabled: bool
     let response = ui
         .scope_builder(UiBuilder::new().max_rect(inset), |ui| {
             if !enabled {
-                ui.disable();
+                disable_in_theme(ui, t);
             }
             ui.set_clip_rect(ui.clip_rect().intersect(inset));
             ui.visuals_mut().override_text_color = Some(t.fg);
