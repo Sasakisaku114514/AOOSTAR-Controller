@@ -8,7 +8,7 @@ These screenshots show the community interface with sample data. Available contr
 
 Choose **Settings → Language** to change the desktop, mini panel and tray language. Select a language below to preview the clock.
 
-[简体中文](winter.png) · [繁體中文](screenshots/zh-Hant/winter.png) · [English](screenshots/en/winter.png) · [日本語](screenshots/ja/winter.png) · [Deutsch](screenshots/de/winter.png) · [Русский](screenshots/ru/winter.png)
+[简体中文](winter.png) · [繁體中文](screenshots/zh-Hant/winter.png) · [English](screenshots/en/winter.png) · [日本語](screenshots/ja/winter.png) · [Deutsch](screenshots/de/winter.png) · [Русский](screenshots/ru/winter.png) · [Español](screenshots/es/winter.png)
 
 ## New in 1.1.0
 
@@ -24,7 +24,7 @@ Choose **Settings → Language** to change the desktop, mini panel and tray lang
 
 ## Desktop
 
-The monitoring and storage screenshots below show the `main` branch. The published 1.1.0 installer uses an earlier layout.
+Version 1.1.1 groups models by series. On a Spanish installation, see [Model selection](screenshots/es/models.png) and [Language](screenshots/es/language.png).
 
 - **Performance** · On systems with multiple GPUs, select **Choose GPU to monitor** to view one GPU or cycle through them. This setting leaves the GPU used by games and apps unchanged.
 - **Storage** · Check total, used and free space across fixed local volumes. Select **Drives & SMART** for drive health. Select **Back** or press Esc to return.

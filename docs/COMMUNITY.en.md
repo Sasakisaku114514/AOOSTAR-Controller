@@ -1,6 +1,6 @@
-# Windows community edition · 1.1.0
+# Windows community edition · 1.1.1
 
-**English** · [简体中文](COMMUNITY.md) · [Project overview](../README.md) · [Download](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) · [1.1.0 changes](1.1.0.en.md) · [USB panel guide](usb-panel-1.1.en.md) · [1.0.5 feature list](1.0.5.en.md)
+**English** · [简体中文](COMMUNITY.md) · [Project overview](../README.md) · [Download](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) · [1.1.1 changes](1.1.1.en.md) · [USB panel guide](usb-panel-1.1.en.md) · [1.0.5 feature list](1.0.5.en.md)
 
 [Installation](#install-and-uninstall) · [Mini window](#mini-window) · [Hardware testing](#testing-power-and-fan-control) · [Build from source](#build-from-source) · [Package an installer](#package-the-community-installer)
 
@@ -11,7 +11,7 @@ This build targets **Windows 11 x64**. The main branch may have changed since an
 **The community installer is unsigned.** In PowerShell, replace the example filename with the name of the file you downloaded and run the following command.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.0-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.1-x64.exe
 ```
 
 Compare the result with the SHA-256 value from a trusted source. A matching hash confirms the file contents but cannot identify the publisher. If the source is unclear, the hash differs or Windows blocks the installer, cancel the installation and leave your security settings in place.
@@ -36,9 +36,11 @@ With **Ask before closing the window** enabled, clicking **×** gives you three 
 
 If you turn off the confirmation, **×** exits immediately.
 
-In builds from `main`, desktop confirmation dialogs scale up on larger windows. The main window keeps its theme and blocks input until you respond. Choose **Cancel** to resume using the window.
+Desktop confirmation dialogs scale up on larger windows. The main window keeps its theme and blocks input until you respond. Choose **Cancel** to resume using the window.
 
 ## Mini window
+
+The floating orb and expanded strip share the main window’s taskbar entry. Use the sidebar to reopen the overlay.
 
 Open **Mini panel** from the sidebar or the **Displays** page. G-FLIP defaults to **Panel**. To use the orb and strip instead, go to **Settings → Theme → Mini window → Floating strip**. The app reopens an active mini window in the selected style and preserves the built-in display's power and touch settings. Other models default to the floating strip.
 

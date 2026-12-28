@@ -4,9 +4,9 @@
 
 [![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
 
-**[Download 1.1.0 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0)** · [Release notes](docs/1.1.0.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
+**[Download 1.1.1 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1)** · [Release notes](docs/1.1.1.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
 
-Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOSTAR mini PCs. Version 1.1.0 brings live readings and animated GIFs to the USB panel on GEM12+ Pro and GEM12 Pro Max. Local monitoring works without an account.
+Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOSTAR mini PCs. Version 1.1.1 adds Spanish, groups [21 models by series](docs/screenshots/en/models.png) and shows the negotiated PCIe link for supported NVMe drives. Local monitoring works without an account.
 
 [Browse all screenshots](docs/SCREENSHOTS.en.md) · [Settings](docs/SCREENSHOTS.en.md#settings) · [Mini panel](docs/SCREENSHOTS.en.md#mini-panel) · [Supported languages](#supported-languages)
 
@@ -22,9 +22,9 @@ Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOST
 
 ## Supported languages
 
-Open **[Settings → Language](docs/screenshots/en/language.png)** to choose one of six languages for the desktop, mini panel and tray. Select a language below to preview the clock.
+Open **[Settings → Language](docs/screenshots/en/language.png)** to choose one of seven languages for the desktop, mini panel and tray. Select a language below to preview the clock.
 
-[简体中文](docs/winter.png) · [繁體中文](docs/screenshots/zh-Hant/winter.png) · [English](docs/screenshots/en/winter.png) · [日本語](docs/screenshots/ja/winter.png) · [Deutsch](docs/screenshots/de/winter.png) · [Русский](docs/screenshots/ru/winter.png)
+[简体中文](docs/winter.png) · [繁體中文](docs/screenshots/zh-Hant/winter.png) · [English](docs/screenshots/en/winter.png) · [日本語](docs/screenshots/ja/winter.png) · [Deutsch](docs/screenshots/de/winter.png) · [Русский](docs/screenshots/ru/winter.png) · [Español](docs/screenshots/es/winter.png)
 
 <a name="github-版与官网自分发版"></a>
 
@@ -34,7 +34,7 @@ Both editions share the core controller features. Builds based on the same sourc
 
 | Comparison | GitHub edition | Vendor edition |
 | --- | --- | --- |
-| How to get it | Get the [community installer](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) or build from source. | Obtain the installer directly from the manufacturer. |
+| How to get it | Get the [community installer](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) or build from source. | Obtain the installer directly from the manufacturer. |
 | Support options | No built-in customer support module. | **Contact us** in the sidebar shows support options for the selected interface language. |
 | Source and packaging | This repository contains the community source code and build scripts. | The manufacturer maintains the support module and packaging configuration separately, outside this repository. |
 
@@ -66,7 +66,7 @@ The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection 
 
 ## Installation and builds
 
-Download the installer and `SHA256SUMS.txt` from [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0). **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Read and accept the usage notice on first launch.
+Download the installer and `SHA256SUMS.txt` from [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1). **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Read and accept the usage notice on first launch.
 
 [Installation and build guide](docs/COMMUNITY.en.md) · [Third-party notices and credits](THIRD-PARTY-NOTICES.en.md) · [Dependency index](docs/DEPENDENCIES.en.md)
 

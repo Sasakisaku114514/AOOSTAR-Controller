@@ -1,8 +1,8 @@
-# Windows 社区版 · 1.1.0
+# Windows 社区版 · 1.1.1
 
 [English](COMMUNITY.en.md) · **简体中文** · [项目首页](../README.zh-CN.md)
 
-[下载安装包](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) · [1.1.0 更新说明](1.1.0.md) · [USB 小屏使用指南](usb-panel-1.1.md) · [1.0.5 功能清单](1.0.5.md)
+[下载安装包](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) · [1.1.1 更新说明](1.1.1.md) · [USB 小屏使用指南](usb-panel-1.1.md) · [1.0.5 功能清单](1.0.5.md)
 
 ## 安装与卸载
 
@@ -11,7 +11,7 @@
 **社区版 EXE 未签名。** 请在 PowerShell 中核对文件的 SHA-256，将示例文件名替换为实际文件名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.0-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.1-x64.exe
 ```
 
 请与可信来源提供的校验值比对。哈希用于检查文件内容，无法验证发布者身份。来源不明、校验不符或系统阻止运行时，请取消安装并保留系统安全设置。
@@ -26,9 +26,11 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.0-x64
 
 开启「关闭窗口时提示确认」后，点主窗口的 × 可选择「取消」「最小化到任务栏」或「退出」。最小化会保留当前运行状态，点任务栏图标可恢复窗口。退出会关闭主窗口和托盘图标，设备服务继续运行。关闭该提示后，× 仍直接退出。
 
-从 `main` 分支构建时，桌面确认窗会随主窗口适度放大。弹窗打开后，主窗口保留当前主题并暂停接收操作。选择「取消」即可继续操作。
+桌面确认窗会随主窗口适度放大。弹窗打开后，主窗口保留当前主题并暂停接收操作。选择「取消」即可继续操作。
 
 ## 紧凑小窗
+
+悬浮球和展开后的胶囊都不单独占用任务栏。关闭小窗后可从主窗口侧栏重新打开。
 
 从控制中心左侧或屏幕管理页打开「紧凑小窗」。G-FLIP 内置屏和浮动小窗的四季时钟使用全屏风景，右侧读数区采用液态玻璃模糊。四季各有清晨、白天和夜间三种场景。自定义照片和电竞仪表盘保持原有布局。
 

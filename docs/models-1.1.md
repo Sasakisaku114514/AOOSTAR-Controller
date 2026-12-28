@@ -18,7 +18,10 @@ The [AOOSTAR download center](https://aoostar.com/pages/drives-systems) lists 34
 | GEM12 Intel, GEM10 Intel | 12900HK / 13900H, N100 respectively | Monitor |
 | GEM12 | 5825U | Monitor |
 | G-FLIP AMD | HX 370, 8845HS, H 255 and existing profiles | Shared, firmware checks apply |
-| MACO / MACO-L | 6850H, H 255, HX 470, also 8845HS on MACO | Shared |
+| MACO / MACO-L | 6850H, H 255, HX 470, also 8845HS, PRO 8845HS and PRO 8945HS on MACO | Shared |
+| WORK | H 255, HX 470 | Shared |
+| MACO, MACO-L, WORK | 7735U | Dedicated 7735U table |
+| NEX 395 / 395S | AI Max+ 395 / 395S | Dedicated 395 table |
 | GT37 | HX 370 | 35 / 45 / 54 W |
 | GOD Y / GOD Z | 7940HX / 7435HS respectively | Monitor |
 | WTR Max AMD / Intel | 8845HS, PRO 8845HS / 1235U respectively | Monitor |
@@ -28,7 +31,7 @@ The [AOOSTAR download center](https://aoostar.com/pages/drives-systems) lists 34
 
 ## 简体中文
 
-上表按[官网 BIOS 清单](https://aoostar.com/zh/pages/drives-systems)归并重复项和共用固件，当前机型页按 10 个系列展示 21 款机型。表中 CPU 指软件支持的配置，实际销售的组合以产品规格为准。初代 GEM12 Pro 使用通用功耗表，功耗设置与 USB 小屏支持相互独立。官网日期是发布日期。软件不会自动下载或刷写 BIOS。
+上表按[官网 BIOS 清单](https://aoostar.com/zh/pages/drives-systems)归并重复项和共用固件。当前机型页按 10 个系列展示 21 款机型。表中 CPU 指软件支持的配置，实际销售的组合以产品规格为准。初代 GEM12 Pro 使用通用功耗表，功耗设置与 USB 小屏支持相互独立。官网日期是发布日期。软件不会自动下载或刷写 BIOS。
 
 - **Shared** 表示匹配通用功耗表。安静、平衡、性能三档依次为 30/35/40、40/45/54、45/54/65 W，顺序为 STAPM、慢速 PPT、快速 PPT。自定义范围为 30–70 W。GT37、AI Max 395 和已有 7735U 专属表不变。
 - **Monitor** 表示仅监控。新收录的主板和 NAS 在核对控制通道前只显示可读数据。Intel、GOD Y 和 GOD Z 保持仅监控。N1 Pro 不在目录内。

@@ -8,7 +8,7 @@
 
 在「设置中心 → 显示语言」切换桌面、小窗和托盘语言。点击下方语言名称可预览对应的时钟界面。
 
-[简体中文](winter.png) · [繁體中文](screenshots/zh-Hant/winter.png) · [English](screenshots/en/winter.png) · [日本語](screenshots/ja/winter.png) · [Deutsch](screenshots/de/winter.png) · [Русский](screenshots/ru/winter.png)
+[简体中文](winter.png) · [繁體中文](screenshots/zh-Hant/winter.png) · [English](screenshots/en/winter.png) · [日本語](screenshots/ja/winter.png) · [Deutsch](screenshots/de/winter.png) · [Русский](screenshots/ru/winter.png) · [Español](screenshots/es/winter.png)
 
 ## 1.1.0 新界面
 
@@ -24,7 +24,7 @@
 
 ## 桌面监控
 
-以下监控和存储截图来自 `main` 分支。已发布的 1.1.0 安装包使用早期界面。
+1.1.1 的机型页按产品系列分组。另可预览西班牙语的[选择机型](screenshots/es/models.png)和[显示语言](screenshots/es/language.png)页面。
 
 - **性能监控** · 多显卡设备可点「选择监控显卡」，固定查看一张显卡的数据或定时轮换。这项设置不影响游戏和应用使用的显卡。
 - **存储空间** · 查看本地固定分区的总容量、已用和可用空间。点「物理盘与 SMART」查看设备健康状态，点「返回」或按 Esc 回到上一级。

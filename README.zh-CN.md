@@ -4,9 +4,9 @@
 
 [![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
 
-**[下载 1.1.0 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0)** · [更新说明](docs/1.1.0.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
+**[下载 1.1.1 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1)** · [更新说明](docs/1.1.1.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
 
-AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与风扇曲线管理。1.1.0 新增 GEM12+ Pro 和 GEM12 Pro Max 的 USB 小屏监控与 GIF 播放功能。本地监控无需登录。
+AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与风扇曲线管理。1.1.1 新增西班牙语，将 [21 款机型按系列分组](docs/screenshots/zh-CN/models.png)，并为支持的 NVMe 硬盘显示当前 PCIe 代际和通道数。本地监控无需登录。
 
 [查看全部截图](docs/SCREENSHOTS.md) · [设置中心](docs/SCREENSHOTS.md#设置中心) · [小屏与悬浮胶囊](docs/SCREENSHOTS.md#小屏与悬浮胶囊) · [支持的语言](#支持的语言)
 
@@ -22,9 +22,9 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 ## 支持的语言
 
-在[设置中心 → 显示语言](docs/screenshots/zh-CN/language.png)中，可为桌面、小窗和托盘切换以下六种语言。点击语言名称可预览对应的时钟界面。
+在[设置中心 → 显示语言](docs/screenshots/zh-CN/language.png)中，可为桌面、小窗和托盘切换以下七种语言。点击语言名称可预览对应的时钟界面。
 
-[简体中文](docs/winter.png) · [繁體中文](docs/screenshots/zh-Hant/winter.png) · [English](docs/screenshots/en/winter.png) · [日本語](docs/screenshots/ja/winter.png) · [Deutsch](docs/screenshots/de/winter.png) · [Русский](docs/screenshots/ru/winter.png)
+[简体中文](docs/winter.png) · [繁體中文](docs/screenshots/zh-Hant/winter.png) · [English](docs/screenshots/en/winter.png) · [日本語](docs/screenshots/ja/winter.png) · [Deutsch](docs/screenshots/de/winter.png) · [Русский](docs/screenshots/ru/winter.png) · [Español](docs/screenshots/es/winter.png)
 
 [1.0.6 新功能与验收清单](docs/1.0.6.md) · [1.0.5 版本简介与功能清单](docs/1.0.5.md)
 
@@ -34,7 +34,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 | 项目 | GitHub 版 | 官网自分发版 |
 | --- | --- | --- |
-| 获取方式 | 从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) 下载安装包或自行构建 | 由厂商单独提供安装包 |
+| 获取方式 | 从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) 下载安装包或自行构建 | 由厂商单独提供安装包 |
 | 客服入口 | 不包含厂商客服模块 | 在左侧导航中提供「联系我们」，根据界面语言显示相应的支持渠道 |
 | 源码范围 | 本仓库包含社区版的构建脚本和源码 | 客服模块和自分发版打包配置由厂商单独维护，不随本仓库发布 |
 
@@ -61,7 +61,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 ## 安装与构建
 
-请从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) 下载对应版本的安装包和 `SHA256SUMS.txt`。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限，首次使用须阅读并同意使用须知。
+请从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) 下载对应版本的安装包和 `SHA256SUMS.txt`。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限，首次使用须阅读并同意使用须知。
 
 [安装说明与源码构建](docs/COMMUNITY.md) · [第三方声明与致谢](THIRD-PARTY-NOTICES.md) · [依赖清单](docs/DEPENDENCIES.md)
 

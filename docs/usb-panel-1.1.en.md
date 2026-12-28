@@ -12,7 +12,7 @@ The host protocol was recovered by static inspection of AOOSTAR-X 1.3.6. The Win
 | NAS WTR Max AMD | `wtrmaxamd` | WTR MAX |
 | NAS WTR Max Intel | `wtrmaxintel` | WTR MAX |
 
-## Using the panel in 1.1.0
+## Using the panel
 
 - GEM12 Pro Max and GEM12+ Pro have a USB panel page. On systems reporting only **GEM12** with a **PRO 8845HS**, the UI suggests GEM12+ Pro. A standard 8845HS does not trigger this rule. You can also select one of the two profiles manually if firmware identification is incomplete. Connection still requires a matching port and explicit confirmation.
 - The [download center](https://aoostar.com/pages/drives-systems) excludes the original GEM12 Pro from its screen control utility. Its profile and both WTR Max profiles remain reserved in the controller.
@@ -22,7 +22,7 @@ The host protocol was recovered by static inspection of AOOSTAR-X 1.3.6. The Win
 
 ## Custom GIFs and panel power
 
-Choose **Displays → USB panel → Import GIF**. The animation loops in place of the dashboard while the panel is connected. Choose a built-in theme to switch back. Use **Play** to return to the saved GIF. One copy is saved locally for the current Windows user. A failed replacement keeps the previous copy. **Remove** leaves the original file intact.
+Choose **Displays → USB panel → Import GIF**. The file picker opens over the controller. Cancel to return without changing the active display. The animation loops in place of the dashboard while the panel is connected. Choose a built-in theme to switch back. Use **Play** to return to the saved GIF. One copy is saved locally for the current Windows user. A failed replacement keeps the previous copy. **Remove** leaves the original file intact.
 
 - Fit preserves the full image with black margins. Fill and crop centers the image and trims the edges. Original size centers the source pixels at native resolution. For best results use 960 × 376 artwork with small moving regions.
 - Pause holds the current frame. Turning off **Panel power** finishes the current transfer and blanks the panel while keeping the serial connection. Turning it back on sends a full frame. Disconnect to release the port for other software.
