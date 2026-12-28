@@ -26,7 +26,8 @@ public sealed record StorageSmartInfo(
     long? HostReadBytes = null,
     long? PowerCycles = null,
     long? UnsafeShutdowns = null,
-    long? MediaErrors = null);
+    long? MediaErrors = null,
+    string? TransferMode = null);
 
 /// <summary>一块盘的探测结局：界面的"为什么读不到"要按它分档（M11 后 SMART 信息批）。</summary>
 public enum SmartProbeOutcome
@@ -198,9 +199,11 @@ public static class StorageSmartProbe
     public static IReadOnlyList<StorageSmartReport> ReadAll()
     {
         var result = new List<StorageSmartReport>();
-        foreach (var index in FixedDrives.List().Select(x => x.Number))
+        foreach (var drive in FixedDrives.List(includeLinks: true))
         {
-            var report = TryRead(index);
+            var report = TryRead(drive.Number);
+            if (report.Info is { Bus: StorageBusKind.Nvme } info && drive.TransferMode is { } link)
+                report = report with { Info = info with { TransferMode = link } };
             if (report.Outcome != SmartProbeOutcome.NoDrive)
             {
                 result.Add(report);

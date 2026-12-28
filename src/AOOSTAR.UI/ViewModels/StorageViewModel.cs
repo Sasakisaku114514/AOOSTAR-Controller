@@ -112,6 +112,9 @@ public sealed record StoragePartitionView(
     /// <summary>是否显示「接口速率」行：USB 盘隐藏（CDI 的 PCIe 链路 ≠ USB 物理速率）。</summary>
     public bool ShowTransferMode { get; init; } = true;
 
+    public string InterfaceSummary => !ShowTransferMode || string.IsNullOrWhiteSpace(TransferModeText) ||
+        TransferModeText is "—" or "…" ? InterfaceText : $"{InterfaceText} · {TransferModeText}";
+
     public string HealthCardText => LifeText ?? SmartText ?? string.Empty;
 
     /// <summary>健康列的标签：能给出寿命时标签跟着变「寿命」，否则仍是「健康」。</summary>
@@ -488,10 +491,12 @@ public sealed class StorageViewModel : SensorPageViewModel
             // 2026-12-03：USB 桥接盘的 CDI「传输模式」是 NVMe 协议链路（如 PCIe 4.0 x4），
             // 不是 USB 物理速率；照搬会误导，故 USB 盘整行隐藏。内置 NVMe/SATA 保持原样。
             var showTransferMode = smart?.Bus != StorageBusKind.Usb;
+            var transferMode = smartReport?.Info?.TransferMode ??
+                (_persistedSeeded.Contains(key) ? null : detail?.TransferMode);
             partitions.Add(partition with
             {
                 TransferModeText = showTransferMode
-                    ? SlotDescriptor(detail?.TransferMode ?? "—", loading)
+                    ? SlotDescriptor(transferMode ?? "—", loading)
                     : string.Empty,
                 ShowTransferMode = showTransferMode,
             });

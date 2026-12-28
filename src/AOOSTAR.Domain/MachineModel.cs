@@ -58,17 +58,10 @@ public enum MachineModel
     GodY = 17,
     GodZ = 18,
     Gem12Pro = 19,
-    God77 = 20,
-    God78 = 21,
-    God88 = 22,
-    R1 = 23,
-    R7 = 24,
-    WtrPro = 25,
+    // Retired IDs 20–25, 28 and 30 must not be reassigned.
     WtrMaxAmd = 26,
     WtrMaxIntel = 27,
-    Mn58 = 28,
     G5 = 29,
-    Ta95X3D = 30,
 }
 
 /// <summary>
@@ -112,17 +105,9 @@ public static class MachineModelTokens
         MachineModel.Work => "work",
         MachineModel.GodY => "gody",
         MachineModel.GodZ => "godz",
-        MachineModel.God77 => "god77",
-        MachineModel.God78 => "god78",
-        MachineModel.God88 => "god88",
-        MachineModel.R1 => "r1",
-        MachineModel.R7 => "r7",
-        MachineModel.WtrPro => "wtrpro",
         MachineModel.WtrMaxAmd => "wtrmaxamd",
         MachineModel.WtrMaxIntel => "wtrmaxintel",
-        MachineModel.Mn58 => "mn58",
         MachineModel.G5 => "g5",
-        MachineModel.Ta95X3D => "ta95x3d",
         _ => "auto",
     };
 
@@ -154,17 +139,9 @@ public static class MachineModelTokens
         "work" => MachineModel.Work,
         "gody" => MachineModel.GodY,
         "godz" => MachineModel.GodZ,
-        "god77" => MachineModel.God77,
-        "god78" => MachineModel.God78,
-        "god88" => MachineModel.God88,
-        "r1" => MachineModel.R1,
-        "r7" => MachineModel.R7,
-        "wtrpro" => MachineModel.WtrPro,
         "wtrmaxamd" => MachineModel.WtrMaxAmd,
         "wtrmaxintel" => MachineModel.WtrMaxIntel,
-        "mn58" => MachineModel.Mn58,
         "g5" => MachineModel.G5,
-        "ta95x3d" => MachineModel.Ta95X3D,
         _ => MachineModel.Auto,
     };
 }

@@ -2,28 +2,30 @@
 //! wallpaper filenames and metric keys stay invariant across languages.
 use std::{cell::Cell, collections::HashMap, sync::LazyLock};
 
-pub const LANGUAGES: [(&str, &str); 6] = [
+pub const LANGUAGES: [(&str, &str); 7] = [
     ("zh-Hans", "简体中文"),
     ("zh-Hant", "繁體中文"),
     ("en", "English"),
     ("ja", "日本語"),
     ("de", "Deutsch"),
     ("ru", "Русский"),
+    ("es", "Español"),
 ];
 const TABLE: &str = include_str!("strings.tsv");
-static WORDS: LazyLock<HashMap<&'static str, [&'static str; 6]>> = LazyLock::new(|| {
-    TABLE
-        .lines()
-        .map(|line| {
-            let row: [&str; 6] = line
-                .split('\t')
-                .collect::<Vec<_>>()
-                .try_into()
-                .expect("all six languages");
-            (row[0], row)
-        })
-        .collect()
-});
+static WORDS: LazyLock<HashMap<&'static str, [&'static str; LANGUAGES.len()]>> =
+    LazyLock::new(|| {
+        TABLE
+            .lines()
+            .map(|line| {
+                let row: [&str; LANGUAGES.len()] = line
+                    .split('\t')
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .expect("one column per supported language");
+                (row[0], row)
+            })
+            .collect()
+    });
 thread_local! { static ACTIVE:Cell<usize>=const{Cell::new(0)}; }
 
 pub fn select(tag: &str) {
@@ -65,6 +67,7 @@ pub fn date(month: u16, day: u16, weekday: Option<u16>) -> String {
     let mut s = match i {
         0 | 1 | 3 => format!("{month}月{day}日"),
         2 => format!("{month:02}/{day:02}"),
+        6 => format!("{day:02}/{month:02}"),
         _ => format!("{day:02}.{month:02}."),
     };
     if let Some(d) = weekday {
@@ -75,6 +78,7 @@ pub fn date(month: u16, day: u16, weekday: Option<u16>) -> String {
             ["日", "月", "火", "水", "木", "金", "土"],
             ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
             ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"],
+            ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
         ];
         s.push_str("   ");
         s.push_str(weekdays[i][usize::from(d) % 7]);
@@ -147,7 +151,7 @@ mod tests {
                     text.matches("{}").count(),
                     "{key} -> {text}"
                 );
-                if matches!(i, 2 | 4 | 5) {
+                if !matches!(LANGUAGES[i].0, "zh-Hans" | "zh-Hant" | "ja") {
                     assert!(
                         !text.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c)),
                         "{text}"
@@ -223,7 +227,12 @@ mod tests {
             select("power-performance");
             assert_eq!(active().0, tag);
         }
+        select("ru");
         assert_eq!(date(1, 5, Some(6)), "05.01.   Сб");
+        select("es");
+        assert_eq!(date(1, 5, Some(6)), "05/01   sáb");
+        assert_eq!(date(12, 23, Some(3)), "23/12   mié");
+        assert_eq!(tr("设置中心"), "Ajustes");
         select("zh-Hans");
     }
 }

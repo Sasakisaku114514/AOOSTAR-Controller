@@ -113,7 +113,7 @@ internal sealed class DesktopHost : IDisposable
     {
         id = item.Token, name = item.DisplayName, view_only = item.ViewOnly, monitor_cpus = item.MonitorOnlyCpus,
         search = item.SearchText, cpus = item.CpuList, hardware = item.HardwareList,
-        family = item.Token.StartsWith("gem", StringComparison.Ordinal) ? "gem" : Domain.MachineCatalog.Devices.BranchFor(item.Token)?.Id
+        family = item.Series
     }).ToArray();
 
     internal static bool Valid(AOOSTAR.Application.Protocol.ReadingDto reading, DateTimeOffset now, int interval) =>

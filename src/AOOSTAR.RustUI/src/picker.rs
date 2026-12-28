@@ -5,16 +5,6 @@ use crate::{
 use eframe::egui::*;
 use std::time::{Duration, Instant};
 
-const GROUPS: [(&str, &str); 7] = [
-    ("", "全部"),
-    ("gflip", "G-FLIP"),
-    ("ai", "AI"),
-    ("gem", "GEM"),
-    ("maco", "MACO"),
-    ("gaming", "游戏"),
-    ("mini", "迷你"),
-];
-
 #[derive(Debug, PartialEq)]
 pub enum Event {
     None,
@@ -30,7 +20,7 @@ struct Request {
 #[derive(Default)]
 pub struct Chooser {
     query: String,
-    family: usize,
+    family: String,
     focus: Option<usize>,
     request_focus: bool,
     pending: Option<Request>,
@@ -40,7 +30,7 @@ pub struct Chooser {
 impl Chooser {
     pub fn reset(&mut self) {
         self.query.clear();
-        self.family = 0;
+        self.family.clear();
         self.focus = None;
         self.request_focus = true;
         self.status = None;
@@ -88,13 +78,16 @@ impl Chooser {
     }
 
     fn list<'a>(&self, frame: &'a Frame) -> Vec<&'a Profile> {
-        let family = GROUPS[self.family].0;
+        let family = &self.family;
         let mut items: Vec<_> = frame
             .profiles
             .iter()
-            .filter(|m| (family.is_empty() || m.family == family) && m.matches(&self.query))
+            .filter(|m| (family.is_empty() || &m.family == family) && m.matches(&self.query))
             .collect();
-        // Stable sort keeps the catalog order for equally relevant entries.
+        // The banner already identifies the local machine. Keep families together until a search.
+        if self.query.trim().is_empty() {
+            return items;
+        }
         items.sort_by_key(|m| {
             (
                 !m.exact(&self.query),
@@ -106,14 +99,14 @@ impl Chooser {
         items
     }
 
-    fn search(&mut self, b: &Board, fields: &mut Ui) -> bool {
+    fn search(&mut self, b: &Board, fields: &mut Ui, profiles: &[Profile]) -> bool {
         let t = b.t;
-        let search = b.r(251., 93., 351., 50.);
+        let search = b.r(251., 93., 871., 50.);
         b.rect(search, 11., t.panel);
         b.icon(276., 118., '\u{e721}', 18., t.muted);
         let before = self.query.clone();
         let edit = fields.put(
-            b.r(298., 104., 260., 28.),
+            b.r(298., 104., 780., 28.),
             TextEdit::singleline(&mut self.query)
                 .hint_text(RichText::new(crate::i18n::tr("搜索型号、别名或 CPU")).color(t.muted))
                 .text_color(t.fg)
@@ -134,32 +127,44 @@ impl Chooser {
             if edit.has_focus() { t.accent } else { t.line },
         );
         if !self.query.is_empty() {
-            let clear = b.hit("clear-search", b.r(559., 98., 40., 40.));
+            let clear = b.hit("clear-search", b.r(1079., 98., 40., 40.));
             b.icon_at(clear.rect.center(), '\u{e711}', 14., t.muted);
             if clear.clicked() {
                 self.query.clear();
                 edit.request_focus();
             }
         }
-        let bar = b.r(618., 93., 504., 50.);
+        let mut families = vec![""];
+        for profile in profiles {
+            if !families.contains(&profile.family.as_str()) {
+                families.push(profile.family.as_str());
+            }
+        }
+        if !families.contains(&self.family.as_str()) {
+            self.family.clear();
+            self.focus = None;
+        }
+        let bar = b.r(251., 155., 996., 44.);
         b.rect(bar, 11., t.panel);
         b.stroke(bar, 11., t.line);
-        for (i, (_, name)) in GROUPS.iter().enumerate() {
-            let x = 622. + i as f32 * 71.;
-            let r = b.r(x, 97., 70., 42.);
+        let step = 988. / families.len() as f32;
+        for (i, &family) in families.iter().enumerate() {
+            let name = if family.is_empty() { "全部" } else { family };
+            let x = 255. + i as f32 * step;
+            let r = b.r(x, 159., step - 1., 36.);
             let hit = b.hit(&format!("model-group-{i}"), r);
             if hit.clicked() {
-                self.family = i;
+                self.family = family.to_owned();
                 self.focus = None;
                 self.status = None;
             }
-            let active = self.family == i;
+            let active = self.family == family;
             if active || hit.hovered() {
                 b.rect(r, 8., if active { t.subtle } else { t.line });
             }
             b.center(
-                x + 35.,
-                118.,
+                x + step * 0.5,
+                177.,
                 name,
                 14.,
                 active,
@@ -200,7 +205,7 @@ impl Chooser {
         } else {
             "未识别整机，请按机身标识选择".to_string()
         };
-        let r = b.r(251., 159., 996., 64.);
+        let r = b.r(251., 211., 996., 54.);
         let hit = b.hit("auto-profile", r);
         b.rect(r, 12., if auto { t.subtle } else { t.panel });
         b.stroke(
@@ -214,7 +219,7 @@ impl Chooser {
         );
         b.icon(
             280.,
-            191.,
+            238.,
             if auto { '\u{e9d9}' } else { '\u{e770}' },
             20.,
             t.accent,
@@ -224,11 +229,11 @@ impl Chooser {
         } else {
             crate::i18n::phrase("已选  {}", &[current.unwrap_or("—")])
         };
-        b.fit(b.r(305., 171., 230., 40.), &title, 18., true, t.fg);
-        b.fit(b.r(548., 171., 524., 40.), &info, 15., false, t.muted);
+        b.fit(b.r(305., 218., 230., 40.), &title, 18., true, t.fg);
+        b.fit(b.r(548., 218., 524., 40.), &info, 15., false, t.muted);
         b.center(
             1172.,
-            191.,
+            238.,
             if auto { "已启用" } else { "恢复自动" },
             15.,
             true,
@@ -239,17 +244,23 @@ impl Chooser {
 
     pub fn show(&mut self, b: &Board, fields: &mut Ui, f: &Frame, cpu: &str, live: bool) -> Event {
         let t = b.t;
+        let cpu = f
+            .device
+            .as_ref()
+            .map(|d| d.processor.as_str())
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or(cpu);
         let ready = live && !f.profiles.is_empty();
         if b.act("picker-done", b.r(1138., 93., 109., 50.), "返回", false) {
             return Event::Close;
         }
         if b.ui.input(|i| i.key_pressed(Key::Escape)) {
-            if self.query.is_empty() && self.family == 0 {
+            if self.query.is_empty() && self.family.is_empty() {
                 return Event::Close;
             }
             self.reset();
         }
-        let editing = self.search(b, fields);
+        let editing = self.search(b, fields, &f.profiles);
         let mut chosen = self.banner(b, f, ready).then_some("auto");
         let items = self.list(f);
         let n = items.len();
@@ -304,13 +315,13 @@ impl Chooser {
             self.focus = focus;
         }
 
-        let region = b.r(251., 239., 996., 506.);
+        let region = b.r(251., 277., 996., 468.);
         let mut grid = fields.new_child(UiBuilder::new().max_rect(region));
         ScrollArea::vertical()
             .id_salt("profile-list")
             .auto_shrink([false, false])
             .show(&mut grid, |ui| {
-                let height = (n.div_ceil(3) as f32 * 86. - 12.).max(0.);
+                let height = (n.div_ceil(3) as f32 * 68. - 8.).max(0.);
                 let (area, _) = ui.allocate_exact_size(
                     vec2(ui.available_width(), height * b.layout.y),
                     Sense::hover(),
@@ -318,12 +329,12 @@ impl Chooser {
                 let g = b.section(ui, area.min);
                 for (index, m) in items.iter().enumerate() {
                     let x = (index % 3) as f32 * 336.;
-                    let y = (index / 3) as f32 * 86.;
+                    let y = (index / 3) as f32 * 68.;
                     let active = m.id == f.selected;
                     let found = m.id == f.detected;
                     let suggested = f.suggested(m);
                     let focus = self.focus == Some(index);
-                    let r = g.r(x, y, 324., 74.);
+                    let r = g.r(x, y, 324., 60.);
                     let hit = g.hit(&format!("profile-{}", m.id), r);
                     if focus {
                         hit.scroll_to_me(None);
@@ -339,17 +350,17 @@ impl Chooser {
                         },
                     );
                     let color = match m.family.as_str() {
-                        "gflip" => t.accent,
-                        "ai" => t.violet,
-                        "gaming" => rgb(0xe58b65),
+                        "G-FLIP" | "MACO" => t.accent,
+                        "NEX" | "WORK" => t.violet,
+                        "GOD" | "GT37" => rgb(0xe58b65),
                         _ => t.blue,
                     };
-                    g.rect(g.r(x + 16., y + 18., 4., 15.), 2., color);
-                    g.fit(g.r(x + 30., y + 9., 179., 32.), &m.name, 18., true, t.fg);
+                    g.rect(g.r(x + 16., y + 12., 4., 14.), 2., color);
+                    g.fit(g.r(x + 30., y + 4., 179., 29.), &m.name, 18., true, t.fg);
                     if found || suggested {
                         g.center(
                             x + 245.,
-                            y + 25.,
+                            y + 19.,
                             if found { "本机" } else { "同 CPU" },
                             13.,
                             true,
@@ -359,7 +370,7 @@ impl Chooser {
                     if active || focus || hit.hovered() {
                         g.icon(
                             x + 298.,
-                            y + 25.,
+                            y + 19.,
                             if active { '\u{e73e}' } else { '\u{e72a}' },
                             16.,
                             t.accent,
@@ -368,7 +379,7 @@ impl Chooser {
                     let status = m.support_label(&self.query, cpu);
                     let summary = format!("{status}  ·  {}", m.cpu_summary(&self.query, cpu));
                     g.fit(
-                        g.r(x + 17., y + 40., 288., 23.),
+                        g.r(x + 17., y + 30., 288., 23.),
                         &summary,
                         14.,
                         false,
@@ -437,10 +448,10 @@ mod tests {
 
     fn sample() -> Frame {
         let profiles = [
-            ("gem12plus", "GEM12+", "gem", "8845HS"),
-            ("aoostaramd", "G-FLIP AMD", "gflip", "HX370"),
-            ("gt37", "GT37", "ai", "HX370"),
-            ("gem12", "GEM12", "gem", "7840HS"),
+            ("gem12plus", "GEM12+", "GEM12", "8845HS"),
+            ("aoostaramd", "G-FLIP AMD", "G-FLIP", "HX370"),
+            ("gt37", "GT37", "GT37", "HX370"),
+            ("gem12", "GEM12", "GEM12", "7840HS"),
         ]
         .into_iter()
         .map(|(id, name, family, cpu)| Profile {
@@ -470,17 +481,31 @@ mod tests {
     fn search_ranks_a_full_name_above_variants_and_hints_never_select() {
         let mut c = Chooser::default();
         let f = sample();
-        assert_eq!(c.list(&f)[0].id, "aoostaramd");
+        assert_eq!(c.list(&f)[0].id, "gem12plus");
         assert_eq!(f.selected, "auto");
         c.query = "gem12".into();
         assert_eq!(c.list(&f)[0].id, "gem12");
         c.query = "GEM 12+".into();
         assert_eq!(c.list(&f).len(), 1);
-        c.family = 1;
+        c.family = "G-FLIP".into();
         assert!(c.list(&f).is_empty());
         c.reset();
         assert_eq!(c.list(&f).len(), 4);
     }
+    #[test]
+    fn series_filters_match_the_entire_product_line() {
+        let mut frame = sample();
+        frame.detected = "gt37".into();
+        let mut picker = Chooser::default();
+        assert_eq!(picker.list(&frame)[0].id, "gem12plus");
+        picker.family = "GEM12".into();
+        assert_eq!(picker.list(&frame).len(), 2);
+        picker.query = "7840HS".into();
+        assert_eq!(picker.list(&frame)[0].id, "gem12");
+        picker.reset();
+        assert_eq!(picker.list(&frame).len(), 4);
+    }
+
     #[test]
     fn saves_wait_for_matching_receipt_and_handle_timeout_or_rejection() {
         let mut c = Chooser::default();
@@ -582,10 +607,10 @@ mod tests {
             render(c, button(true));
             render(c, button(false))
         };
-        click(&mut c, pos2(795., 119.));
-        assert_eq!(c.family, 2);
+        click(&mut c, pos2(1100., 177.));
+        assert_eq!(c.family, "GT37");
         assert_eq!(
-            click(&mut c, pos2(340., 270.)),
+            click(&mut c, pos2(340., 308.)),
             Action::Choose("gt37".into())
         );
     }

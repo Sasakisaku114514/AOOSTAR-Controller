@@ -176,7 +176,7 @@ if ($MachineModel -eq 'hx370') {
     Say '### machine-model :: 旧值 hx370 迁移为 aoostaramd（HX370 现为 G-FLIP-AMD 机型下的 CPU 型号 hx370）'
 }
 
-if ($MachineModel -notin @('auto', 'gem12', 'gem12max', 'gem12plus', 'macol', 'maco', 'aoostaramd', 'aoostarintel', 'gem12intel', 'gem12pro', 'gem12promax', 'gem12pluspro', 'gem10', 'gt37', 'nex395', 'nex395s', 'work', 'gody', 'godz', 'god77', 'god78', 'god88', 'r1', 'r7', 'wtrpro', 'wtrmaxamd', 'wtrmaxintel', 'mn58', 'g5', 'ta95x3d')) {
+if ($MachineModel -notin @('auto', 'gem12', 'gem12max', 'gem12plus', 'macol', 'maco', 'aoostaramd', 'aoostarintel', 'gem12intel', 'gem12pro', 'gem12promax', 'gem12pluspro', 'gem10', 'gt37', 'nex395', 'nex395s', 'work', 'gody', 'godz', 'wtrmaxamd', 'wtrmaxintel', 'g5')) {
     Say ('### machine-model :: 非法取值 "' + $machineModelInput + '"，按 auto 记录')
     $MachineModel = 'auto'
 }
@@ -234,7 +234,7 @@ $machineCpus = @{
     aoostaramd     = @('h255', '8745hs', '8945hs', 'pro8845hs', 'pro8945hs', 'hx370', '8845hs', 'other')
     aoostarintel   = @('125h', '155h', 'other')
     gem12intel     = @('12900hk', '13900h', 'other')
-    gem12pro       = @('8845hs', 'pro8845hs', 'other')
+    gem12pro       = @('8845hs', 'pro8845hs', '6800h', '6850h', '6900hx', '7735h', '7735hs', '7840hs', '7940hs', '8745hs', '8945hs', 'pro8945hs', 'h255', 'hx370', 'hx470', 'other')
     gem12promax    = @('8845hs', 'other')
     gem12pluspro   = @('8845hs', 'pro8845hs', 'other')
     gem10          = @('6800h', '7735h', '7735hs', '7840hs', '7940hs', 'n100', 'other')
@@ -244,17 +244,9 @@ $machineCpus = @{
     work           = @('h255', 'hx470', '7735u', 'other')
     gody           = @('7940hx', 'other')
     godz           = @('7435hs', 'other')
-    god77          = @('7735hs', 'other')
-    god78          = @('7840hs', 'other')
-    god88          = @('8845hs', 'other')
-    r1             = @('n100', 'n150', 'other')
-    r7             = @('5700u', '5825u', 'other')
-    wtrpro         = @('n100', 'n150', '5825u', 'other')
     wtrmaxamd      = @('8845hs', 'pro8845hs', 'other')
     wtrmaxintel    = @('1235u', 'other')
-    mn58           = @('5800u', 'other')
     g5             = @('5825u', 'other')
-    ta95x3d        = @('9955hx3d', 'other')
 }
 # auto 没有机型归属，CPU 退而要求 ∈ 全集（MachineCatalog 全部 CPU token 聚合 + other）——
 # 比"任何串都收"严，比"逐机型"松；成对校验只在机型具体时才谈得上。

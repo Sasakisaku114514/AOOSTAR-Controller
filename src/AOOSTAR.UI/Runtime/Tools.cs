@@ -166,7 +166,7 @@ internal sealed partial class MainWindow
                     if (disk.LifeText != null) Row(T("Storage.Health"), disk.SmartText);
                     Row(T("Storage.Read"), disk.ReadText);
                     Row(T("Storage.Write"), disk.WriteText);
-                    Row(T("Storage.Capability.Interface"), Join(disk.InterfaceText, disk.TransferModeText));
+                    Row(T("Storage.Capability.Interface"), disk.InterfaceSummary);
                     Row(T("Storage.Capability.Firmware"), disk.FirmwareText);
                     Row(T("Storage.Capability.PowerCycles"), disk.PowerCyclesText);
                     Row(T("Storage.Capability.PowerHours"), disk.PowerHoursText);

@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using AOOSTAR.Infrastructure;
 
 namespace AOOSTAR.AgentService.Composition;
 
@@ -19,18 +19,6 @@ namespace AOOSTAR.AgentService.Composition;
 /// </remarks>
 internal static class GpuPcieLinkProbe
 {
-    // pciprop.h: DEVPKEY_PciDevice_CurrentLinkWidth / CurrentLinkSpeed / MaxLinkWidth / MaxLinkSpeed
-    private static readonly Guid PciDeviceGuid = new("3ab22e31-8264-4b4e-9af5-a8d2d8e33e62");
-
-    // Windows SDK shared/pciprop.h, DEVPKEY_PciDevice_*Link*。
-    internal const int PidCurrentLinkSpeed = 9;
-    internal const int PidCurrentLinkWidth = 10;
-    internal const int PidMaxLinkSpeed = 11;
-    internal const int PidMaxLinkWidth = 12;
-
-    private const int CmLocateDevNodeNormal = 0x00000000;
-    private const int CrSuccess = 0;
-
     /// <summary>一张卡的链路事实：当前 / 最高各自的 Gen 与 Width（读不到为 <c>null</c>）。</summary>
     internal readonly record struct PcieLink(int? CurrentGen, int? CurrentWidth, int? MaxGen, int? MaxWidth)
     {
@@ -85,46 +73,7 @@ internal static class GpuPcieLinkProbe
     /// <summary>按 PnP 实例 ID（<c>PCI\VEN_...</c>）读链路；不是 PCIe 设备或读取失败返回空结果。</summary>
     internal static PcieLink TryRead(string? pnpDeviceId)
     {
-        if (string.IsNullOrWhiteSpace(pnpDeviceId))
-        {
-            return default;
-        }
-
-        if (CM_Locate_DevNodeW(out var devInst, pnpDeviceId, CmLocateDevNodeNormal) != CrSuccess)
-        {
-            return default;
-        }
-
-        return new PcieLink(
-            ReadInt(devInst, PidCurrentLinkSpeed),
-            ReadInt(devInst, PidCurrentLinkWidth),
-            ReadInt(devInst, PidMaxLinkSpeed),
-            ReadInt(devInst, PidMaxLinkWidth));
+        var link = PcieLinkProbe.ReadDevice(pnpDeviceId);
+        return new(link.CurrentGen, link.CurrentWidth, link.MaxGen, link.MaxWidth);
     }
-
-    private static int? ReadInt(uint devInst, int pid)
-    {
-        var key = new DevPropKey { FormatId = PciDeviceGuid, Pid = (uint)pid };
-        // 属性类型为 DEVPROP_TYPE_UINT32。直接传 4 字节，避免把空缓冲区的
-        // CR_BUFFER_SMALL 当成设备不支持该属性。
-        var size = sizeof(uint);
-        var code = CM_Get_DevNode_PropertyW(devInst, ref key, out var type, out var value, ref size, 0);
-        return code == CrSuccess && type == 7 && size == sizeof(uint) && value is > 0 and <= int.MaxValue
-            ? (int)value : null;
-    }
-
-    [StructLayout(LayoutKind.Sequential, Pack = 4)]
-    private struct DevPropKey
-    {
-        public Guid FormatId;
-        public uint Pid;
-    }
-
-    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern int CM_Locate_DevNodeW(
-        out uint pdnDevInst, [MarshalAs(UnmanagedType.LPWStr)] string pDeviceID, int ulFlags);
-
-    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern int CM_Get_DevNode_PropertyW(
-        uint dnDevInst, ref DevPropKey propertyKey, out int propertyType, out uint propertyBuffer, ref int propertyBufferSize, int ulFlags);
 }

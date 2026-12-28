@@ -1,4 +1,4 @@
-//! Read-only desktop strip for machines without a G-FLIP panel.
+//! Read-only desktop orb and expandable strip.
 mod dock;
 use crate::{Frame, Stats, draw::*, send};
 use dock::View;
@@ -14,6 +14,22 @@ use windows_sys::Win32::{
         GetWindowRect, IsIconic, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos,
     },
 };
+
+// Keep the overlay off the taskbar even when Explorer rebuilds its window list.
+fn configure_window(hwnd: windows_sys::Win32::Foundation::HWND) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    };
+    // SAFETY: the handle belongs to this live capsule frame. winit can
+    // restore WS_EX_APPWINDOW on show or when toggling mouse passthrough.
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let tool = (style | WS_EX_TOOLWINDOW as isize) & !(WS_EX_APPWINDOW as isize);
+        if style != tool {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, tool);
+        }
+    }
+}
 
 const SIZE: [f32; 2] = [476., 68.];
 const BALL: [f32; 2] = [56., 56.];
@@ -264,6 +280,7 @@ impl Capsule {
             return;
         };
         let hwnd = win.hwnd.get() as _;
+        configure_window(hwnd);
         let mut rect = RECT::default();
         let scale = ctx.native_pixels_per_point().unwrap_or(1.) * crate::capsule_scale();
         // The HWND is owned by this frame. Windows owns the region once SetWindowRgn succeeds.

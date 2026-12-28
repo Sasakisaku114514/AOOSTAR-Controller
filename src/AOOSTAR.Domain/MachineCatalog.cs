@@ -57,6 +57,19 @@ public sealed record MachineCpu(string Token, string DisplayName, CpuFitState Fi
 /// <param name="Cpus">该机型的 CPU 清单（顺序即界面顺序，<c>other</c> 恒在末位）。</param>
 public sealed record MachineOption(string Token, string DisplayName, IReadOnlyList<MachineCpu> Cpus)
 {
+    // Product families are for navigation only. Hardware capabilities use the physical board.
+    public string Series => Token switch
+    {
+        "maco" or "macol" => "MACO",
+        "gem12" or "gem12max" or "gem12plus" or "gem12pro" or "gem12pluspro" or "gem12promax" or "gem12intel" => "GEM12",
+        "work" => "WORK",
+        "wtrmaxamd" or "wtrmaxintel" => "WTR",
+        "aoostaramd" or "aoostarintel" => "G-FLIP",
+        "nex395" or "nex395s" => "NEX",
+        "gody" or "godz" => "GOD",
+        _ => DisplayName,
+    };
+
     public bool ViewOnly => MachineCatalog.ViewOnly(Token);
     public string[] MonitorOnlyCpus => ViewOnly ? [] : Cpus
         .Where(c => MachineCatalog.ViewOnly(Token, c.Token)).Select(c => c.DisplayName).ToArray();
@@ -96,17 +109,21 @@ public static class MachineCatalog
     public static IReadOnlyList<MachineOption> All => Devices.Models;
 
     public static IEnumerable<MachineOption> ForPicker(string? detected) =>
-        All.OrderBy(m => m.Token != detected)
-            .ThenBy(m => Devices.BranchFor(m.Token)?.Id switch
+        All.OrderBy(m => m.Series switch
             {
-                "gflip" => 0,
-                "ai" => 1,
-                "maco" => 2,
-                "gem" => 3,
-                "mini" when m.Token.StartsWith("gem", StringComparison.Ordinal) => 3,
-                "mini" => 4,
-                _ => 5
+                "MACO" => 0,
+                "GEM12" => 1,
+                "WORK" => 2,
+                "WTR" => 3,
+                "G-FLIP" => 4,
+                "NEX" => 5,
+                "GT37" => 6,
+                "GEM10" => 7,
+                "GOD" => 8,
+                _ => 9
             })
+            .ThenBy(m => m.Series, StringComparer.Ordinal)
+            .ThenBy(m => m.Token != detected)
             .ThenBy(m => m.DisplayName, StringComparer.Ordinal);
 
     /// <summary>auto 模式的 CPU 聚合（跨机型去重；同 token 状态不一致取更严格者；other 恒末位）。</summary>
@@ -443,7 +460,9 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
         "mini" =>
         [
             Item("gem12intel", "GEM12 Intel", ["12900HK", "13900H"], "GEM12+ Intel", "GEM12 Plus Intel"),
-            Item("gem12pro", "GEM12 Pro", ["8845HS", "Pro8845HS"]),
+            // Controller profiles, independent of whether the original Pro can drive a USB panel.
+            Item("gem12pro", "GEM12 Pro", ["8845HS", "Pro8845HS", "6800H", "6850H", "6900HX", "7735H", "7735HS",
+                "7840HS", "7940HS", "8745HS", "8945HS", "Pro8945HS", "H255", "HX370", "HX470"]),
             Item("gem12promax", "GEM12 Pro Max", ["8845HS"], "GEM12 ProMax"),
             Item("gem12pluspro", "GEM12+ Pro", ["8845HS", "Pro8845HS"], "GEM12 Plus Pro"),
             Item("gem10", "GEM10", ["6800H", "7735H", "7735HS", "7840HS", "7940HS", "N100"]),
@@ -462,24 +481,16 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
         ],
         "inventory" =>
         [
-            Item("god77", "GOD77", ["7735HS"]),
-            Item("god78", "GOD78", ["7840HS"]),
-            Item("god88", "GOD88", ["8845HS"]),
-            Item("r1", "R1", ["N100", "N150"]),
-            Item("r7", "R7", ["5700U", "5825U"]),
-            Item("wtrpro", "WTR Pro", ["N100", "N150", "5825U"]),
             Item("wtrmaxamd", "WTR Max AMD", ["8845HS", "Pro8845HS"]),
             Item("wtrmaxintel", "WTR Max Intel", ["1235U"]),
-            Item("mn58", "MN58", ["5800U"]),
             Item("g5", "G5", ["5825U"]),
-            Item("ta95x3d", "TA95X3D", ["9955HX3D"]),
         ],
         _ => throw new ArgumentException(nameof(id))
     };
 
     internal static HashSet<string> ProductKeys(string product)
     {
-        // Keep separators as boundaries so R7 in a Ryzen CPU, a suffix such as 395S,
+        // Keep separators as boundaries so a suffix such as 395S,
         // WORKSTATION, or an unrelated GT370 product cannot match a shorter SKU.
         var raw = product.Replace("+", " plus ").ToLowerInvariant();
         var words = new string(raw.Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
@@ -500,21 +511,18 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
         var keys = ProductKeys(product);
         if (Id == "inventory")
         {
-            if (keys.Contains("wtrpro")) return "wtrpro";
             if (keys.Contains("wtrmax"))
             {
                 if (keys.Contains("1235u") || keys.Contains("intel")) return "wtrmaxintel";
                 if (keys.Contains("8845hs") || keys.Contains("pro8845hs") || keys.Contains("amd")) return "wtrmaxamd";
                 return null;
             }
-            // R7 is also processor shorthand. Only use these short names in the product position.
+            // Match the short G5 identifier only in the product position.
             var leading = product.TrimStart();
             foreach (var brand in new[] { "AOOSTAR ", "TianBei ", "天钡 ", "NAS " })
                 if (leading.StartsWith(brand, StringComparison.OrdinalIgnoreCase)) leading = leading[brand.Length..].TrimStart();
             var first = leading.Split([' ', '-', '\t'], 2)[0].ToLowerInvariant();
-            if (first == "r7")
-                return leading.Length == 2 || keys.Contains("5825u") || keys.Contains("5700u") ? first : null;
-            if (first is "r1" or "g5") return first;
+            if (first == "g5") return first;
         }
         if (Id == "ai" && keys.Contains("nex") && !keys.Contains("nex395") && !keys.Contains("nex395s"))
         {
@@ -528,7 +536,7 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
         foreach (var model in Models)
         foreach (var name in model.Aliases.Prepend(model.DisplayName))
         {
-            if (model.Token is "r1" or "r7" or "g5") continue;
+            if (model.Token == "g5") continue;
             string key = DetectionText.Normalize(name.Replace("+", "plus"));
             if (key.Length > best && keys.Contains(key))
             {

@@ -2,22 +2,6 @@ using System.Globalization;
 
 namespace AOOSTAR.UI.Services.Localization;
 
-/// <summary>
-/// 支持的语言清单与"该用哪门语言"的判定（UI 2.0 §4.4 的优先级链）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>为什么单独一个类型</b>：优先级链要能被纯逻辑用例逐分支断言（存过的值 / 系统语言 / 默认），
-/// 而它跟 WPF 资源字典、磁盘文件都没有关系。放进 <c>App</c> 或存储实现里，
-/// 每个分支都得先造一个 <c>Application</c> 才能测。
-/// </para>
-/// <para>
-/// <b>系统语言只在"认识"时才采用</b>：<c>CurrentUICulture</c> 可能是 <c>fr-FR</c>，而我们只有
-/// 两份字典——认不出来的语言一律回 <see cref="Chinese"/>，而不是给一个半英文的界面。
-/// 判定按"主语言"匹配（<c>en-US → en</c>、<c>zh-CN → zh-Hans</c>）：这是 Windows 上最常见的形态，
-/// 只认完整标记会让"英文 Windows"永远显示中文。
-/// </para>
-/// </remarks>
 public static class LocalizationLanguage
 {
     /// <summary>简体中文（默认语言）。</summary>
@@ -25,6 +9,8 @@ public static class LocalizationLanguage
 
     /// <summary>英文。</summary>
     public const string English = "en";
+
+    public const string Spanish = "es";
 
     /// <summary>Русский（2026-11-23 四语言批 B2-B4，人工翻译）。</summary>
     public const string Russian = "ru";
@@ -45,7 +31,7 @@ public static class LocalizationLanguage
     public const string Default = Chinese;
 
     /// <summary>支持的语言（顺序 = 设置页下拉框的顺序）。</summary>
-    public static IReadOnlyList<string> Supported { get; } = [Chinese, English, ChineseTraditional, Japanese, German, Russian];
+    public static IReadOnlyList<string> Supported { get; } = [Chinese, English, ChineseTraditional, Japanese, German, Russian, Spanish];
 
     /// <summary>验收/诊断用的语言覆盖变量（M11-P0 D7）。</summary>
     public const string OverrideVariable = "AOOSTAR_UI_LANG";
@@ -77,6 +63,7 @@ public static class LocalizationLanguage
         return primary switch
         {
             "en" => English,
+            "es" => Spanish,
             "de" => German,
             "ru" => Russian,
             "ja" => Japanese,

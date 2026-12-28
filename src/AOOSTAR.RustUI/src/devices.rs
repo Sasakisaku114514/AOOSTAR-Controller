@@ -850,6 +850,14 @@ impl Desktop {
         b.panel(b.r(251., 91., 996., 164.));
         b.icon(302., 147., '\u{e774}', 25., t.accent);
         b.text(339., 147., "显示语言", 26., true, t.fg);
+        let (current, name) = i18n::active();
+        let selected = b.r(728., 141., 281., 63.);
+        b.rect(selected, 12., t.subtle);
+        b.fit_raw(b.r(749., 145., 194., 55.), name, 22., true, t.accent);
+        b.icon(975., 172., '\u{e73e}', 21., t.accent);
+        if self.frame.language_unsaved && self.hosted && b.hit(current, selected).clicked() {
+            send(&format!("locale:{current}"));
+        }
         let hint = if self.frame.language_unsaved {
             "偏好未能写入，仅本次生效"
         } else if !self.hosted {
@@ -858,7 +866,7 @@ impl Desktop {
             "桌面、小窗与托盘"
         };
         b.fit(
-            b.r(287., 188., 700., 34.),
+            b.r(287., 188., 420., 34.),
             hint,
             17.,
             false,
@@ -874,28 +882,25 @@ impl Desktop {
             self.language_open = false;
             return;
         }
-        for (i, (tag, label)) in i18n::LANGUAGES.iter().copied().enumerate() {
+        let others = i18n::LANGUAGES
+            .iter()
+            .copied()
+            .filter(|(tag, _)| *tag != current);
+        let rows = (i18n::LANGUAGES.len() - 1).div_ceil(2) as f32;
+        let stride = (768. - 276. + 18.) / rows;
+        let height = stride - 18.;
+        for (i, (tag, label)) in others.enumerate() {
             let x = 251. + (i % 2) as f32 * 508.;
-            let y = 276. + (i / 2) as f32 * 170.;
-            let active = i18n::active().0 == tag;
-            let r = b.r(x, y, 488., 149.);
+            let y = 276. + (i / 2) as f32 * stride;
+            let r = b.r(x, y, 488., height);
             let hit = b.hit(tag, r);
             b.panel(r);
-            if active || hit.hovered() {
+            if hit.hovered() {
                 b.stroke(r, 16., t.accent);
             }
-            b.text(
-                x + 34.,
-                y + 54.,
-                label,
-                24.,
-                true,
-                if active { t.accent } else { t.fg },
-            );
-            b.text(x + 35., y + 103., tag, 16., false, t.muted);
-            if active {
-                b.icon(x + 434., y + 74., '\u{e73e}', 24., t.accent);
-            }
+            b.text(x + 34., y + height * 0.36, label, 24., true, t.fg);
+            b.text(x + 35., y + height * 0.70, tag, 16., false, t.muted);
+            b.icon(x + 436., y + height * 0.5, '\u{e76c}', 16., t.muted);
             if hit.clicked() {
                 if self.hosted {
                     send(&format!("locale:{tag}"));
@@ -1044,7 +1049,12 @@ mod tests {
         }
         click(&mut app, 410., 560., &[]);
         assert!(app.language_open);
-        click(&mut app, 410., 507., &["locale:en"]);
+        i18n::select("zh-Hans");
+        click(&mut app, 940., 345., &["locale:en"]);
+        click(&mut app, 940., 685., &["locale:es"]);
+        i18n::select("es");
+        click(&mut app, 410., 345., &["locale:zh-Hans"]);
+        i18n::select("zh-Hans");
         click(&mut app, 1100., 172., &[]);
         assert!(!app.language_open);
         app.frame.theme = "Dark".into();

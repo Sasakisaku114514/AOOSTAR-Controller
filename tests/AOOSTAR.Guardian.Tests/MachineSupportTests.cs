@@ -25,8 +25,7 @@ public sealed class MachineSupportTests
         Assert.Equal(key, MachineCatalog.Devices.Detect(product));
         Assert.Equal(token, MachineCatalog.DetectCpu(name));
         bool viewOnly = key is "gody" or "godz" or "gem12intel" or "aoostarintel" or
-            "god77" or "god78" or "god88" or "r1" or "r7" or "wtrpro" or "wtrmaxamd" or "wtrmaxintel" or
-            "mn58" or "g5" or "ta95x3d";
+            "wtrmaxamd" or "wtrmaxintel" or "g5";
         Assert.Equal(viewOnly, MachineCatalog.ViewOnly(key));
         bool intel = token is "n100" or "n150" or "1235u" or "125h" or "155h" or "12900hk" or "13900h";
         Assert.Equal(viewOnly || intel || token == "5825u", MachineCatalog.ViewOnly(key, token));
@@ -91,8 +90,7 @@ public sealed class MachineSupportTests
     [InlineData("GEM12+ i9-12900HK", "gem12intel")]
     [InlineData("AOOSTAR WTR MAX AMD Ryzen 7 PRO 8845HS", "wtrmaxamd")]
     [InlineData("NAS WTR MAX Intel Core i5-1235U", "wtrmaxintel")]
-    [InlineData("N150 WTR PRO", "wtrpro")]
-    [InlineData("R7 5825U", "r7")]
+    [InlineData("AOOSTAR G5 5825U", "g5")]
     [InlineData("AMD R7 5825U", "auto")]
     [InlineData("R7 7840HS", "auto")]
     [InlineData("WTR MAX", "auto")]
@@ -101,6 +99,35 @@ public sealed class MachineSupportTests
     [InlineData("GODZ 7435H", "godz")]
     public void DownloadCenterLabelsIdentifyProductsWithoutGuessingFromProcessor(string name, string token) =>
         Assert.Equal(token, MachineCatalog.Devices.Detect(name));
+
+    [Fact]
+    public void PickerKeepsEachSeriesTogetherEvenWhenAModelIsDetected()
+    {
+        var models = MachineCatalog.ForPicker("gem12pluspro").ToArray();
+        Assert.Equal(21, models.Length);
+        var families = models.GroupBy(m => m.Series).ToArray();
+        Assert.Equal(models, families.SelectMany(g => g));
+        Assert.Equal(["MACO", "GEM12", "WORK", "WTR", "G-FLIP", "NEX", "GT37", "GEM10", "GOD", "G5"],
+            families.Select(g => g.Key));
+        Assert.Equal(["wtrmaxamd", "wtrmaxintel"], models.Where(m => m.Series == "WTR").Select(m => m.Token));
+        Assert.Equal(7, models.Count(m => m.Series == "GEM12"));
+    }
+
+    [Theory]
+    [InlineData("god77", "GOD77 7735HS")]
+    [InlineData("god78", "GOD78 7840HS")]
+    [InlineData("god88", "GOD88 8845HS")]
+    [InlineData("r1", "R1 N100")]
+    [InlineData("r7", "R7 5825U")]
+    [InlineData("wtrpro", "N150 WTR PRO")]
+    [InlineData("mn58", "MN58 5800U")]
+    [InlineData("ta95x3d", "TA95X3D 9955HX3D")]
+    public void RetiredModelsAreNotSelectableOrInferred(string token, string product)
+    {
+        Assert.DoesNotContain(MachineCatalog.All, m => m.Token == token);
+        Assert.Equal(MachineModel.Auto, MachineModelTokens.FromToken(token));
+        Assert.Equal("auto", MachineCatalog.Devices.Detect(product));
+    }
 
     [Fact]
     public void MixedGem10KeepsAmdControlAndMarksOnlyTheIntelOption()

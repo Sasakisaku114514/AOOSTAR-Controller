@@ -35,6 +35,7 @@
     <sys:String x:Key="S.Language.Japanese">日本語</sys:String>
     <sys:String x:Key="S.Language.German">Deutsch</sys:String>
     <sys:String x:Key="S.Language.Russian">Русский</sys:String>
+    <sys:String x:Key="S.Language.Spanish">Español</sys:String>
     <sys:String x:Key="S.Language.Chinese">简体中文</sys:String>
     <sys:String x:Key="S.Language.English">English</sys:String>
 

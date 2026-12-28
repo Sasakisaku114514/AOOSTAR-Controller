@@ -34,6 +34,7 @@
   <sys:String x:Key="S.Language.Japanese">日本語</sys:String>
   <sys:String x:Key="S.Language.German">Deutsch</sys:String>
   <sys:String x:Key="S.Language.Russian">Русский</sys:String>
+  <sys:String x:Key="S.Language.Spanish">Español</sys:String>
   <sys:String x:Key="S.Language.Chinese">簡體中文</sys:String>
   <sys:String x:Key="S.Language.English">English</sys:String>
   <sys:String x:Key="S.Tray.Tip">AOOSTAR Controller · 顯示與觸控</sys:String>

@@ -630,7 +630,10 @@ fn main() -> eframe::Result {
         .with_mouse_passthrough(capsule)
         .with_resizable(!docked && !capsule);
     if capsule {
-        viewport = viewport.with_transparent(true).with_maximize_button(false);
+        viewport = viewport
+            .with_taskbar(false)
+            .with_transparent(true)
+            .with_maximize_button(false);
     }
     if small && (capsule || !has("--hosted")) && !has("--passive") {
         viewport = viewport.with_always_on_top();
@@ -652,7 +655,9 @@ fn main() -> eframe::Result {
         },
         options,
         Box::new(|cc| {
-            taskbar_icon(cc);
+            if !capsule {
+                taskbar_icon(cc);
+            }
             Ok(Box::new(Desktop::new(&cc.egui_ctx)))
         }),
     )

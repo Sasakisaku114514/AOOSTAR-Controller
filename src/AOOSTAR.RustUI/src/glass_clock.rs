@@ -445,7 +445,7 @@ mod tests {
         assert_eq!(caption(&time, Some(&info)), "12月24日周四 · 丙午年冬月十六");
         i18n::select("zh-Hant");
         assert!(caption(&time, Some(&info)).contains("週四"));
-        for lang in ["en", "de", "ja", "ru"] {
+        for lang in ["en", "de", "ja", "ru", "es"] {
             i18n::select(lang);
             assert_eq!(caption(&time, Some(&info)), caption(&time, None));
         }

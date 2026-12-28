@@ -50,6 +50,6 @@ public sealed class NativeSmartDetail(IStorageSmartSource source) : ISmartDetail
             info.PowerOnHours, info.PowerCycles, info.HostReadBytes, info.HostWrittenBytes, info.TemperatureCelsius,
             info.Health switch { SmartHealthKind.Ok => "Good", SmartHealthKind.Bad => "Bad",
                 SmartHealthKind.Warning => "Warning", _ => null },
-            null, remaining, info.UnsafeShutdowns, info.MediaErrors, matches[0].Attributes));
+            null, remaining, info.UnsafeShutdowns, info.MediaErrors, matches[0].Attributes, info.TransferMode));
     }
 }
