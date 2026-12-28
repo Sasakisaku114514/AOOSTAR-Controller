@@ -807,6 +807,7 @@
     <sys:String x:Key="S.Usb.Original">Исходный</sys:String>
     <sys:String x:Key="S.Usb.Power">Питание экрана</sys:String>
     <sys:String x:Key="S.Usb.TooLarge">GIF слишком большой. Выберите более короткий файл до 16 МБ или уменьшите разрешение.</sys:String>
+    <sys:String x:Key="S.Usb.PickerFailed">Не удалось открыть окно выбора файла. Повторите попытку.</sys:String>
     <sys:String x:Key="S.Usb.Invalid">Не удалось прочитать GIF. Проверьте формат и права доступа.</sys:String>
     <sys:String x:Key="S.Usb.RemoveFailed">Не удалось удалить локальную копию. Повторите попытку.</sys:String>
     <sys:String x:Key="S.Usb.Title">USB-экран</sys:String>

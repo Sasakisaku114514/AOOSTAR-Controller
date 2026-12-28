@@ -95,6 +95,11 @@ public sealed class GemGifTests
         {
             File.WriteAllBytes(source, Clip((0, 1, 1, 9), (1, 1, 1, 9)));
             Assert.Equal(2, store.Load(source).Count);
+            File.WriteAllBytes(source, Clip((0, 1, 1, 9)));
+            Assert.Throws<OperationCanceledException>(() => store.Load(source, new CancellationToken(true)));
+            Assert.Throws<InvalidDataException>(() => store.Load("relative.gif"));
+            Assert.Throws<InvalidDataException>(() => store.Load(source + ".txt"));
+            Assert.Equal(2, store.Load().Count);
             File.WriteAllText(source, "invalid");
             Assert.Throws<InvalidDataException>(() => store.Load(source));
             Assert.Equal(2, store.Load().Count);

@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.Win32;
 using AOOSTAR.Adapters.UsbPanel;
 using AOOSTAR.UI.Services.Diagnostics;
 using AOOSTAR.Domain;
@@ -35,6 +34,24 @@ internal sealed partial class MainWindow
         _ => GifScale.Fit
     };
     private string _gifError = "";
+    private bool _gifImporting;
+
+    private async Task ImportGifAsync(string path)
+    {
+        if (_gifImporting || _exiting || GemTarget is not { } target) return;
+        _gifImporting = true;
+        _gifError = "";
+        try
+        {
+            SendDesktopState(null, EventArgs.Empty);
+            if (await LoadGifAsync(path) && GemTarget == target) SelectGif(true);
+        }
+        finally
+        {
+            _gifImporting = false;
+            if (!_exiting) SendDesktopState(null, EventArgs.Empty);
+        }
+    }
 
     private void SelectGif(bool enabled)
     {
@@ -49,7 +66,10 @@ internal sealed partial class MainWindow
     {
         try
         {
-            var decoded = await Task.Run(() => GifStore.Load(path));
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(PageToken);
+            deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            var token = deadline.Token;
+            var decoded = await Task.Run(() => GifStore.Load(path, token), token).WaitAsync(token);
             if (_exiting) return false;
             _gif = decoded;
             _hasGif = true;
@@ -74,16 +94,8 @@ internal sealed partial class MainWindow
         if (op == "stop") { _ = _gem.StopAsync(); return; }
         if (GemTarget is not { } target || _exiting) return;
         if (op is "screen-on" or "screen-off") { _gem.SetEnabled(op == "screen-on"); return; }
-        if (op == "gif-import")
-        {
-            var dialog = new OpenFileDialog
-            {
-                Title = T("Usb.Import"), Filter = "GIF (*.gif)|*.gif",
-                CheckFileExists = true, Multiselect = false, AddToRecent = false
-            };
-            if (dialog.ShowDialog() == true && await LoadGifAsync(dialog.FileName)) SelectGif(true);
-            return;
-        }
+        if (op == "gif-picker-error") { _gifError = "Usb.PickerFailed"; return; }
+        if (_gifImporting && (op is "gif-remove" or "gif-use" || op.StartsWith("theme-", StringComparison.Ordinal))) return;
         if (op == "gif-remove" && _hasGif)
         {
             try { GifStore.Remove(); }

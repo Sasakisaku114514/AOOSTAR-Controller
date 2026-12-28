@@ -771,6 +771,7 @@
     <sys:String x:Key="S.Usb.Original">原始大小</sys:String>
     <sys:String x:Key="S.Usb.Power">小螢幕電源</sys:String>
     <sys:String x:Key="S.Usb.TooLarge">動圖過大，請選擇 16 MB 內的短動畫，或降低解析度。</sys:String>
+    <sys:String x:Key="S.Usb.PickerFailed">無法開啟檔案選擇視窗，請重試。</sys:String>
     <sys:String x:Key="S.Usb.Invalid">無法讀取 GIF，請檢查檔案格式和存取權限。</sys:String>
     <sys:String x:Key="S.Usb.RemoveFailed">無法移除本機副本，請稍後再試。</sys:String>
     <sys:String x:Key="S.Usb.Title">USB 小螢幕</sys:String>

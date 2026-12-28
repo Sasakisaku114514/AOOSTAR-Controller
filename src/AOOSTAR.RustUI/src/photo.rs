@@ -15,18 +15,13 @@ pub struct Photo {
     pub png: Vec<u8>,
 }
 pub type Import = Result<Option<Photo>, &'static str>;
-fn pick(owner: usize) -> Result<Option<PathBuf>, &'static str> {
+type PickResult = Result<Option<PathBuf>, &'static str>;
+pub(super) type GifPicker = Receiver<PickResult>;
+
+fn pick(owner: usize, title: &str, filter: &str) -> PickResult {
     let mut name = vec![0u16; 32768];
-    let filter: Vec<u16> = format!(
-        "{} (JPG, PNG, BMP)\0*.jpg;*.jpeg;*.png;*.bmp\0\0",
-        crate::i18n::tr("图片文件")
-    )
-    .encode_utf16()
-    .collect();
-    let title: Vec<u16> = crate::i18n::tr("导入小屏背景")
-        .encode_utf16()
-        .chain(Some(0))
-        .collect();
+    let filter: Vec<u16> = filter.encode_utf16().collect();
+    let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
     let mut info = OPENFILENAMEW {
         lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: owner as _,
@@ -54,6 +49,21 @@ fn pick(owner: usize) -> Result<Option<PathBuf>, &'static str> {
     Ok(Some(OsString::from_wide(&name[..len]).into()))
 }
 
+// Capture the foreground renderer's HWND on its UI thread, before starting the worker.
+pub(super) fn pick_gif(ctx: Context, title: String) -> GifPicker {
+    let owner = unsafe { GetActiveWindow() } as usize;
+    let (tx, rx) = channel();
+    if owner != 0 {
+        let _ = std::thread::Builder::new()
+            .name("panel-gif-picker".into())
+            .spawn(move || {
+                let _ = tx.send(pick(owner, &title, "GIF (*.gif)\0*.gif\0\0"));
+                ctx.request_repaint();
+            });
+    }
+    rx
+}
+
 pub fn begin(ctx: Context) -> Receiver<Import> {
     let locale = crate::i18n::active().0;
     let owner = unsafe { GetActiveWindow() } as usize;
@@ -62,7 +72,12 @@ pub fn begin(ctx: Context) -> Receiver<Import> {
         .name("wallpaper".into())
         .spawn(move || {
             crate::i18n::select(locale);
-            let result = pick(owner).and_then(|choice| choice.map(|p| load(&p)).transpose());
+            let filter = format!(
+                "{} (JPG, PNG, BMP)\0*.jpg;*.jpeg;*.png;*.bmp\0\0",
+                crate::i18n::tr("图片文件")
+            );
+            let result = pick(owner, crate::i18n::tr("导入小屏背景"), &filter)
+                .and_then(|choice| choice.map(|p| load(&p)).transpose());
             let _ = tx.send(result);
             ctx.request_repaint();
         });

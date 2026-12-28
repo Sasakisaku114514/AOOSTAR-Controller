@@ -807,6 +807,7 @@
     <sys:String x:Key="S.Usb.Original">原寸</sys:String>
     <sys:String x:Key="S.Usb.Power">パネル電源</sys:String>
     <sys:String x:Key="S.Usb.TooLarge">GIF が大きすぎます。16 MB 以下の短い動画にするか、解像度を下げてください。</sys:String>
+    <sys:String x:Key="S.Usb.PickerFailed">ファイル選択画面を開けませんでした。もう一度お試しください。</sys:String>
     <sys:String x:Key="S.Usb.Invalid">GIF を読み込めません。ファイル形式とアクセス権を確認してください。</sys:String>
     <sys:String x:Key="S.Usb.RemoveFailed">ローカルコピーを削除できませんでした。もう一度お試しください。</sys:String>
     <sys:String x:Key="S.Usb.Title">USB パネル</sys:String>

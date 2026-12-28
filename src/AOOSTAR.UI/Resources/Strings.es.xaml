@@ -741,6 +741,7 @@
     <sys:String x:Key="S.Usb.Original">Tamaño original</sys:String>
     <sys:String x:Key="S.Usb.Power">Alimentación del panel</sys:String>
     <sys:String x:Key="S.Usb.TooLarge">GIF demasiado grande. Usa uno más corto de menos de 16 MB o reduce la resolución.</sys:String>
+    <sys:String x:Key="S.Usb.PickerFailed">No se pudo abrir el selector de archivos. Vuelve a intentarlo.</sys:String>
     <sys:String x:Key="S.Usb.Invalid">No se pudo leer el GIF. Revisa el formato y los permisos del archivo.</sys:String>
     <sys:String x:Key="S.Usb.RemoveFailed">No se pudo eliminar la copia local. Inténtalo de nuevo.</sys:String>
     <sys:String x:Key="S.Usb.Title">Panel USB</sys:String>

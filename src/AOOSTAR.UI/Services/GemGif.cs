@@ -202,8 +202,13 @@ internal sealed class PanelGifStore(string directory)
     private readonly string _path = Path.Combine(directory, "panel.gif");
     internal bool Exists => File.Exists(_path);
 
-    internal GemGif Load(string? import = null)
+    internal GemGif Load(string? import = null, CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
+        if (import != null && (!Path.IsPathFullyQualified(import) ||
+            !string.Equals(Path.GetExtension(import), ".gif", StringComparison.OrdinalIgnoreCase) ||
+            import.StartsWith(@"\\.\", StringComparison.Ordinal) || import.StartsWith(@"\\?\", StringComparison.Ordinal)))
+            throw new InvalidDataException();
         byte[] data;
         using (var file = File.OpenRead(import ?? _path))
         {
@@ -211,13 +216,16 @@ internal sealed class PanelGifStore(string directory)
             data = new byte[(int)file.Length];
             file.ReadExactly(data);
         }
+        token.ThrowIfCancellationRequested();
         var gif = GemGif.Decode(data);
+        token.ThrowIfCancellationRequested();
         if (import == null) return gif;
         Directory.CreateDirectory(directory);
         string temp = Path.Combine(directory, Path.GetRandomFileName());
         try
         {
             File.WriteAllBytes(temp, data);
+            token.ThrowIfCancellationRequested();
             File.Move(temp, _path, true);
         }
         finally { File.Delete(temp); }

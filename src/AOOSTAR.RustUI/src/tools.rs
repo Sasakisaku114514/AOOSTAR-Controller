@@ -100,6 +100,7 @@ pub(super) struct Tools {
     feedback: String,
     pub editor: fan::Editor,
     pending: Option<Instant>,
+    gif_picker: Option<photo::GifPicker>,
 }
 
 impl Tools {
@@ -287,7 +288,9 @@ impl Tools {
                 b.center_fit_raw(rect.shrink(7. * s), &a.label, 15., a.active, fg);
             }
             if enabled && hit.clicked() && (toggle || !a.active) {
-                if a.confirm.is_empty() {
+                if self.page == "usb-panel" && op == "gif-import" {
+                    self.gif_picker = Some(photo::pick_gif(ui.ctx().clone(), a.label.clone()));
+                } else if a.confirm.is_empty() {
                     self.trigger(c, op);
                 } else {
                     self.confirm = Some(a.clone());
@@ -296,8 +299,40 @@ impl Tools {
         }
     }
 
+    fn poll_gif_picker(&mut self) {
+        let Some(picker) = &self.gif_picker else {
+            return;
+        };
+        let result = match picker.try_recv() {
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            result => result,
+        };
+        self.gif_picker = None;
+        if self.page != "usb-panel" || matches!(result, Ok(Ok(None))) {
+            return;
+        }
+        let path = match result {
+            Ok(Ok(Some(path))) => path.into_os_string().into_string().ok(),
+            _ => None,
+        };
+        // Keep the request within the host's line limit. Cancellation never sends a command.
+        let request = path.map(|text| {
+            format!(
+                "ui:{}",
+                json!({"page":"usb-panel","op":"gif-import","text":text})
+            )
+        });
+        if let Some(op) = request.filter(|s| s.len() <= 16000) {
+            send(&op);
+            self.pending = Some(Instant::now());
+        } else {
+            send(r#"ui:{"page":"usb-panel","op":"gif-picker-error"}"#);
+        }
+    }
+
     fn can_trigger(&self, c: &Console, a: &Action) -> bool {
         a.enabled
+            && (a.op != "gif-import" || self.gif_picker.is_none())
             && !c.busy
             && self
                 .pending
@@ -606,6 +641,9 @@ impl Tools {
     ) {
         let t = b.t;
         let s = b.s;
+        if live && self.page == c.page && !c.busy && c.prompt.is_none() {
+            self.poll_gif_picker();
+        }
         let revision = c.layout.map(|l| l.revision);
         if revision != self.revision {
             self.offset = None;
@@ -1126,6 +1164,43 @@ mod tests {
             assert!(!app.tools.active() && app.page == Page::Storage);
             SENT.with_borrow(|sent| assert_eq!(sent.as_slice(), ["view-close"]));
         }
+    }
+
+    #[test]
+    fn gif_picker_only_submits_once_after_selection_and_releases_on_cancel_or_failure() {
+        crate::SENT.with_borrow_mut(Vec::clear);
+        let mut tools = Tools::default();
+        tools.open("usb-panel");
+        let (tx, rx) = std::sync::mpsc::channel();
+        tools.gif_picker = Some(rx);
+        tools.poll_gif_picker();
+        assert!(tools.pending.is_none());
+        tx.send(Ok(None)).unwrap();
+        tools.poll_gif_picker();
+        assert!(tools.gif_picker.is_none());
+        assert!(crate::SENT.with_borrow(Vec::is_empty));
+        let (tx, rx) = std::sync::mpsc::channel();
+        tools.gif_picker = Some(rx);
+        drop(tx);
+        tools.poll_gif_picker();
+        assert!(tools.gif_picker.is_none());
+        assert!(
+            crate::SENT
+                .with_borrow_mut(Vec::pop)
+                .unwrap()
+                .contains("gif-picker-error")
+        );
+        let (tx, rx) = std::sync::mpsc::channel();
+        tools.gif_picker = Some(rx);
+        let path = r"C:\demo\panel 1.gif";
+        tx.send(Ok(Some(path.into()))).unwrap();
+        tools.poll_gif_picker();
+        tools.poll_gif_picker();
+        let cmd = crate::SENT.with_borrow_mut(Vec::pop).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&cmd[3..]).unwrap();
+        assert_eq!(value["op"], "gif-import");
+        assert_eq!(value["text"], path);
+        assert!(crate::SENT.with_borrow(Vec::is_empty));
     }
 
     #[test]

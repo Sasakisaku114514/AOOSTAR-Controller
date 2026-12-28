@@ -807,6 +807,7 @@
     <sys:String x:Key="S.Usb.Original">Originalgröße</sys:String>
     <sys:String x:Key="S.Usb.Power">Display ein</sys:String>
     <sys:String x:Key="S.Usb.TooLarge">GIF zu groß. Kürzere Datei unter 16 MB oder niedrigere Auflösung wählen.</sys:String>
+    <sys:String x:Key="S.Usb.PickerFailed">Die Dateiauswahl konnte nicht geöffnet werden. Bitte erneut versuchen.</sys:String>
     <sys:String x:Key="S.Usb.Invalid">GIF nicht lesbar. Format und Zugriffsrechte prüfen.</sys:String>
     <sys:String x:Key="S.Usb.RemoveFailed">Lokale Kopie konnte nicht entfernt werden. Erneut versuchen.</sys:String>
     <sys:String x:Key="S.Usb.Title">USB-Display</sys:String>

@@ -281,13 +281,13 @@ internal sealed partial class MainWindow
                 status = T(_gifError.Length > 0 ? _gifError : _gem.StatusKey(target));
                 Preference("Usb.Theme", target.DisplayName, "theme-Spring", "theme-Summer", "theme-Autumn", "theme-Winter", "theme-Gaming");
                 foreach (var theme in Enum.GetValues<GemTheme>())
-                    Btn("theme-" + theme, "Usb." + theme, active: !_useGif && theme == _gemTheme);
+                    Btn("theme-" + theme, "Usb." + theme, !_gifImporting, active: !_useGif && theme == _gemTheme);
                 Preference("Usb.Gif", _gif is { } gif ? $"{gif.SourceWidth} × {gif.SourceHeight}"
                     : _hasGif ? T("Usb.Saved") : "960 × 376", "gif-import", "gif-use", "gif-remove");
-                Btn("gif-import", _hasGif ? "Usb.Replace" : "Usb.Import");
+                Btn("gif-import", _gifImporting ? "Common.Pending" : _hasGif ? "Usb.Replace" : "Usb.Import", !_gifImporting);
                 var canPause = _useGif && _gem.Active && _gif is { Count: > 1 };
-                Btn("gif-use", canPause && !_gifPaused ? "Usb.Pause" : "Usb.Play", _hasGif && (!_useGif || canPause), _useGif);
-                Btn("gif-remove", "Usb.Remove", _hasGif);
+                Btn("gif-use", canPause && !_gifPaused ? "Usb.Pause" : "Usb.Play", !_gifImporting && _hasGif && (!_useGif || canPause), _useGif);
+                Btn("gif-remove", "Usb.Remove", !_gifImporting && _hasGif);
                 if (_useGif)
                 {
                     Preference("Usb.Scale", "", "size-Fit", "size-Fill", "size-Original");
@@ -490,6 +490,12 @@ internal sealed partial class MainWindow
         if (a.page != _page || !CanPark || _working || _switchingMode) return;
         if (ViewOnly && (a.page is "fan" or "power" || a.op is "ask" or "always" or "never")) return;
         if (_fanChoice?.Source == ModeSource.Touch && _page is "fan" or "power") CancelFanDialog();
+        // A slow file or decoder must not take the shared lock for all tool pages.
+        if (a is { page: "usb-panel", op: "gif-import" })
+        {
+            await ImportGifAsync(a.text);
+            return;
+        }
         _working = true;
         _notice = "";
         void Run(ICommand cmd, object? arg = null)

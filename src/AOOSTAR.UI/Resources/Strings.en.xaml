@@ -808,6 +808,7 @@
     <sys:String x:Key="S.Usb.Original">Original size</sys:String>
     <sys:String x:Key="S.Usb.Power">Panel power</sys:String>
     <sys:String x:Key="S.Usb.TooLarge">GIF too large. Try a shorter file under 16 MB or a lower resolution.</sys:String>
+    <sys:String x:Key="S.Usb.PickerFailed">Could not open the file picker. Try again.</sys:String>
     <sys:String x:Key="S.Usb.Invalid">Could not read this GIF. Check its format and file permissions.</sys:String>
     <sys:String x:Key="S.Usb.RemoveFailed">Could not remove the local copy. Try again.</sys:String>
     <sys:String x:Key="S.Usb.Title">USB panel</sys:String>
