@@ -69,7 +69,7 @@ The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection 
 
 Download the installer and `SHA256SUMS.txt` from [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1). **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Read and accept the usage notice on first launch.
 
-[Installation and build guide](docs/COMMUNITY.en.md) · [Third-party notices and credits](THIRD-PARTY-NOTICES.en.md) · [Dependency index](docs/DEPENDENCIES.en.md)
+[Installation and build guide](docs/COMMUNITY.en.md) · [Third-party notices and credits](THIRD-PARTY-NOTICES.en.md) · [USB panel GIF credits](THIRD-PARTY-NOTICES.en.md#usb-panel-artwork-credits) · [Dependency index](docs/DEPENDENCIES.en.md)
 
 <a name="许可范围"></a>
 

@@ -51,3 +51,7 @@
 - **[PawnIO](https://pawnio.eu/)** 由 namazso 及贡献者维护。感谢 [PawnIO](https://github.com/namazso/PawnIO)、[PawnIO.Modules](https://github.com/namazso/PawnIO.Modules) 和 PawnIOLib。程序从 LibreHardwareMonitor 读取 RyzenSMU 模块。开源驱动使用 GPL v2 或更高版本并含接口例外，模块和用户态库见相应 LGPL 条款。官方签名二进制有[单独的发行说明](https://github.com/namazso/PawnIO.Modules/wiki/Using-PawnIO-Modules#licensing-considerations)。本仓库不提供驱动安装器。
 - **[CrystalDiskInfo](https://github.com/hiyohiyo/CrystalDiskInfo)** 由 hiyohiyo（Crystal Dew World）及贡献者开发。旧版调用接口与报告解析器保留为兼容性测试资料，不编入当前服务。当前版本直接向 Windows 查询硬盘健康信息，无需运行 CrystalDiskInfo。主程序采用 [MIT](https://crystalmark.info/en/software/crystaldiskinfo/crystaldiskinfo-license/)。本仓库未附带 Shizuku 版可执行文件、主题、语音、配套 DLL 或真实磁盘记录。
 - **[RyzenAdj](https://github.com/FlyGoat/RyzenAdj)** 由 FlyGoat 及贡献者维护，采用 LGPL-3.0。感谢其公开的处理器功率接口与数据布局资料。[SmuMailbox.cs](src/AOOSTAR.Adapters.Smu/PawnIo/SmuMailbox.cs) 和 [PowerDefaults.cs](src/AOOSTAR.Domain/Power/PowerDefaults.cs) 标出了参考位置。此源码包未附带 RyzenAdj 的 C 源文件、摘录或二进制文件。
+
+## 小屏动图借物说明
+
+USB 小屏《AI 娘一起上班》系列动图的角色造型参考了 **ZipZipPipe** 在哔哩哔哩发布的[《所有的AI们，和OpenCode》](https://www.bilibili.com/opus/1233069202138464289)。工作室场景和角色动作是为小屏重新创作的。仓库和社区版安装包均未收录原图或动图。
