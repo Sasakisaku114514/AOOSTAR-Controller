@@ -99,6 +99,12 @@ impl Graphics {
             || self.choice.starts_with("rotate")
             || self.cards.first().is_some_and(|c| !c.integrated)
     }
+    pub fn show_picker(&self) -> bool {
+        self.unsaved
+            || self.cards.len() > 1
+            || self.choice.starts_with("card-")
+            || self.choice.starts_with("rotate")
+    }
     pub fn can_apply(&self, choice: &str) -> bool {
         choice
             .strip_prefix("card-")
@@ -131,12 +137,13 @@ impl Graphics {
         .enumerate()
         {
             let r = b.r(x + i as f32 * step, y, step - gap, h);
-            let hit = b.hit(&format!("gpu-source-{i}"), r);
+            let available = compact || i == 0 || self.cards.len() > 1;
+            let hit = available.then(|| b.hit(&format!("gpu-source-{i}"), r));
             let on = selected == value || selected.is_empty() && i == 0;
             b.rect(
                 r,
                 10.,
-                if on || hit.hovered() {
+                if on || hit.as_ref().is_some_and(|h| h.hovered()) {
                     t.subtle
                 } else if !compact {
                     t.bg
@@ -147,14 +154,25 @@ impl Graphics {
             if on {
                 b.stroke(r, 10., t.accent);
             }
+            let caption = if compact || i == 0 {
+                tr(label).to_owned()
+            } else {
+                crate::i18n::phrase("每 {} 秒轮换", &[label.trim_end_matches(" s")])
+            };
             b.center_fit(
                 r.shrink(b.s * 5.),
-                label,
+                &caption,
                 if compact { 16. } else { 19. },
                 on,
-                if on { t.accent } else { t.fg },
+                if on {
+                    t.accent
+                } else if available {
+                    t.fg
+                } else {
+                    t.muted
+                },
             );
-            if hit.clicked() {
+            if hit.is_some_and(|h| h.clicked()) {
                 change = Some(value.into());
             }
         }
@@ -269,11 +287,22 @@ impl Desktop {
     pub(super) fn graphics_page(&mut self, b: &Board) {
         let t = b.t;
         b.panel(b.r(251., 91., 996., 677.));
-        b.text(282., 143., "显卡来源", 26., true, t.fg);
+        b.text(282., 126., "选择监控显卡", 25., true, t.fg);
+        b.fit(
+            b.r(282., 148., 730., 34.),
+            "只切换监控数据，不影响游戏或应用使用的显卡。",
+            16.,
+            false,
+            t.muted,
+        );
         if b.act("gpu-back", b.r(1035., 120., 177., 48.), "返回", false)
             || b.ui.input(|i| i.key_pressed(eframe::egui::Key::Escape))
         {
             self.graphics_open = false;
+            return;
+        }
+        if !self.live_pipe() {
+            b.center(749., 420., "等待设备服务", 20., true, t.muted);
             return;
         }
         let online = self.online();
@@ -282,6 +311,7 @@ impl Desktop {
                 .graphics
                 .picker(b, false, &mut self.graphics_page, None, online)
             && self.hosted
+            && (self.frame.graphics.unsaved || choice != self.frame.graphics.choice)
         {
             send(&format!("gpu-source:{choice}"));
         }
@@ -292,6 +322,24 @@ impl Desktop {
 mod tests {
     use super::*;
     use std::time::Instant;
+    #[test]
+    fn only_offer_selection_for_multiple_cards_or_to_recover_a_preference() {
+        let mut gpu: Graphics =
+            serde_json::from_str(r#"{"choice":"auto","cards":[{"id":"a","integrated":false}]}"#)
+                .unwrap();
+        assert!(!gpu.show_picker());
+        gpu.choice = "card-b".into();
+        assert!(gpu.show_picker());
+        assert!(!gpu.can_apply("card-b"));
+        gpu.cards.clear();
+        assert!(gpu.show_picker() && gpu.can_apply("auto"));
+        gpu.choice = "rotate10".into();
+        assert!(gpu.show_picker());
+        gpu.choice = "auto".into();
+        assert!(!gpu.show_picker());
+        gpu.unsaved = true;
+        assert!(gpu.show_picker());
+    }
     #[test]
     fn switching_keeps_metrics_coherent_and_clears_the_previous_trace() {
         let ctx = eframe::egui::Context::default();

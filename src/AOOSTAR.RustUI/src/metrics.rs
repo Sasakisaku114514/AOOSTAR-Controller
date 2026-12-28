@@ -8,11 +8,8 @@ use std::{
 use windows_sys::Win32::{
     Foundation::FILETIME,
     Graphics::Gdi::{DISPLAY_DEVICEW, EnumDisplayDevicesW},
-    Storage::FileSystem::GetDiskFreeSpaceExW,
     System::{
-        SystemInformation::{
-            GetSystemDirectoryW, GetTickCount64, GlobalMemoryStatusEx, MEMORYSTATUSEX,
-        },
+        SystemInformation::{GetTickCount64, GlobalMemoryStatusEx, MEMORYSTATUSEX},
         Threading::GetSystemTimes,
     },
 };
@@ -419,23 +416,12 @@ fn memory() -> Option<(f64, f64)> {
 }
 const GIB: f64 = 1073741824.;
 fn system_disk() -> Option<(char, f64, f64)> {
-    let mut dir = [0u16; 512];
-    // SAFETY: sizes are in UTF-16 code units. Never enumerate removable drives.
-    let len = unsafe { GetSystemDirectoryW(dir.as_mut_ptr(), dir.len() as u32) } as usize;
-    if !(3..dir.len()).contains(&len) || dir[1] != 58 || dir[2] != 92 {
-        return None;
-    }
-    let (mut total, mut free) = (0, 0);
-    if unsafe { GetDiskFreeSpaceExW(dir.as_ptr(), std::ptr::null_mut(), &mut total, &mut free) }
-        == 0
-        || total == 0
-    {
-        return None;
-    }
+    let letter = crate::storage::system_letter()?;
+    let space = crate::storage::volume_space(letter)?;
     Some((
-        char::from_u32(dir[0] as u32)?,
-        total.checked_sub(free)? as f64 / GIB,
-        total as f64 / GIB,
+        letter,
+        (space.total - space.free) as f64 / GIB,
+        space.total as f64 / GIB,
     ))
 }
 fn brand() -> String {

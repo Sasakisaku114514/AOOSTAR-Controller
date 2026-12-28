@@ -96,9 +96,7 @@ impl Desktop {
             let r = b.r(16., cy - 23., 186., 46.);
             let response = b.hit(name, r);
             if response.clicked() {
-                self.picking = false;
-                self.tools.close();
-                self.page = page;
+                self.navigate(page);
             }
             let active = self.page == page;
             if active || response.hovered() {
@@ -314,8 +312,7 @@ impl Desktop {
             self.card_header(b, x + 24., 610., glyph, name, tint);
             b.icon(x + 285., 610., '\u{e76c}', 15., t.muted);
             if hit.clicked() {
-                self.picking = false;
-                self.page = page;
+                self.navigate(page);
             }
             match i {
                 0 => {
@@ -399,12 +396,7 @@ impl Desktop {
                 "处理器详情",
                 "cpu",
             ),
-            Page::Storage => (
-                "系统盘",
-                "系统卷容量与设备健康状态",
-                "所有物理盘与分区",
-                "storage",
-            ),
+            Page::Storage => return self.storage_page(b),
             Page::Cooling => (
                 "散热与风扇",
                 "设备控制由本机服务执行，保留温控保护和固件回退。",
@@ -425,9 +417,7 @@ impl Desktop {
         b.panel(header);
         b.text(282., 139., name, 25., true, t.fg);
         b.text(282., 191., desc, 16., false, t.muted);
-        if matches!(self.page, Page::Monitor | Page::Storage)
-            && b.act("open", b.r(1017., 143., 198., 50.), button, true)
-        {
+        if self.page == Page::Monitor && b.act("open", b.r(1017., 143., 198., 50.), button, true) {
             self.route(action)
         }
         if self.page == Page::Monitor {
@@ -450,8 +440,9 @@ impl Desktop {
                 b.area(b.r(x + 28., 407., 432., 95.), hist, c);
             }
             b.panel(b.r(251., 558., 996., 210.));
+            let choose_gpu = self.hosted && self.live_pipe() && self.frame.graphics.show_picker();
             b.fit(
-                b.r(282., 585., 536., 43.),
+                b.r(282., 585., if choose_gpu { 506. } else { 734. }, 43.),
                 if self.frame.graphics.configured() {
                     self.frame.graphics.name()
                 } else {
@@ -461,12 +452,12 @@ impl Desktop {
                 true,
                 t.fg,
             );
-            if self.hosted
+            if choose_gpu
                 && b.act(
                     "choose-gpu",
-                    b.r(838., 585., 180., 44.),
-                    "显卡来源",
-                    self.frame.graphics.multi(),
+                    b.r(807., 585., 211., 44.),
+                    "选择监控显卡",
+                    true,
                 )
             {
                 self.graphics_open = true;
@@ -501,19 +492,6 @@ impl Desktop {
             .cooling_metrics()
             .map(|(title, key, unit)| (title, self.reading(key, unit)));
         let (left, right, hint, footer) = match self.page {
-            Page::Storage => {
-                let (used, free) = if let Some((_, a, m)) = self.live.disk {
-                    (format!("{a:.1} GB"), format!("{:.1} GB", m - a))
-                } else {
-                    ("—".into(), "—".into())
-                };
-                (
-                    ("已用容量", used),
-                    ("可用容量", free),
-                    "系统卷容量来自 Windows。物理盘健康状态以设备报告为准。",
-                    "物理盘详细信息",
-                )
-            }
             Page::Cooling => (
                 primary,
                 secondary,
@@ -544,18 +522,6 @@ impl Desktop {
         }
         b.panel(b.r(251., 520., 996., 247.));
         b.text(282., 573., footer, 20., true, t.fg);
-        if self.page == Page::Storage {
-            if b.act(
-                "view-smart",
-                b.r(282., 602., 275., 51.),
-                "查看 SMART 与分区",
-                true,
-            ) {
-                self.route("storage");
-            }
-            b.text(282., 697., hint, 16., false, t.muted);
-            return;
-        }
         let state = if !self.service_connected() {
             "设备服务未连接"
         } else {

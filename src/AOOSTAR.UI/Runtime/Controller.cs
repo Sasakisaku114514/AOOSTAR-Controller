@@ -226,14 +226,27 @@ internal sealed partial class MainWindow : Window
                     _hub.Publish(snapshot, Environment.TickCount64);
                 }
                 else _hub.Invalidate();
-                if (_page == "cpu") _cpu.Apply(result);
-                if (_page == "gpu") _gpu.Apply(result);
-                if (_page == "storage") _storage.Apply(result);
+                ApplyDetailSnapshot(result);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception ex) { _hub.Invalidate(); UiLog.Write("sample", ex.GetType().Name); }
             try { await Task.Delay(Math.Clamp(_refreshIntervalMs, 250, 5000), ct); }
             catch (OperationCanceledException) { break; }
+        }
+    }
+
+    private void ApplyDetailSnapshot(UiReadResult<SensorSnapshot> result)
+    {
+        switch (_page)
+        {
+            case "cpu": _cpu.Apply(result); break;
+            case "gpu": _gpu.Apply(result); break;
+            case "storage":
+                _storage.Apply(result);
+                if (result.Status == UiReadStatus.Ok && result.Value is { Readings.Count: > 0 } &&
+                    _storage.SelectedPartition == null && _storage.Partitions.Count == 1)
+                    _storage.SelectPartitionCommand.Execute(_storage.Partitions[0].Key);
+                break;
         }
     }
 
@@ -360,11 +373,13 @@ internal sealed partial class MainWindow : Window
         return true;
     }
 
+    private SensorSnapshot? RecentSnapshot =>
+        Environment.TickCount64 - _hub.PublishAt <= Math.Clamp(_refreshIntervalMs, 1000, 5000) * 3 ? _hub.Last : null;
+
     private void SendDesktopState(object? sender, EventArgs args)
     {
         if (_desktop is null) return;
-        var snapshot = Environment.TickCount64 - _hub.PublishAt <= Math.Clamp(_refreshIntervalMs, 1000, 5000) * 3
-            ? _hub.Last : null;
+        var snapshot = RecentSnapshot;
         var gem = GemTarget;
         if (_gem.Active && !_gem.Matches(gem)) _ = _gem.StopAsync();
         string power = _power.CurrentPowerText;
@@ -703,6 +718,9 @@ internal sealed partial class MainWindow : Window
         }
         _page = action;
         _notice = "";
+        if (action is "cpu" or "gpu" or "storage" && RecentSnapshot is { Readings.Count: > 0 } current)
+            ApplyDetailSnapshot(UiReadResult<SensorSnapshot>.Ok(
+                SnapshotHub.Current(current, DateTimeOffset.UtcNow, _refreshIntervalMs)));
         if (action == "power") _power.RequestRangeProbe();
         if (DesktopHost.SettingsTarget(action) is { } section)
         {

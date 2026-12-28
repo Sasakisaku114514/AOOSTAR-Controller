@@ -219,8 +219,6 @@ CPU 占用	CPU 使用率	CPU usage	CPU 使用率	CPU-Auslastung	Загрузка
 处理器与内存	處理器與記憶體	CPU and memory	CPU とメモリ	CPU und RAM	Процессор и память
 实时占用与最近 60 次采样	即時使用率與最近 60 次取樣	Live usage · last 60 samples	使用率と直近 60 回の測定値	Live-Auslastung · letzte 60 Messungen	Загрузка за последние 60 замеров
 处理器详情	處理器詳細資料	CPU details	CPU 詳細	CPU-Details	Подробнее о CPU
-系统卷容量与设备健康状态	系統磁碟區容量與裝置健康狀態	System volume and drive health	システム容量とドライブの状態	Systemvolume und Laufwerkszustand	Объём системного раздела и состояние диска
-所有物理盘与分区	所有實體磁碟與分割區	Drives & partitions	ディスクとパーティション	Laufwerke & Partitionen	Диски и разделы
 散热与风扇	散熱與風扇	Cooling and fans	冷却とファン	Kühlung und Lüfter	Охлаждение и вентиляторы
 设备控制由本机服务执行，保留温控保护和固件回退。	本機服務執行控制，保留溫度保護與韌體接管。	Local control with thermal protection and firmware fallback.	本体サービスによる温度保護と自動復帰。	Lokale Steuerung mit Temperaturschutz und Firmware-Rückfall.	Локальная служба защищает от перегрева и возвращает управление прошивке.
 功率与能效	功率與能效	Power and efficiency	電力と効率	Leistung und Effizienz	Мощность и эффективность
@@ -233,13 +231,17 @@ GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
 已用显存	已用顯示記憶體	VRAM used	使用 VRAM	VRAM belegt	Занято VRAM
 已用容量	已用容量	Space used	使用容量	Belegt	Занято
 可用容量	可用容量	Free space	空き容量	Verfügbar	Свободно
-系统卷容量来自 Windows。物理盘健康状态以设备报告为准。	系統容量取自 Windows，實體磁碟健康狀態依裝置報告。	Windows reports volume size. Drive health comes from the device.	容量は Windows、健康状態はドライブの報告に基づきます。	Kapazität laut Windows. Zustand laut Laufwerk.	Объём сообщает Windows, состояние — сам диск.
-物理盘详细信息	實體磁碟詳細資料	Drive details	物理ディスク詳細	Laufwerkdetails	Сведения о диске
 选择安静、平衡或性能档位，也可以编辑风扇曲线。	在風扇控制頁選擇模式或編輯自訂曲線。	Choose Quiet, Balanced or Performance, or edit the fan curve.	静音、バランス、パフォーマンスを選ぶか、ファンカーブを編集できます。	Lüfterprofil auswählen oder eigene Kurve bearbeiten.	Выберите профиль или настройте кривую вентилятора.
 风扇控制权	風扇控制權	Fan control	ファン制御	Lüftersteuerung	Управление кулером
 处理器温度	處理器溫度	CPU temperature	CPU 温度	CPU-Temperatur	Температура CPU
-查看 SMART 与分区	檢視 SMART 與分割區	SMART & partitions	SMART とパーティション	SMART & Partitionen	SMART и разделы
-显卡来源	顯示卡來源	GPU source	GPU の選択	GPU-Auswahl	Выбор GPU
+选择监控显卡	選擇監控顯示卡	Choose GPU to monitor	監視する GPU を選択	GPU zum Überwachen wählen	Выбрать GPU для мониторинга
+只切换监控数据，不影响游戏或应用使用的显卡。	只切換監控資料，不影響遊戲或應用程式使用的顯示卡。	This changes the readings shown here. Games and apps keep using the same GPU.	表示するデータだけが変わります。ゲームやアプリが使用する GPU は変わりません。	Nur die Messwerte wechseln. Spiele und Apps verwenden weiterhin dieselbe GPU.	Меняются только показания. Игры и приложения продолжат использовать тот же GPU.
+每 {} 秒轮换	每 {} 秒輪播	Cycle every {} s	{} 秒ごとに切替	Alle {} s wechseln	Смена каждые {} с
+本地存储	本機儲存空間	Local storage	ローカルストレージ	Lokaler Speicher	Локальное хранилище
+物理盘与 SMART	實體磁碟與 SMART	Drives & SMART	ディスクと SMART	Laufwerke & SMART	Диски и SMART
+本地分区	本機磁碟區	Local volumes	ローカルボリューム	Lokale Volumes	Локальные тома
+已读取 {} / {} 个分区	已讀取 {} / {} 個磁碟區	Volumes read  {} / {}	読み取り済み  {} / {}	Erfasste Volumes  {} / {}	Прочитано томов  {} / {}
+未读取到本地分区	未讀取到本機磁碟區	No local volumes available	ローカルボリュームがありません	Keine lokalen Volumes verfügbar	Локальные тома недоступны
 显卡未连接	顯示卡未連接	GPU disconnected	GPU 未接続	GPU getrennt	GPU отключён
 自动	自動	Auto	自動	Auto	Авто
 暂无可用显卡	尚無可用顯示卡	No GPU available	GPU がありません	Keine GPU verfügbar	Нет доступных GPU

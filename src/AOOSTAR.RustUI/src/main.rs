@@ -14,6 +14,7 @@ mod panel_data;
 mod personal;
 mod photo;
 mod picker;
+mod storage;
 mod tools;
 mod touch;
 mod views;
@@ -45,6 +46,7 @@ const MENU: [(Page, char, &str); 7] = [
 ];
 struct Desktop {
     live: Stats,
+    storage: storage::Storage,
     displays: devices::Displays,
     hosted: bool,
     inbox: Inbox,
@@ -210,6 +212,7 @@ impl Desktop {
             page,
             graphics_open: initial.as_deref() == Some("graphics"),
             graphics_page: 0,
+            storage: storage::Storage::default(),
             language_open: initial.as_deref() == Some("language"),
             logo,
             picking: initial.as_deref() == Some("models"),
@@ -331,7 +334,6 @@ impl Desktop {
             return;
         }
         self.last_navigation = nav.sequence;
-        self.tools.close();
         let page = match nav.destination.as_str() {
             "monitor" => Page::Monitor,
             "storage" => Page::Storage,
@@ -339,7 +341,14 @@ impl Desktop {
             "settings" => Page::Settings,
             _ => return,
         };
+        self.navigate(page);
+    }
+
+    fn navigate(&mut self, page: Page) {
+        self.tools.close();
         self.picking = false;
+        self.language_open = false;
+        self.graphics_open = false;
         self.page = page;
     }
 

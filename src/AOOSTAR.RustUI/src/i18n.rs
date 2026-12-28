@@ -176,6 +176,7 @@ mod tests {
             include_str!("touch.rs"),
             include_str!("touch/power.rs"),
             include_str!("views.rs"),
+            include_str!("storage.rs"),
             include_str!("tools.rs"),
             include_str!("confirmation.rs"),
             include_str!("fan.rs"),

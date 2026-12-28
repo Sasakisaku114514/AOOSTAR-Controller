@@ -116,6 +116,11 @@ internal sealed partial class MainWindow
         var layout = s.NativeLayout;
         switch (_page)
         {
+            case "cpu" or "gpu" or "storage" when RecentSnapshot is not { Readings.Count: > 0 }:
+                title = _page switch { "cpu" => "CPU", "gpu" => "GPU", _ => "S.M.A.R.T." };
+                if (_page == "gpu") Cmd("rescan", "Gpu.Refresh", _gpu.RefreshAdaptersCommand);
+                status = T("Empty.NoData");
+                break;
             case "cpu":
                 title = _cpu.CpuModelText;
                 Row(T("Cpu.Usage"), _cpu.Load.Text);
@@ -129,6 +134,8 @@ internal sealed partial class MainWindow
                 title = "GPU   /   " + T("Gpu.Detail");
                 Cmd("rescan", "Gpu.Refresh", _gpu.RefreshAdaptersCommand);
                 status = _gpu.RefreshHint;
+                if (string.IsNullOrWhiteSpace(status) && !_gpu.Adapters.Any(g => !g.IsVirtual))
+                    status = T("Gpu.None");
                 foreach (var g in _gpu.Adapters)
                 {
                     if (g.IsVirtual) continue;
@@ -147,8 +154,9 @@ internal sealed partial class MainWindow
             case "storage":
                 title = "S.M.A.R.T.";
                 var disk = _storage.SelectedPartition;
+                if (_storage.Partitions.Count == 0) status = T("Storage.Empty");
                 foreach (var part in _storage.Partitions)
-                    Row(part.Name, Join(part.ModelText, part.CapacityDetailText), "disk", part.Index, part.Key == disk?.Key);
+                    Row(part.Name, Join(part.ModelText, part.TotalText), "disk", part.Index, part.Key == disk?.Key);
                 if (disk != null)
                 {
                     status = Join(_storage.DetailLoading ? T("Common.Pending") : "", _storage.DetailErrorText, _storage.DetailIdentityWarningText);

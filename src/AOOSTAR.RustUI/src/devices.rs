@@ -984,13 +984,34 @@ mod tests {
         click(&mut app, 1030., 647., &["panel-off"]);
         app.frame.device.as_mut().unwrap().panel_on = Some(false);
         click(&mut app, 1030., 647., &["panel-on"]);
-        app.page = Page::Monitor;
+        app.navigate(Page::Monitor);
+        app.received = Some(std::time::Instant::now());
+        app.frame.online = true;
+        app.frame.graphics = serde_json::from_str(
+            r#"{"choice":"auto","active":"a","cards":[{"id":"a","integrated":true}]}"#,
+        )
+        .unwrap();
         draw(&mut app, vec![]);
+        click(&mut app, 913., 601., &[]);
+        assert!(!app.graphics_open);
+        app.frame.graphics = serde_json::from_str(
+            r#"{"choice":"auto","active":"a","cards":[{"id":"a","integrated":true},{"id":"b"}]}"#,
+        )
+        .unwrap();
         click(&mut app, 913., 601., &[]);
         assert!(app.graphics_open);
         click(&mut app, 1110., 224., &["gpu-source:rotate20"]);
         click(&mut app, 1120., 146., &[]);
         assert!(!app.graphics_open);
+        click(&mut app, 913., 601., &[]);
+        click(&mut app, 77., 219., &[]);
+        assert!(!app.graphics_open);
+        click(&mut app, 1102., 608., &["gpu"]);
+        click(&mut app, 77., 274., &["view-close"]);
+        assert!(app.page == Page::Storage);
+        click(&mut app, 1102., 147., &["storage"]);
+        click(&mut app, 77., 274., &["view-close"]);
+        assert!(!app.tools.active());
         app.page = Page::Settings;
         draw(&mut app, vec![]);
         click(&mut app, 400., 710., &["account"]);
