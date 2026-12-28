@@ -109,6 +109,9 @@ impl Profile {
     }
 
     pub fn cpu_summary(&self, query: &str, local: &str) -> String {
+        if self.id == "gem12pro" && query.trim().is_empty() {
+            return "Zen 3+ / Zen 4 / Zen 5".into();
+        }
         fn cpu_key(value: &str) -> String {
             value
                 .chars()

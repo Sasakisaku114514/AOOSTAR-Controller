@@ -168,7 +168,7 @@ GPU 温度	GPU 溫度	GPU temp	GPU 温度	GPU-Temp.	Темп. GPU	Temp. GPU
 自动识别	自動辨識	Automatic	自動認識	Automatisch	Автовыбор	Automático
 已选  {}	已選  {}	Selected  {}	選択中  {}	Gewählt  {}	Выбрано  {}	Selección  {}
 已启用	已啟用	Active	使用中	Aktiv	Активно	Activo
-恢复自动	恢復自動	Use auto	自動に戻す	Automatik	Автовыбор	Usar detección automática
+恢复自动	恢復自動	Use auto	自動に戻す	Automatik	Автовыбор	Detección auto.
 没有找到匹配的机型	沒有符合的機型	No matching models	該当するモデルなし	Keine Treffer	Совпадений нет	No se encontraron modelos
 当前无法读取机型目录	目前無法讀取機型目錄	Model list unavailable	モデル一覧を取得できません	Modellliste nicht verfügbar	Список недоступен	Lista de modelos no disponible
 清除筛选	清除篩選	Clear filters	条件を解除	Filter löschen	Сброс фильтра	Borrar filtros

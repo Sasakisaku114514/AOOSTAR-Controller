@@ -1,4 +1,4 @@
-# 1.1.0 model and BIOS coverage
+# 1.1.1 model and BIOS coverage
 
 **English** · [简体中文](#简体中文) · [USB panels](usb-panel-1.1.en.md)
 

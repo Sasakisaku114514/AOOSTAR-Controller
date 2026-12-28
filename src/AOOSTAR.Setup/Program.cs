@@ -328,7 +328,7 @@ internal static class Program
             });
 
             return InstallWithUi(
-                "preview-install.cmd", "1.1.0", previewRoot, previewDecision, null, false);
+                "preview-install.cmd", "1.1.1", previewRoot, previewDecision, null, false);
         }
 
         string extractDir = Path.Combine(

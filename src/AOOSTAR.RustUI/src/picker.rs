@@ -231,9 +231,8 @@ impl Chooser {
         };
         b.fit(b.r(305., 218., 230., 40.), &title, 18., true, t.fg);
         b.fit(b.r(548., 218., 524., 40.), &info, 15., false, t.muted);
-        b.center(
-            1172.,
-            238.,
+        b.center_fit(
+            b.r(1080., 218., 154., 40.),
             if auto { "已启用" } else { "恢复自动" },
             15.,
             true,
@@ -421,9 +420,8 @@ impl Chooser {
             )
         };
         b.fit(b.r(252., 748., 815., 40.), message, 14., false, color);
-        b.text(
-            1137.,
-            768.,
+        b.center_fit(
+            b.r(1080., 748., 167., 40.),
             &crate::i18n::phrase(
                 "{} / {} 款",
                 &[&n.to_string(), &f.profiles.len().to_string()],
@@ -498,6 +496,11 @@ mod tests {
         frame.detected = "gt37".into();
         let mut picker = Chooser::default();
         assert_eq!(picker.list(&frame)[0].id, "gem12plus");
+        let mut pro = frame.profiles[0].clone();
+        pro.id = "gem12pro".into();
+        pro.cpus = "8845HS / PRO 8845HS / HX370 / 6900HX".into();
+        assert_eq!(pro.cpu_summary("", "6850H"), "Zen 3+ / Zen 4 / Zen 5");
+        assert!(pro.cpu_summary("8845HS", "").starts_with("8845HS"));
         picker.family = "GEM12".into();
         assert_eq!(picker.list(&frame).len(), 2);
         picker.query = "7840HS".into();
