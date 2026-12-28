@@ -93,6 +93,8 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
     }
 
     /// <summary>读回容差（百分点），用于诊断与测试断言。</summary>
+    public bool MaintainCooling { get; init; }
+
     public double ReadbackTolerancePercent => _readbackTolerancePercent;
 
     /// <inheritdoc />
@@ -371,7 +373,7 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
         // ③ 是否可写。没有转速反馈 → 明确拒绝，绝不静默成功。
         if (channel.TachIndex is null)
         {
-            if (channel.RollbackOnFailure && channel.Mode == FanChannelMode.Software)
+            if (!MaintainCooling && channel.RollbackOnFailure && channel.Mode == FanChannelMode.Software)
             {
                 channel.SetDefault();
                 return Failed(ErrorCode.WriteVerifyFailed, lower);
@@ -379,7 +381,7 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
             return Failed(ErrorCode.ControlUnavailable, lower);
         }
 
-        if (!channel.RollbackOnFailure)
+        if (MaintainCooling || !channel.RollbackOnFailure)
             return ApplyAndVerify(hardware, channel, percent, lower, upper);
 
         // The pair is a single write transaction. Roll back inside the same
@@ -404,7 +406,8 @@ public sealed class SuperIoFanControlProvider : IFanControlProvider
         // ④ 限斜率兜底（SDS §3.4）。基线必须是刚刷新的硬件读数；被夹住不是失败：
         //    如实回报夹后的值，调用方拿它当下一拍基线。
         hardware.Refresh();
-        var applied = ApplySlope(percent, channel, lower, upper);
+        var applied = MaintainCooling && percent == 100 && upper >= 100
+            ? 100 : ApplySlope(percent, channel, lower, upper);
 
         // ⑤ 写 → 立即刷新 → 读回。写和读回在同一次门占用内完成，中间不会插进回退（SDS §5.1）。
         //    applied 已经在量化域里算好，因此这里下发的就是「已量化」的值。

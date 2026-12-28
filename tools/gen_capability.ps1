@@ -120,13 +120,13 @@ foreach ($key in @('FR-02.cpu','FR-02.mem','FR-02.gpu.load','FR-03.inventory','F
 }
 foreach ($key in $writeFeatures.Keys) {
     $pilot[$key] = $features[$key].Clone()
-    $pilot[$key].gateReport = '1.0.6 field test, live identity and hardware checks required, pending unit validation'
+    $pilot[$key].gateReport = '1.1.0 test build, requires matching CPU and hardware checks, pending unit validation'
 }
 $pilot['FR-06.fan.manual'].reason = '样机测试，按实际风扇反馈开放一路控制'
 $pilot['FR-05.power.limit'].reason = '样机测试，按实机处理器和机型选择功率档位并回读'
 $priority = 220
 foreach ($sku in @('MACO','MACO PRO','MACO-L','MACO L','MACO-L BOARD','WORK','WORK AI PC',
-                    'GT37','GT37 AI370','GEM12','GEM12+','GEM12+ PRO','GEM12+PRO','GEM12 PLUS PRO')) {
+                    'GT37','GT37 AI370','GEM10','GEM12','GEM12 MAX','GEM12+','GEM12 PRO','GEM12 PRO MAX','GEM12+ PRO')) {
     $doc.entries += [ordered]@{
         priority = $priority
         match = [ordered]@{

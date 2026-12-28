@@ -12,6 +12,26 @@ namespace AOOSTAR.UI;
 
 internal sealed partial class MainWindow
 {
+    private static readonly string? BuildNumber = typeof(MainWindow).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyFileVersionAttribute), false)
+        .OfType<System.Reflection.AssemblyFileVersionAttribute>().FirstOrDefault()?.Version;
+    private const string IssueUrl = "https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues";
+    private static readonly string FeedbackEmail = string.Empty;
+
+    private static void OpenFeedbackDestination(string op)
+    {
+        string destination = op switch
+        {
+            "issues" => IssueUrl,
+            "email" when FeedbackEmail.Length > 0 => "mailto:" + FeedbackEmail,
+            "folder" => System.IO.Directory.CreateDirectory(DiagnosticReport.DirectoryPath).FullName,
+            _ => ""
+        };
+        if (destination.Length == 0) return;
+        using var handle = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo(destination) { UseShellExecute = true });
+    }
+
     private string _afterCancel = "";
     private LayoutOffset? _pendingOffset;
     private string _ad = "";
@@ -54,10 +74,20 @@ internal sealed partial class MainWindow
     private bool _working;
     private string _cloudStatus = "";
     private static string T(string key) => LocalizerHost.Current.Get("S." + key);
-    private bool WritableNow => Connected && CanPark && !App.ReadOnly && !_fan.IsProtected && !_power.IsApplying &&
+    private bool ViewOnly => ProcessorName.Value?.Contains("Intel", StringComparison.OrdinalIgnoreCase) == true ||
+        AOOSTAR.Domain.MachineCatalog.ViewOnly(_settings.DetectedProfileToken, _settings.DetectedCpuToken) ||
+        AOOSTAR.Domain.MachineCatalog.ViewOnly(_settings.DeviceToken);
+    private bool WritableNow => !_fan.IsProtected && ControlReady;
+    private bool BootPreferenceReady => !ViewOnly && Connected && CanPark && !_switchingMode && _power.IsAutoApplyEnabled;
+    private bool PowerLimited => !_fan.CanPreparePower && (_fan.PowerRestricted || _power.Reduction is not null);
+    private PowerModes AvailableModes(bool ready) =>
+        _power.Modes(ready, _fan.PowerRestricted, _fan.CanPreparePower);
+    private CustomPowerRange? EditablePower(bool ready) =>
+        _power.CustomRange(ready, _fan.PowerRestricted, _fan.CanPreparePower);
+    private bool ControlReady => !ViewOnly && Connected && !_fan.ControlBusy && CanPark && !App.ReadOnly && !_power.IsApplying &&
         Environment.TickCount64 - _hub.PublishAt <= Math.Clamp(_refreshIntervalMs, 1000, 5000) * 3 &&
         DesktopHost.Fresh(_hub.Last, "cpu.temperature.package", DateTimeOffset.UtcNow, _refreshIntervalMs);
-    private object BuildConsole(bool writable)
+    private object BuildConsole(bool ready)
     {
         List<object> rows = [];
         List<object> actions = [];
@@ -68,6 +98,8 @@ internal sealed partial class MainWindow
             if (rows.Count < 96 && !string.IsNullOrWhiteSpace(value))
                 rows.Add(new { label, value, op, index, active });
         }
+        void Preference(string key, string value, params string[] controls) =>
+            rows.Add(new { label = T(key), value, op = "", index = 0, active = false, controls });
         void Btn(string op, string key, bool enabled = true, bool active = false, string confirm = "") =>
             actions.Add(new { op, label = T(key), enabled = enabled && !_working, active,
                 confirm = confirm == "" ? "" : T(confirm) });
@@ -75,6 +107,9 @@ internal sealed partial class MainWindow
             Btn(op, key, enabled && command.CanExecute(null), confirm: confirm);
         string Join(params string?[] parts) => string.Join("   ·   ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
         var s = _settings;
+        bool limited = PowerLimited;
+        bool writable = ready && !_fan.IsProtected;
+        var custom = _page == "power" ? EditablePower(ready && !_working) : null;
         var f = _fan;
         var p = _power;
         var api = CloudClient.Current;
@@ -150,19 +185,26 @@ internal sealed partial class MainWindow
                         }
                 }
                 break;
+            case "power" or "fan" when ViewOnly:
+                title = T("FanConsent.MonitorOnly");
+                status = s.MachineProfileSummary;
+                break;
             case "power":
-                title = T("Power.Custom");
-                status = p.IsApplying ? T("Power.Applying") : Join(p.StatusSlotText, _notice);
-                if (status.Length == 0 && !writable) status = T(Connected ? "Error.ControlUnavailable" : "Power.Hint.NotConnected");
-                Row(T("Power.Tiers"), p.CurrentPowerText);
-                Row(T("Power.Custom"), p.RangeText);
-                Btn("power-silent", "Power.Tier.Quiet", writable && p.CanApplyFromDesktop, p.IsQuietActive);
-                Btn("power-balanced", "Power.Tier.Balanced", writable && p.CanApplyFromDesktop, p.IsBalancedActive);
-                Btn("power-performance", "Power.Tier.Performance", writable && p.CanApplyFromDesktop, p.IsPerformanceActive);
-                Row(T("Power.AutoRestore.Check"), p.AutoApplyStateText);
-                Cmd("watts", "Power.Apply", p.ApplyCustomCommand, writable && p.CanApplyFromDesktop && p.HasRange);
-                Btn("boot", "Power.AutoRestore.Check", writable && p.IsAutoApplyEnabled && p.IsAutoApplyKnown, p.AutoApplyOnBoot);
-                if (p.UndoVisible) Cmd("undo", "Fan.Revert", p.UndoCommand, writable);
+                title = T("Power.Tiers");
+                var modes = AvailableModes(ready);
+                status = Join(LinkNotice, p.StatusSlotText, _notice);
+                if (status.Length == 0 && !ready && !_switchingMode)
+                    status = T(Connected ? "Error.ControlUnavailable" : "Power.Hint.NotConnected");
+                if (status.Length == 0 && limited) status = T("Power.Reduction");
+                Row(T("Overview.Status.PowerMode"), p.CurrentPowerText);
+                Btn("power-silent", "Power.Tier.Quiet", modes.silent, p.IsQuietActive);
+                Btn("power-balanced", "Power.Tier.Balanced", modes.balanced, p.IsBalancedActive);
+                Btn("power-performance", "Power.Tier.Performance", modes.performance, p.IsPerformanceActive);
+                Btn("power-custom", "Power.Tier.Custom", custom.HasValue, p.IsCustomActive);
+                Preference("Power.AutoRestore.Check", p.AutoApplyStateText, "boot");
+                Cmd("watts", "Power.Apply", p.ApplyCustomCommand, custom.HasValue);
+                Btn("boot", "Power.AutoRestore.Check", BootPreferenceReady, p.AutoApplyOnBoot);
+                if (p.UndoVisible) Cmd("undo", "Fan.Revert", p.UndoCommand, ready && !limited);
                 break;
             case "fan":
                 title = T("Fan.CurveTitle");
@@ -171,21 +213,26 @@ internal sealed partial class MainWindow
                 Row(T("Fan.OwnerLabel"), Join(f.ModeText, f.StrategyText, f.StatusText));
                 Row("RPM", Join(f.RpmText, f.CurrentTempText, f.MappedDutyText));
                 Row(T("Fan.CurveTitle"), Join(f.RangeText, f.AppliedSummaryText));
-                Btn("fan-silent", "Fan.Preset.Silent", writable && f.CanPickPreset, f.IsSilentPresetActive);
-                Btn("fan-balanced", "Fan.Preset.Standard", writable && f.CanPickPreset, f.IsBalancedPresetActive);
-                Btn("fan-performance", "Fan.Preset.Strong", writable && f.CanPickPreset, f.IsPerformancePresetActive);
-                Cmd("take", "Fan.Takeover", f.TakeoverCommand, writable);
-                Cmd("return", "Fan.ReturnFirmware", f.ReturnCommand, !App.ReadOnly && !p.IsApplying, "Fan.ReturnConfirm");
+                Btn("fan-silent", "Fan.Preset.Silent", ready && f.CanPickPreset, f.IsSilentPresetActive);
+                Btn("fan-balanced", "Fan.Preset.Standard", ready && f.CanPickPreset, f.IsBalancedPresetActive);
+                Btn("fan-performance", "Fan.Preset.Strong", ready && f.CanPickPreset, f.IsPerformancePresetActive);
+                if (f.CanUnlockFan)
+                    Cmd("unlock", "Fan.Takeover", f.TakeoverCommand, ready);
+                else
+                    Cmd("take", "Fan.Takeover", f.TakeoverCommand, writable);
+                Cmd("return", "Fan.ReturnFirmware", f.ReturnCommand, !App.ReadOnly && !_switchingMode && !p.IsApplying);
                 Cmd("curve", "Fan.Apply", f.ApplyCurveCommand, writable);
-                Cmd("new", "Fan.NewProfile", f.NewProfileCommand);
-                Cmd("save", "Fan.Save", f.SaveProfileCommand);
-                Cmd("copy", "Fan.SaveAs", f.SaveAsProfileCommand);
+                Btn("template-silent", "Fan.Preset.Silent", f.CanAdjust);
+                Btn("template-balanced", "Fan.Preset.Standard", f.CanAdjust);
+                Btn("template-performance", "Fan.Preset.Strong", f.CanAdjust);
+                Cmd("save", "Fan.Save", f.SaveProfileCommand, f.CanEditPoints);
+                Cmd("copy", "Fan.SaveAs", f.SaveAsProfileCommand, f.CanEditPoints && f.SelectedProfile != null);
                 Cmd("revert", "Fan.Revert", f.RevertProfileCommand);
                 Cmd("delete", "Fan.Delete", f.DeleteProfileCommand, confirm: "Fan.DeleteConfirm");
                 foreach (var pt in f.CurvePoints) points.Add(new { x = pt.TempC, y = pt.DutyPercent });
                 int n = 0;
                 foreach (var profile in f.Profiles)
-                    Row(T("Fan.Profiles"), profile.Name, "profile", n++, profile == f.SelectedProfile);
+                    Row(T("Fan.ProfileName"), profile.Name, "profile", n++, profile == f.SelectedProfile);
                 break;
             case "touch":
             case "display":
@@ -219,10 +266,50 @@ internal sealed partial class MainWindow
                 }
                 if (s.CanUsePanel) Btn("move", "Platform.Move", edit && s.CanMoveWindows);
                 break;
+            case "usb-panel":
+                title = T("Usb.Title");
+                if (GemTarget is not { } target) { status = T("Usb.Missing"); break; }
+                var matched = _gem.Matches(target);
+                status = T(_gifError.Length > 0 ? _gifError : _gem.StatusKey(target));
+                Preference("Usb.Theme", target.DisplayName, "theme-Spring", "theme-Summer", "theme-Autumn", "theme-Winter", "theme-Gaming");
+                foreach (var theme in Enum.GetValues<GemTheme>())
+                    Btn("theme-" + theme, "Usb." + theme, active: !_useGif && theme == _gemTheme);
+                Preference("Usb.Gif", _gif is { } gif ? $"{gif.SourceWidth} × {gif.SourceHeight}"
+                    : _hasGif ? T("Usb.Saved") : "960 × 376", "gif-import", "gif-use", "gif-remove");
+                Btn("gif-import", _hasGif ? "Usb.Replace" : "Usb.Import");
+                var canPause = _useGif && _gem.Active && _gif is { Count: > 1 };
+                Btn("gif-use", canPause && !_gifPaused ? "Usb.Pause" : "Usb.Play", _hasGif && (!_useGif || canPause), _useGif);
+                Btn("gif-remove", "Usb.Remove", _hasGif);
+                if (_useGif)
+                {
+                    Preference("Usb.Scale", "", "size-Fit", "size-Fill", "size-Original");
+                    foreach (var scale in Enum.GetValues<GifScale>())
+                        Btn("size-" + scale, "Usb." + scale, active: scale == _gifScale);
+                }
+                if (_gem.Active)
+                {
+                    var powerOp = _gem.Enabled ? "screen-off" : "screen-on";
+                    Preference("Usb.Power", "", powerOp);
+                    Btn(powerOp, "Usb.Power", _gem.CanSwitch, _gem.Enabled);
+                    Btn("stop", "Usb.Stop", _gem.State != PanelState.Stopping);
+                }
+                else
+                {
+                    Btn("scan", "Usb.Scan", _gem.CanScan);
+                    Btn("connect", "Usb.Connect", matched && _gem.CanConnect && !App.ReadOnly);
+                    if (_gem.ShowPanelChoices(target))
+                        for (int i = 0; i < _gem.Ports.Count; i++)
+                            Row(T("Usb.Title"), $"#{i + 1}", "port", i, _gem.Port == _gem.Ports[i]);
+                }
+                break;
             case "account":
                 title = T("Platform.Account");
-                Row(T("Platform.Installed"), s.VersionText);
-                status = _working ? T("Common.Pending") : !api.Enabled ? T("Platform.Offline") : _cloudStatus;
+                Row(T("Platform.Installed"), BuildNumber ?? s.VersionText);
+                status = _working ? T("Common.Pending") : _cloudStatus.Length != 0 ? _cloudStatus : api.Enabled ? "" : T("Platform.OfflineFeedback");
+                Btn("issues", "Platform.Issues");
+                if (FeedbackEmail.Length > 0) Btn("email", "Platform.Email");
+                Cmd("report", "Settings.Diagnostics.Generate", s.GenerateReportCommand);
+                Btn("folder", "Platform.LogFolder");
                 Btn("update", "Platform.CheckUpdate", api.Enabled);
                 if (api.User == null)
                 {
@@ -242,7 +329,7 @@ internal sealed partial class MainWindow
                 title = T(_page == "hardware" ? "Settings.Diagnostics.Title" : "Settings.Display.Title");
                 Row("AOOSTAR", _ad);
                 Row(T("Settings.Machine.Title"), s.MachineProfileSummary);
-                Row(T("Platform.Installed"), s.VersionText);
+                Row(T("Platform.Installed"), BuildNumber ?? s.VersionText);
                 if (_page == "hardware")
                 {
                     Row("CPU", _cpu.CpuModelText);
@@ -262,56 +349,87 @@ internal sealed partial class MainWindow
             case "settings":
             case "language":
                 title = T("Settings.Software.Title");
-                void Preference(string key, string value, params string[] controls) =>
-                    rows.Add(new { label = T(key), value, op = "", index = 0, active = false, controls });
                 Preference("Settings.Software.AutoStart", s.AutoStartText, "start");
                 Preference("Settings.CloseConfirm.Title", "", "confirm");
                 Preference("Settings.Software.RefreshRate", s.RefreshIntervalMs + " ms", "slow", "normal", "fast");
-                Preference("Settings.FanTakeover.Title", T(s.IsFanTakeoverAlways ? "Settings.FanTakeover.Always" :
-                    s.IsFanTakeoverNever ? "Settings.FanTakeover.Never" : "Settings.FanTakeover.Ask"), "ask", "always", "never");
+                if (!ViewOnly)
+                    Preference("Settings.FanTakeover.Title", T(s.IsFanTakeoverAlways ? "Settings.FanTakeover.Always" :
+                        s.IsFanTakeoverNever ? "Settings.FanTakeover.Never" : "Settings.FanTakeover.Ask"), "ask", "always", "never");
                 Btn("release-notes", "Platform.NoticeTitle");
                 Btn("start", "Settings.Software.AutoStart", true, s.AutoStartEnabled);
                 Btn("confirm", "Settings.CloseConfirm.Title", true, s.ConfirmOnClose);
                 Btn("slow", "Settings.Software.RefreshRate.Slow", true, s.IsRefreshRateSlow);
                 Btn("normal", "Settings.Software.RefreshRate.Normal", true, s.IsRefreshRateNormal);
                 Btn("fast", "Settings.Software.RefreshRate.Fast", true, s.IsRefreshRateFast);
+                if (ViewOnly) break;
                 Btn("ask", "Settings.FanTakeover.Ask", true, s.IsFanTakeoverAsk);
-                Btn("always", "Settings.FanTakeover.Always", !App.ReadOnly, s.IsFanTakeoverAlways);
+                Btn("always", "Settings.FanTakeover.Always", !App.ReadOnly && !ViewOnly, s.IsFanTakeoverAlways);
                 Btn("never", "Settings.FanTakeover.Never", true, s.IsFanTakeoverNever);
                 break;
         }
+        var warning = FanDialog(ModeSource.Desktop);
         var prompt = _prompt switch
         {
+            "lower-fan" when warning != null => new { warning.title, warning.body, warning.yes, warning.no },
             "keep" => new { title = T(_pending == PendingKind.Mode ? "Settings.Overlay.Resolution.Title" : "Settings.Overlay.Topology.Title"),
                 body = $"{Math.Max(0, (_deadline - Environment.TickCount64 + 999) / 1000)} s", yes = T("Settings.Overlay.Keep"), no = T("Settings.Overlay.Restore") },
-            "exit" => new { title = T("Exit.Title"), body = Join(T("Exit.Body.Line1"), T("Exit.Body.Line2")), yes = T("Exit.Exit"), no = T("Action.Cancel") },
+            "exit" => new { title = T("Exit.Title"), body = T("Exit.Body.Line1") + " " + T("Exit.Body.Line2"), yes = T("Exit.Exit"), no = T("Action.Cancel") },
             "fan" => new { title = T("FanConsent.Title"), body = T("FanConsent.Hint"), yes = T("Fan.Takeover"), no = T("FanConsent.MonitorOnly") },
             _ => null
         };
         if (p.IsApplying) { _applicationStart ??= Environment.TickCount64; _warnUntil = 0; }
         else _applicationStart = null;
         long elapsed = _applicationStart is { } since ? Math.Max(0L, Environment.TickCount64 - since) / 1000 : 0;
-        return new { page = _page, title, status, rows, actions, points, prompt, question = _prompt, busy = _working || (_page == "fan" && f.BusyText.Length > 0),
-            fans_linked = _fan.Layout == FanLayout.Linked,
-            floor = f.DraftFloor, ceiling = f.DraftCeiling, manual = f.IsManual, mode = f.ShowAppliedRow ? f.AppliedSummaryText : f.ModeText,
+        return new { page = _page, monitor_only = ViewOnly, title, status, rows, actions, points, prompt, question = warning?.question ?? _prompt, busy = _switchingMode || _working || (_page == "fan" && f.BusyText.Length > 0),
+            fans_linked = _fan.Layout == FanLayout.Linked, fan_protected = f.IsProtected,
+            floor = f.DraftFloor, ceiling = f.DraftCeiling, manual = f.IsManual, mode = f.IsManual && f.StrategyText.Length > 0 ? f.StrategyText : f.ModeText,
             profile_status = _page == "fan" ? f.ProfileStatusText : "",
-            warning = Environment.TickCount64 < _warnUntil ? p.LastActionResultText : "",
+            template = f.TemplateLevel, editor_revision = f.EditorRevision, curve_applied = _page == "fan" && f.ShowsAppliedCustom,
+            issue_url = _page == "account" ? IssueUrl : "", feedback_email = _page == "account" ? FeedbackEmail : "",
+            warning = _page != "power" && Environment.TickCount64 < _warnUntil ? p.StatusSlotText : "",
             elapsed, offer = _offer, applying = p.IsApplying, progress = p.IsApplying ? T("Power.Confirming") : "",
-            min = p.SliderMinimum, max = p.SliderMaximum, watts = p.SliderWatts, editable = f.CanEditPoints,
+            min = custom?.min ?? 0, max = custom?.max ?? 0, watts = custom?.watts ?? 0,
+            editable = !ViewOnly && f.CanEditPoints,
             name = _page == "fan" ? f.ProfileName : "", signed_in = api.User != null,
             layout, offset_x = layout?.X ?? 0, offset_y = layout?.Y ?? 0,
             labels = new[] { T("Action.Back"), T("Action.Confirm"), T("Action.Cancel"), T("Platform.Email"),
                 T("Platform.Password"), T("Platform.Feedback"), T("Fan.ProfileName"), T("Settings.Display.Layout"), T("Common.Pending"), T("Power.Tiers"), T("Fan.QuickTitle"),
-                T("Fan.Profiles"), T("Fan.Takeover"), T("Curve.Axis"), T("Curve.Target"), T("Fan.AddPoint"),
+                T("Fan.NewProfile"), T("Fan.Takeover"), T("Curve.Axis"), T("Curve.Target"), T("Fan.AddPoint"),
                 T("Fan.RemovePoint"), T("Curve.Undo"), T("Curve.Redo"), T("Curve.Locked"), T("Curve.Draft"),
-                T("Curve.Drag"), T("Curve.Reset") } };
+                T("Curve.Drag"), T("Curve.Reset"), T("Fan.ReadOnlyPreset"), T("Fan.CopyTemplate"),
+                T("Fan.TemplateHint"), T("Fan.NameHint"), T("Fan.SavedProfiles"), T("Fan.EmptyProfiles"),
+                T("Platform.AccountTitle"), T("Platform.ReportTitle"), T("Platform.ReportSteps"),
+                T("Platform.ReportLogs"), T("Platform.ReportPrivacy"), T("Fan.Feedback.CurveApplied"),
+                T("Fan.DraftLabel"), T("Platform.ReportDetails"), T("Platform.NoLogin"), T("Fan.NameLimit"),
+                T("Platform.EmailHint"), T("Platform.PasswordHint") } };
     }
 
     private sealed record CurveInput(double x, double y);
     private sealed record Operation(string page, string op, int index = -1, int x = 0, int y = 0,
-        string text = "", string secret = "", string question = "", CurveInput[]? points = null);
+        string text = "", string secret = "", string question = "", CurveInput[]? points = null, long editor_revision = -1, bool? enabled = null);
 
-    private async Task HandleToolAsync(string action)
+    private async Task RequestCustomPowerAsync(int watts, ModeSource source)
+    {
+        if (_switchingMode || _working && source != ModeSource.Page ||
+            EditablePower(ControlReady) is not { } range ||
+            watts < range.min || watts > range.max)
+        {
+            if (source == ModeSource.Touch) _touchBlocked = true;
+            else _notice = T("Error.ControlUnavailable");
+            SendDesktopState(null, EventArgs.Empty);
+            return;
+        }
+        if (PowerLimited && !(_power.Reduction?.MaxWatts is int cap && watts <= cap))
+        {
+            _linkNoticeKey = "Power.Reduction";
+            SendDesktopState(null, EventArgs.Empty);
+            return;
+        }
+        _power.CustomWatts = watts.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await RequestPresetAsync("watts", "watch-power", source);
+    }
+
+    private async Task HandleToolAsync(string action, bool touchReply = false)
     {
         if (action == "request-close") { RequestClose(); return; }
         if (action == "view-close") { _page = ""; _notice = ""; _cloudStatus = ""; return; }
@@ -322,7 +440,29 @@ internal sealed partial class MainWindow
         FanCurvePoint[]? Draft() => a.points is { Length: >= FanCurve.MinPoints and <= FanCurve.MaxPoints } input &&
             input.All(p => p != null && double.IsFinite(p.x) && double.IsFinite(p.y))
             ? input.Select(p => new FanCurvePoint(p.x, p.y)).ToArray() : null;
+        if (a.op is "yes" or "no" && _fanChoice is { } choice &&
+            (choice.Source == ModeSource.Touch) == touchReply && choice.Question == a.question)
+        {
+            CancelFanDialog();
+            if (a.op == "yes" && Environment.TickCount64 < choice.Expires &&
+                (!touchReply || _touchWatch == "watch-fan"))
+                await RequestPresetAsync(choice.Action, "watch-fan", choice.Source, choice.Power);
+            SendDesktopState(null, EventArgs.Empty);
+            return;
+        }
+        if (touchReply && a is { page: "power", op: "watts" } && _touchWatch == "watch-power" && _prompt.Length == 0)
+        {
+            await RequestCustomPowerAsync(a.x, ModeSource.Touch);
+            return;
+        }
+        if (touchReply || _prompt == "lower-fan") return;
         if (a.op == "dismiss") { _offer = ""; SendDesktopState(null, EventArgs.Empty); return; }
+        if (a.op == "cancel" && a.question == "fan" && _prompt == "fan")
+        {
+            _prompt = "";
+            SendDesktopState(null, EventArgs.Empty);
+            return;
+        }
         if (a.op is "yes" or "no" && _prompt.Length > 0 && _prompt == a.question)
         {
             bool yes = a.op == "yes";
@@ -339,7 +479,9 @@ internal sealed partial class MainWindow
             SendDesktopState(null, EventArgs.Empty);
             return;
         }
-        if (a.page != _page || !CanPark || _working) return;
+        if (a.page != _page || !CanPark || _working || _switchingMode) return;
+        if (ViewOnly && (a.page is "fan" or "power" || a.op is "ask" or "always" or "never")) return;
+        if (_fanChoice?.Source == ModeSource.Touch && _page is "fan" or "power") CancelFanDialog();
         _working = true;
         _notice = "";
         void Run(ICommand cmd, object? arg = null)
@@ -354,33 +496,39 @@ internal sealed partial class MainWindow
         {
             switch (_page, a.op)
             {
-                case ("power", "power-silent" or "power-balanced" or "power-performance"):
-                case ("fan", "fan-silent" or "fan-balanced" or "fan-performance"):
-                    if (!RequestPreset(a.op, "watch-" + _page)) _notice = T("Error.ControlUnavailable");
+                case ("power", "power-silent" or "power-balanced" or "power-performance" or "undo"):
+                case ("fan", "fan-silent" or "fan-balanced" or "fan-performance" or "take" or "unlock"):
+                    await RequestPresetAsync(a.op, "watch-" + _page, ModeSource.Page);
                     break;
+                case ("usb-panel", _): await GemActionAsync(a.op, a.index); break;
                 case ("gpu", "rescan"): Run(_gpu.RefreshAdaptersCommand); break;
                 case ("storage", "disk"):
                     if (_storage.Partitions.FirstOrDefault(t => t.Index == a.index) is { } d)
                         Run(_storage.SelectPartitionCommand, d.Key);
                     break;
                 case ("storage", "retry"): Run(_storage.RetrySmartDetailCommand); break;
-                case ("power", _) when !WritableNow: _notice = T("Error.ControlUnavailable"); break;
-                case ("power", "watts") when p.CanApplyFromDesktop && p.HasRange && a.x >= p.RangeMinW && a.x <= p.RangeMaxW:
-                    p.CustomWatts = a.x.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    Run(p.ApplyCustomCommand);
+                case ("power", "boot"):
+                    if (BootPreferenceReady && a.enabled is bool enabled)
+                    {
+                        _linkNoticeKey = "";
+                        await p.SetAutoApplyOnBootAsync(enabled);
+                    }
+                    else _notice = T("Error.ControlUnavailable");
                     break;
-                case ("power", "boot") when p.IsAutoApplyEnabled && p.IsAutoApplyKnown: p.AutoApplyOnBoot = !p.AutoApplyOnBoot; break;
-                case ("power", "undo"): Run(p.UndoCommand); break;
+                case ("power", "watts"):
+                    await RequestCustomPowerAsync(a.x, ModeSource.Page);
+                    break;
                 case ("fan", "return") when !App.ReadOnly && !p.IsApplying: Run(f.ReturnCommand); break;
-                case ("fan", "take") when WritableNow: Run(f.TakeoverCommand); break;
-                case ("fan", "curve") when WritableNow && f.CanAdjust:
+                case ("fan", "template-silent" or "template-balanced" or "template-performance"):
+                    if (!f.CopyTemplate(a.op["template-".Length..])) _notice = T("Error.ControlUnavailable");
+                    break;
+                case ("fan", "curve") when WritableNow && f.CanEditPoints && a.editor_revision == f.EditorRevision:
                     if (Draft() is { } curve && f.AcceptsDraft(curve)) await f.ApplyDraftAsync(curve, PageToken);
                     else _notice = T("Fan.Feedback.CurveInvalid");
                     break;
-                case ("fan", "new"): Run(f.NewProfileCommand); break;
                 case ("fan", "profile") when f.CanAdjust && (uint)a.index < f.Profiles.Count:
                     f.SelectedProfile = f.Profiles[a.index]; break;
-                case ("fan", "save" or "copy") when f.CanAdjust && a.text.Length <= 100:
+                case ("fan", "save" or "copy") when f.CanEditPoints && a.editor_revision == f.EditorRevision && a.text.Length <= 100:
                     if (Draft() is not { } draft || !f.SetProfileDraft(draft))
                     { _notice = T("Fan.Feedback.CurveInvalid"); return; }
                     f.ProfileName = a.text;
@@ -425,7 +573,7 @@ internal sealed partial class MainWindow
                         case "normal": s.IsRefreshRateNormal = true; break;
                         case "fast": s.IsRefreshRateFast = true; break;
                         case "ask": s.IsFanTakeoverAsk = true; break;
-                        case "always" when !App.ReadOnly: s.IsFanTakeoverAlways = true; break;
+                        case "always" when !App.ReadOnly && !ViewOnly: s.IsFanTakeoverAlways = true; break;
                         case "never": s.IsFanTakeoverNever = true; break;
                         case "release-notes":
                             try { await UsageNotice.ReviewAsync(); }
@@ -436,6 +584,13 @@ internal sealed partial class MainWindow
                             break;
                         case "report": Run(s.GenerateReportCommand); break;
                     }
+                    break;
+                case ("account", "report"):
+                    await s.GenerateReportCommand.TryExecuteAsync(null);
+                    _cloudStatus = s.ReportPathText;
+                    break;
+                case ("account", "issues" or "email" or "folder"):
+                    OpenFeedbackDestination(a.op);
                     break;
                 case ("account", _):
                     var api = CloudClient.Current;

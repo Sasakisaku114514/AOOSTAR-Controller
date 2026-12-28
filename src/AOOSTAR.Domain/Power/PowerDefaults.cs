@@ -49,7 +49,6 @@ public sealed record PowerDefaults
         Presets = presets;
     }
 
-    /// <summary>SKU 匹配串（大小写不敏感、按子串匹配；370 用 <c>G-FLIP</c>，即 <c>Win32_BaseBoard.Product</c> 原串）。</summary>
     public string SkuPattern { get; }
 
     /// <summary>该行 BIOS 匹配串（点分段前缀匹配，例如 <c>1.28</c> 命中 <c>1.28.0</c>）。空串 = 不限 BIOS。</summary>
@@ -61,13 +60,6 @@ public sealed record PowerDefaults
     /// <summary>实测 CPU 的 AMD Model（CPUID leaf 1 / EAX[19:4]）；目录行必须显式声明。</summary>
     public uint CpuModel { get; init; } = uint.MaxValue;
 
-    /// <summary>
-    /// 该行要求的 CPU 型号串（忽略大小写包含匹配，如 <c>7735U</c>）；空串 = 不限。
-    /// </summary>
-    /// <remarks>
-    /// 2026-12-03：7735U 与 6850H 同 CPUID（0x19/0x44），只能靠型号串区分。
-    /// 带本模式的行必须排在通用行之前（首个命中即返回）。
-    /// </remarks>
     public string CpuNamePattern { get; init; } = string.Empty;
 
     /// <summary>硬夹下界（W）。</summary>
@@ -78,7 +70,7 @@ public sealed record PowerDefaults
 
     public double? SustainedMaxW { get; init; }
     public bool IsGt37 => SkuPattern == "GT37";
-    public bool IsNex395 => CpuFamily == 0x1A && CpuModel == 0x70 && SkuPattern == "NEX";
+    public bool IsAiMax395 => ReferenceEquals(Presets, NexPresets);
 
     // NEX exposes separate sustained and burst ceilings. A single slider controls the burst ceiling.
     public PowerLimitTarget ResolveCustomTarget(PowerLimitTarget target)
@@ -121,278 +113,94 @@ public sealed record PowerDefaults
         PowerPreset.Performance,
     };
 
-    public static IReadOnlyList<PowerDefaults> Catalog { get; } = new PowerDefaults[]
+    public string PresetTable => ReferenceEquals(Presets, Presets7735U) ? "7735u" :
+        IsGt37 ? "gt37" : IsAiMax395 ? "nex395" : "shared";
+
+    public MachineModel Board { get; init; }
+
+    private static IReadOnlyList<PowerPreset> Gt37Presets { get; } =
+    [
+        new(PowerModeKind.Quiet, "安静", 35, 35, 35) { BandOverride = (34, 36) },
+        new(PowerModeKind.Balanced, "平衡", 45, 45, 45) { BandOverride = (44, 46) },
+        new(PowerModeKind.Performance, "性能", 54, 54, 54) { BandOverride = (53, 54) },
+    ];
+
+    private static IReadOnlyList<PowerPreset> NexPresets { get; } =
+    [
+        new(PowerModeKind.Quiet, "安静", 55, 65, 80) { BandOverride = (40, 80) },
+        new(PowerModeKind.Balanced, "平衡", 85, 95, 110) { BandOverride = (80, 110) },
+        new(PowerModeKind.Performance, "性能", 120, 120, 140) { BandOverride = (110, 140) },
+    ];
+
+    public static IReadOnlyList<PowerDefaults> Catalog { get; } = BuildCatalog().ToArray();
+
+    private static IEnumerable<PowerDefaults> BuildCatalog()
     {
-        new("GT37", 30, 54, new[]
+        foreach (var machine in MachineCatalog.All.Where(m => !m.ViewOnly))
         {
-            new PowerPreset(PowerModeKind.Quiet, "安静", 35, 35, 35) { BandOverride = (34, 36) },
-            new PowerPreset(PowerModeKind.Balanced, "平衡", 45, 45, 45) { BandOverride = (44, 46) },
-            new PowerPreset(PowerModeKind.Performance, "性能", 54, 54, 54) { BandOverride = (53, 54) },
-        }) { CpuFamily = 0x1A, CpuModel = 0x24, CpuNamePattern = "HX370" },
-        new("WORK", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-            { CpuFamily = 0x19, CpuModel = 0x74, CpuNamePattern = "H255" },
-        new("WORK", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-            { CpuFamily = 0x19, CpuModel = 0x75, CpuNamePattern = "H255" },
-        new("GEM12", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-            { CpuFamily = 0x19, CpuModel = 0x74, CpuNamePattern = "8845HS" },
-        new("GEM12", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-            { CpuFamily = 0x19, CpuModel = 0x75, CpuNamePattern = "8845HS" },
-        new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-            { CpuFamily = 0x19, CpuModel = 0x74, CpuNamePattern = "8745HS" },
-        new("MACO", HardMin7735U, HardMax7735U, Presets7735U)
-            { CpuFamily = 0x19, CpuModel = 0x44, CpuNamePattern = "7735U" },
-        new("NEX", 40, 140, new[]
-        {
-            new PowerPreset(PowerModeKind.Quiet, "安静", 55, 65, 80) { BandOverride = (40, 80) },
-            new PowerPreset(PowerModeKind.Balanced, "平衡", 85, 95, 110) { BandOverride = (80, 110) },
-            new PowerPreset(PowerModeKind.Performance, "性能", 120, 120, 140) { BandOverride = (110, 140) },
-        })
-        {
-            CpuFamily = 0x1A, CpuModel = 0x70, CpuNamePattern = "Ryzen AI Max+ 395",
-            BiosPattern = "1.02", SustainedMaxW = 120,
-        },
-        // G-FLIP HX 370 的实测组合限定为 BIOS 1.28。
-        new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-        {
-            BiosPattern = "1.28",
-            CpuFamily = 0x1A,
-            CpuModel = 0x24,
-        },
+            var board = MachineModelTokens.FromToken(machine.Token);
+            foreach (var cpu in machine.Cpus)
+            {
+                if (MachineCatalog.ViewOnly(machine.Token, cpu.Token)) continue;
+                var (family, models) = FieldMachines.CpuIds(cpu.Token);
+                foreach (var model in models)
+                {
+                    PowerDefaults profile = (board, cpu.Token) switch
+                    {
+                        (MachineModel.Gt37, "hx370") => new("GT37", 30, 54, Gt37Presets),
+                        (_, "max395" or "max395s") => new(board == MachineModel.Nex395 ? "NEX" : machine.DisplayName,
+                            40, 140, NexPresets)
+                            { BiosPattern = board == MachineModel.Nex395 ? "1.02" : "", SustainedMaxW = 120 },
+                        (MachineModel.Maco or MachineModel.MacoL or MachineModel.Work, "7735u") =>
+                            new(machine.DisplayName, HardMin7735U, HardMax7735U, Presets7735U),
+                        (MachineModel.AOOSTARAmd, _) => new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
+                            { BiosPattern = cpu.Token == "hx370" ? "1.28" : "" },
+                        _ => new(machine.DisplayName, DefaultHardMinW, DefaultHardMaxW, SharedPresets),
+                    };
+                    yield return profile with
+                    {
+                        Board = board, CpuFamily = family, CpuModel = model, CpuNamePattern = cpu.Token.ToUpperInvariant()
+                    };
+                }
+            }
+        }
+    }
 
-        // MACO 的 Zen 5 配置单独匹配，不影响 G-FLIP 的 BIOS 限制。
-        new("MACO", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-
-        {
-
-            BiosPattern = string.Empty,
-
-            CpuFamily = 0x1A,
-
-            CpuModel = 0x24,   // Zen5 Strix（HX470）
-
-        },
-
-
-        // G-FLIP Zen 4 只匹配实测的 Hawk Point，不能从相近的 Phoenix 推断支持。
-        new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-        {
-            BiosPattern = string.Empty,
-            CpuFamily = 0x19,
-            CpuModel = 0x75,   // Hawk Point（204 = Ryzen 9 PRO 8945HS 实测）
-        },
-        // 7735U 和 6850H 同属 0x44，须优先匹配 7735U 的低功耗预设。
-        new("G-FLIP", HardMin7735U, HardMax7735U, Presets7735U)
-        {
-            BiosPattern = string.Empty,
-            CpuFamily = 0x19,
-            CpuModel = 0x44,
-            CpuNamePattern = "7735U",
-        },
-        // MACO Zen 4 按 CPUID 匹配。写入后须回读，异常时回滚并封锁写入。
-        new("MACO", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-        {
-            BiosPattern = string.Empty,
-            CpuFamily = 0x19,
-            CpuModel = 0x74,   // Phoenix（H255）
-        },
-        new("MACO", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-        {
-            BiosPattern = string.Empty,
-            CpuFamily = 0x19,
-            CpuModel = 0x75,   // Hawk Point（Pro8845HS / Pro8945HS）
-        },
-        // 2026-12-04：245 真机实测 6850H 的 SMBIOS Product = MACO（不是 G-FLIP）。
-        // 只放行 MACO + Rembrandt CPUID；不能把通用行改成空 SKU（会让未知 SKU 也命中，
-        // 打红 12 条安全守卫）。7735U 由上方专属行先行命中，不会落到这里。
-        new("MACO", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-        {
-            BiosPattern = string.Empty,
-            CpuFamily = 0x19,
-            CpuModel = 0x44,
-            // 型号串约束：只认 6850H，避免 SKU 兜底时误吃 7735U（同 CPUID）。
-            CpuNamePattern = "6850H",
-        },
-        new("G-FLIP", DefaultHardMinW, DefaultHardMaxW, SharedPresets)
-        {
-            BiosPattern = string.Empty,
-            CpuFamily = 0x19,
-            CpuModel = 0x44,   // Rembrandt（6900HX / 6850H）
-        },
-    };
-
-    /// <summary>按 SKU + BIOS + CPUID Family/Model 解析白名单。</summary>
-    /// <param name="sku">SMBIOS <c>BaseBoard Product</c>（或回退的机型串）。</param>
-    /// <param name="bios">BIOS 版本串。</param>
-    /// <param name="cpuFamily">CPUID leaf 1 / EAX[27:20]。同主板换 CPU 后不能继续沿用旧 SMU 口径。</param>
-    /// <param name="cpuModel">CPUID leaf 1 / EAX[19:4]（不含 stepping）；未知或未实测 CPU 一律拒绝。</param>
-    /// <param name="defaults">命中的目录行；<b>返回 false 时为 <c>null</c>，调用方只允许只读</b>。</param>
-    /// <returns>命中返回 true；未知 SKU / 未实测 BIOS / 未实测 CPU 返回 false。</returns>
-    /// <remarks>
-    /// <para>
-    /// <b>未知一律 false，不猜、不回落默认行</b>：白名单是"我方为这台机器的散热与保修负责"的凭据。
-    /// 猜一个近似 SKU 的代价是写到没实测过的机器上（可能把 35 W 的机器推到 65 W），
-    /// 而返回 false 的代价只是"这台机器功耗页只读"——后者可接受，前者不可接受。
-    /// </para>
-    /// <para>
-    /// <b>CPU 身份与 SKU/BIOS 同时匹配</b>：同一块 G-FLIP 主板换成 8945HS 后，SKU 与 BIOS 可能
-    /// 仍是 HX370 那组；少了 CPU 维度就会把 370 的功耗预设继续写到另一颗 SMU 上。
-    /// </para>
-    /// <para>
-    /// <b>输入不做过度清洗</b>：只做去首尾空白 + 内部连续空白折叠（SMBIOS 里常见双空格），
-    /// 不做大小写以外的大小写形态归一（不把 <c>-</c> 折成 <c>_</c>），因为归一规则越多，
-    /// "看起来命中但其实是另一台机器"的风险越大。
-    /// </para>
-    /// </remarks>
+    // Compatibility for callers without a CPU brand string. Never infer a shared CPUID.
     public static bool TryResolve(
-        string? sku,
-        string? bios,
-        uint cpuFamily,
-        uint cpuModel,
-        [NotNullWhen(true)] out PowerDefaults? defaults) =>
-        // 旧重载：名字未知，跳过带 CpuNamePattern 的行（保持既有测试/调用行为）。
-        TryResolveCore(sku, bios, cpuFamily, cpuModel, cpuName: null, requireCpuName: false, out defaults);
-
-    /// <summary>
-    /// 生产路径重载：额外按 CPU 型号串区分同 CPUID 的机器（2026-12-03，7735U vs 6850H）。
-    /// </summary>
-    /// <remarks>
-    /// <b>名字读不到时 fail-closed</b>：该 family/model 存在带 <see cref="CpuNamePattern"/> 的行，
-    /// 而 <paramref name="cpuName"/> 为空 → 返回 false（只读），绝不回落通用行（否则 28 W 级机器会被套 45/54/65）。
-    /// </remarks>
-    public static bool TryResolve(
-        string? sku,
-        string? bios,
-        uint cpuFamily,
-        uint cpuModel,
-        string? cpuName,
-        [NotNullWhen(true)] out PowerDefaults? defaults) =>
-        TryResolveCore(sku, bios, cpuFamily, cpuModel, cpuName, requireCpuName: true, out defaults);
-
-    private static bool TryResolveCore(
-        string? sku,
-        string? bios,
-        uint cpuFamily,
-        uint cpuModel,
-        string? cpuName,
-        bool requireCpuName,
+        string? sku, string? bios, uint cpuFamily, uint cpuModel,
         [NotNullWhen(true)] out PowerDefaults? defaults)
     {
         defaults = null;
+        return cpuFamily == 0x1A && cpuModel == 0x24 && FieldMachines.Product(sku) == MachineModel.AOOSTARAmd &&
+            TryResolve(sku, bios, cpuFamily, cpuModel, "HX370", out defaults);
+    }
 
-        if (string.IsNullOrWhiteSpace(sku))
-        {
-            return false;
-        }
-
-        var normalizedSku = CollapseWhitespace(sku);
-        var normalizedBios = bios?.Trim() ?? string.Empty;
-        var normalizedCpuName = NormalizeCpuName(cpuName);
-
-        // 生产路径 + 该 CPUID 存在型号串行 + 名字读不到 -> fail-closed。
-        if (requireCpuName && normalizedCpuName.Length == 0)
-        {
-            foreach (var row in Catalog)
-            {
-                if (row.CpuNamePattern.Length != 0
-                    && row.CpuFamily == cpuFamily
-                    && row.CpuModel == cpuModel)
-                {
-                    return false;
-                }
-            }
-        }
+    public static bool TryResolve(
+        string? sku, string? bios, uint cpuFamily, uint cpuModel, string? cpuName,
+        [NotNullWhen(true)] out PowerDefaults? defaults)
+    {
+        defaults = null;
+        var board = FieldMachines.Product(sku);
+        if (board == MachineModel.Auto) return false;
+        var token = FieldMachines.Processor(cpuName);
+        if (token.Length == 0) return false;
+        // 395S is also a chassis designation. A 395 CPU does not change the board's fan wiring.
+        if (board == MachineModel.Nex395S && token == "max395") token = "max395s";
+        var version = bios?.Trim() ?? "";
+        if (board == MachineModel.Nex395 && (version != "1.02" ||
+            !string.Equals(CollapseWhitespace(cpuName ?? ""), "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+                StringComparison.OrdinalIgnoreCase))) return false;
 
         foreach (var row in Catalog)
         {
-            if (cpuFamily != row.CpuFamily || cpuModel != row.CpuModel)
-            {
-                continue;
-            }
-
-            if (row.CpuNamePattern.Length != 0)
-            {
-                if (!requireCpuName)
-                {
-                    continue;
-                }
-
-                if (!normalizedCpuName.Contains(NormalizeCpuName(row.CpuNamePattern), StringComparison.Ordinal))
-                {
-                    continue;
-                }
-            }
-
-            if (row.IsGt37 || row.SkuPattern is "WORK" or "GEM12")
-            {
-                var board = FieldMachines.Product(normalizedSku);
-                if (!FieldMachines.Matches(board, cpuFamily, cpuModel, cpuName))
-                    continue;
-            }
-            if (row.IsNex395 && (!string.Equals(normalizedSku, row.SkuPattern, StringComparison.OrdinalIgnoreCase)
-                || normalizedBios != row.BiosPattern
-                || !string.Equals(CollapseWhitespace(cpuName ?? ""), "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S", StringComparison.OrdinalIgnoreCase)))
-                continue;
-
-            if (!normalizedSku.Contains(row.SkuPattern, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (row.BiosPattern.Length != 0 && !BiosMatches(normalizedBios, row.BiosPattern))
-            {
-                continue;
-            }
-
+            if (row.Board != board || row.CpuFamily != cpuFamily || row.CpuModel != cpuModel ||
+                !string.Equals(row.CpuNamePattern, token, StringComparison.OrdinalIgnoreCase) ||
+                (row.BiosPattern.Length != 0 && !BiosMatches(version, row.BiosPattern))) continue;
             defaults = row;
             return true;
         }
-
-        // 2026-12-03 用户裁决：真实功耗写入以 CPU 检测为准（机型选择只影响 UI）。
-        // SKU 未命中时，按"CPUID + 型号串"唯一命中的专属行仍然生效——
-        // 此规则允许 7735U 在 SMBIOS 机型串不同的情况下按 CPU 身份匹配。
-        if (requireCpuName && normalizedCpuName.Length != 0)
-        {
-            foreach (var row in Catalog)
-            {
-                if (row.IsNex395 || row.IsGt37 || row.SkuPattern is "WORK" or "GEM12" ||
-                    row.CpuNamePattern == "8745HS" || row.CpuNamePattern.Length == 0
-                    || cpuFamily != row.CpuFamily
-                    || cpuModel != row.CpuModel)
-                {
-                    continue;
-                }
-
-                if (!normalizedCpuName.Contains(NormalizeCpuName(row.CpuNamePattern), StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                defaults = row;
-                return true;
-            }
-        }
-
         return false;
-    }
-
-    /// <summary>型号串归一：只留字母数字并转小写（与 MachineCatalog 的归一化同口径）。</summary>
-    private static string NormalizeCpuName(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return string.Empty;
-        }
-
-        var sb = new System.Text.StringBuilder(name.Length);
-        foreach (var ch in name)
-        {
-            if (char.IsLetterOrDigit(ch))
-            {
-                sb.Append(char.ToLowerInvariant(ch));
-            }
-        }
-
-        return sb.ToString();
     }
 
     private static bool WithinClamp(PowerPreset preset, double hardMinW, double hardMaxW) =>

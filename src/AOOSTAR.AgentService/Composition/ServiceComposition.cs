@@ -293,6 +293,11 @@ public sealed class ServiceComposition : IAsyncDisposable
             baselineStore: powerBaseline,
             defaults: powerDefaults);
 
+        if (smuProvider.IsSealed)
+            diagnostics.Info(smuProvider.TryReconcileStartupReduction()
+                ? "power-reconcile:unchanged-reduction:samples=3:written=False"
+                : "power-reconcile:held");
+
         var capabilities = new CapabilityBootstrap(
             paths,
             diagnostics,
@@ -354,12 +359,17 @@ public sealed class ServiceComposition : IAsyncDisposable
 
         // ── 设备侧：门 → 会话 → 传感器 provider / 风扇桥接 / 功耗 stub。
         var gate = new DeviceAccessGate();
-        var fanModel = smuFamilyGate.Evaluate().FanModel;
-        var session = new LhmDeviceSession(gate, fanModel);
+        var identity = smuFamilyGate.Evaluate();
+        var fanModel = identity.FanModel;
+        var session = new LhmDeviceSession(gate, fanModel, identity.PrimaryOnly);
         // WDDM 系统层温度：LHM 在本机两张 AMD 卡上都不产出温度（ADL 通道被驱动关掉），
         // 而任务管理器能显示——它走的是 D3DKMT 的内核性能数据，本类补的就是这条缺口。
         var sensorProvider = new LhmSensorProvider(gate, session, time, new NvmlGpuThermalSource(new WddmGpuThermalSource()));
-        var fanHardware = new LhmFanControlHardwareSession(session, SuperIoFanChannelMap.ForModel(fanModel));
+        var fanMaps = SuperIoFanChannelMap.ForModel(fanModel, identity.PrimaryOnly);
+        var fanHardware = new LhmFanControlHardwareSession(session, fanMaps) {
+            RestoreTrace = diagnostics.Info,
+            GuardMacoFan = fanModel == MachineModel.Maco,
+        };
         var limits = new FanLimits(
             minPercent: FanLimits.MinAllowedPercent,
             maxPercent: 100.0,
@@ -384,7 +394,7 @@ public sealed class ServiceComposition : IAsyncDisposable
         // 写路径统一套上互斥装饰器：控制环的 SetDutyAsync、回退执行器的 SetDefaultAsync、
         // 停机路径的 RestoreAllAsync 全部自动受管（不改进冻结名单里的 ControlWorker / DeviceAccessGate）。
         var fan = new VendorLockedFanControlProvider(
-            new SuperIoFanControlProvider(fanHardware, limits),
+            new SuperIoFanControlProvider(fanHardware, limits) { MaintainCooling = true },
             vendorLock,
 
             // 常规写：与设备门的 WriteTimeout 同量级。控制环 1 Hz，抢锁不能吃掉一整拍。
@@ -417,7 +427,10 @@ public sealed class ServiceComposition : IAsyncDisposable
             time,
             audit: message => audit.TryAppend(time.GetUtcNow(), "power", message, ErrorCode.Ok),
             trace: message => diagnostics.Info("power-restore:" + message),
-            defaults: powerDefaults);
+            defaults: powerDefaults)
+        {
+            PreviousFanSessionUnsafe = sessionMarker.PreviousState is ControlState.Locked or ControlState.Manual
+        };
         var devices = new DeviceStack(session, sensorProvider, fan, gate, diagnostics);
         var driverProbe = new LhmDriverProbe(session);
 
@@ -471,7 +484,13 @@ public sealed class ServiceComposition : IAsyncDisposable
             fan,
             time,
             capabilitySupported: () => facts.CapabilityState(ManualFeatureId) == CapabilityState.Supported,
-            audit: message => audit.TryAppend(time.GetUtcNow(), "control", message, ErrorCode.Ok));
+            audit: message => audit.TryAppend(time.GetUtcNow(), "control", message, ErrorCode.Ok))
+        {
+            MaintainCooling = fanMaps.Count > 0,
+        };
+
+        smuProvider.WriteCondition = () => state.Snapshot.PowerCondition(
+            controlWorker.IsFallingBack, controlWorker.CanRequestUnlock);
 
         // ── 曲线泵（M7b1 方案 C）：自有 1 Hz 节拍消费采样帧，经 §7.3 四道门后
         // 经 ControlWorker.SetManualTargetAsync 下发（唯一写入口，不直连 provider）。
@@ -522,7 +541,7 @@ public sealed class ServiceComposition : IAsyncDisposable
         // 档位历史不再可信（判定在 CurveResetPolicy）。
         controlWorker.AfterHandle = (e, change) =>
         {
-            sessionMarker.Record(change.To);
+            sessionMarker.Record(change.ManualEntryBlocked ? ControlState.Locked : change.To);
             if (CurveResetPolicy.ShouldResetAfterHandle(e, change))
             {
                 curvePump.RequestReset();
@@ -549,11 +568,26 @@ public sealed class ServiceComposition : IAsyncDisposable
         // 会让 CriticalTemperatureMonitor 的连续有效窗口被打断（Auto 态 takeover 恒超时）、
         // sense.read 缺键（UI 显示 --）。装饰器在最内层（贴真实 provider），注入器包在外面
         // —— fault=stale 伪造的数据不会被保留层"治好"，诊断注入保持全部效力。
-        var retentionProvider = new CriticalTemperatureRetentionProvider(
-            sensorProvider,
-            policy.CriticalSensors,
-            policy,
-            time);
+        var lastCpuRetryLog = DateTimeOffset.MinValue;
+        var retentionProvider = new CriticalTemperatureRetentionProvider(sensorProvider, policy.CriticalSensors, policy, time)
+        {
+            ReadCpuOnly = async ct =>
+            {
+                var start = time.GetUtcNow();
+                SensorReading? sample = null;
+                string? failure = null;
+                try { sample = await session.ReadCpuPackageOnlyAsync(time, ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) when (ex is not OutOfMemoryException) { failure = ex.GetType().Name; }
+                var end = time.GetUtcNow();
+                if (end - lastCpuRetryLog >= TimeSpan.FromSeconds(10))
+                {
+                    lastCpuRetryLog = end;
+                    diagnostics.Info($"sampling:cpu-only:has-value={sample?.Value.HasValue == true}:ms={(long)(end-start).TotalMilliseconds}:error={failure ?? "none"}");
+                }
+                return sample;
+            }
+        };
 
         // ── 非关键读数长时保留（V0.07 #1/#5）：本拍读空 → 补最近一次有效值（30 min，带原时间戳）。
         // 位置：关键温度装饰器**外侧**（两层窗口不同：5 s 安全 / 30 min 展示）、故障注入**内侧**
@@ -563,7 +597,8 @@ public sealed class ServiceComposition : IAsyncDisposable
         // 采样桥要在保留层之后构造：重建 provider 时必须先清缓存（桥是唯一知道"要重建了"的地方）。
         var bridge = new SamplingBridge(
             control, facts, facts.UpdateGpuAdapters, devices, diagnostics, audit, time,
-            beforeReinitialize: sensorRetention.Clear);
+            beforeReinitialize: sensorRetention.Clear,
+            fanActive: () => controlWorker.MaintainCooling && controlWorker.State == ControlState.Manual);
 
         var pump = new TelemetryPump(
             FaultInjection.WrapSensorProvider(sensorRetention, faultInjector),
@@ -607,11 +642,7 @@ public sealed class ServiceComposition : IAsyncDisposable
                     () => smuProvider.IsSealed,
                     smuProvider.EffectiveChannelKind,
 
-                    // M10-3 D0：power.read 顺带回答"开机自动恢复"偏好（autoApplyOnBoot），
-                    // 自动恢复开关的初值只在这一处读——与写偏好用的是同一个 store，
-                    // 不存在"开关显示的值和偏好文件不一致"的第二真相。
-                    // TryRead() 为 null（无记录）原样上抛：DTO 的 null = 未知，不得折成 false。
-                    () => powerPresetStore.TryRead()?.AutoApplyOnBoot),
+                    () => powerPresetStore.Read().BootPreference),
 
                 // gpu.rescan（GPU 主动刷新）：重开驱动枚举的入口。分派器只拿到端口，
                 // 不认识会话/设备栈——那三件事的配合在 GpuRescanService 里。
@@ -643,6 +674,7 @@ public sealed class ServiceComposition : IAsyncDisposable
             Capabilities = capabilities,
             DriverProbe = driverProbe,
             Devices = devices,
+            InspectStartupFan = fanMaps.Count > 0 ? fanHardware.InspectStartupAsync : null,
             Ipc = slot,
             Sampling = sampling,
             Control = control,
@@ -930,6 +962,7 @@ public sealed class ServiceComposition : IAsyncDisposable
             var bios = SmuFamilyGate.ReadBiosVersion();
             var cpuName = SmuFamilyGate.ReadProcessorName();
             var cpu = SmuFamilyGate.ReadCpuIdentity();
+            if (cpu.Vendor != "AuthenticAMD") return null;
             return PowerDefaults.TryResolve(sku, bios, cpu.Family, cpu.Model, cpuName, out var defaults)
                 ? defaults
                 : null;
@@ -1037,7 +1070,7 @@ public sealed class ServiceComposition : IAsyncDisposable
             return new UnavailablePowerApplyGate(time);
         }
 
-        if (!PowerDefaults.TryResolve(sku, bios, cpu.Family, cpu.Model, cpuName, out var defaults))
+        if (cpu.Vendor != "AuthenticAMD" || !PowerDefaults.TryResolve(sku, bios, cpu.Family, cpu.Model, cpuName, out var defaults))
         {
             diagnostics.Warn("power:whitelist-unresolved（未实测 SKU/BIOS/CPU → 功耗页只读，SDS #103）");
             audit.TryAppend(time.GetUtcNow(), "power", "whitelist-unresolved", ErrorCode.NotSupported);

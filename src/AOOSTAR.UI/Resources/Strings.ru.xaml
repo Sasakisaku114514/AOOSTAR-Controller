@@ -103,10 +103,9 @@
     <sys:String x:Key="S.Fan.Preset.Strong.Desc">Максимальное охлаждение</sys:String>
     <sys:String x:Key="S.Fan.CurveTitle">Кривая вентилятора</sys:String>
     <sys:String x:Key="S.Fan.CurvePointsFmt">точек</sys:String>
-    <sys:String x:Key="S.Fan.Profiles">Профили кривых</sys:String>
+    <sys:String x:Key="S.Fan.Profiles">Создать профиль</sys:String>
     <sys:String x:Key="S.Fan.EditCurve">Редактировать кривую вентилятора</sys:String>
     <sys:String x:Key="S.Fan.ReturnFirmware">Вернуть управление прошивке</sys:String>
-    <sys:String x:Key="S.Fan.ReturnConfirm">Управление вентиляторами перейдёт к прошивке. AOOSTAR Controller перестанет регулировать скорость.</sys:String>
 
     <sys:String x:Key="S.Fan.EditorTitle">Редактирование кривой</sys:String>
     <sys:String x:Key="S.Fan.Back">Назад</sys:String>
@@ -135,7 +134,6 @@
     <sys:String x:Key="S.Fan.SaveAs">Сохранить как</sys:String>
     <sys:String x:Key="S.Fan.Revert">Восстановить</sys:String>
     <sys:String x:Key="S.Fan.ProfileName">Название</sys:String>
-    <sys:String x:Key="S.Fan.EmptyProfiles">Нет сохранённых профилей</sys:String>
     <sys:String x:Key="S.Fan.Dirty">Не сохранено</sys:String>
 
     <!-- GPU 页刷新显卡列表（gpu.rescan）：热插的卡不在服务端 LHM 硬件树里，需主动重开枚举。
@@ -350,9 +348,9 @@
     <sys:String x:Key="S.Power.Applying">Запись мощности, подождите…</sys:String>
     <sys:String x:Key="S.Power.Range.NotWritable">На этом устройстве диапазон мощности недоступен</sys:String>
     <sys:String x:Key="S.Power.Range.ProbeFailed">Не удалось определить диапазон, настройка недоступна</sys:String>
-    <sys:String x:Key="S.Power.Range.Value">Доступно {min}–{max} W</sys:String>
-    <sys:String x:Key="S.Power.AutoRestore.Check">После перезагрузки автоматически восстановить последние применённые настройки мощности</sys:String>
-    <sys:String x:Key="S.Power.RestoreRule">Значения выше заводских требуют ручного подтверждения</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Check">Вернуть лимиты при запуске</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.On">Вкл.</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Off">Выкл.</sys:String>
 
     <!-- CPU 页逐核折叠区（B4-1，U-22…U-26，D2 全 GHz）：标题、折叠开关互斥文案、
          缺拍「保留」小标（行尾与主卡同款）、无逐核数据的空态说明。 -->
@@ -385,8 +383,8 @@
 
     <!-- 退出确认层：正文两行是分开的键，断行位置由 XAML 的 LineBreak 决定（不交给自动换行）。 -->
     <sys:String x:Key="S.Exit.Title">Выйти из AOOSTAR Controller?</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line1">После выхода служба мониторинга продолжит работу,</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line2">управление вентилятором вернётся прошивке.</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line1">Окно и значок в области уведомлений исчезнут.</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line2">Служба устройства продолжит работу.</sys:String>
     <sys:String x:Key="S.Exit.DontAskAgain">Больше не показывать</sys:String>
     <sys:String x:Key="S.Exit.Exit">Выход</sys:String>
 
@@ -435,7 +433,7 @@
     <sys:String x:Key="S.Settings.FanTakeover.Hint">При запуске AOOSTAR Controller может брать управление вентиляторами на себя.</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Ask">Спрашивать при запуске</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Always">Всегда принимать</sys:String>
-    <sys:String x:Key="S.Settings.FanTakeover.Never">Никогда</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Never">По запросу</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Note">Изменения сохраняются сразу и вступают в силу при следующем запуске (сейчас управление вентиляторами не меняется).</sys:String>
     <sys:String x:Key="S.Settings.CloseConfirm.Title">Подтверждение при закрытии окна</sys:String>
     <sys:String x:Key="S.Settings.Diagnostics.Title">Диагностический отчёт</sys:String>
@@ -536,7 +534,10 @@
     <sys:String x:Key="S.Fan.Status.NotConnected">Управление вентилятором не подключено (служба не соединена)</sys:String>
     <sys:String x:Key="S.Fan.Status.NoWritableChannel">У этой модели нет каналов вентилятора с записью, ручное управление недоступно</sys:String>
     <sys:String x:Key="S.Fan.Status.SafeMode">Служба в безопасном режиме (только для чтения), ручное управление вентилятором временно недоступно</sys:String>
-    <sys:String x:Key="S.Fan.Status.Locked">Защита вентиляторов отключила ручное управление. Проверьте датчики и службу.</sys:String>
+    <sys:String x:Key="S.Fan.Status.RestoreUnverified">Автоуправление не подтверждено. Настройка вентилятора и повышение мощности заблокированы. Снизьте нагрузку, сохраните работу, перезагрузите ПК и проверьте снова.</sys:String>
+    <sys:String x:Key="S.Fan.Status.Recovering">После стабилизации показаний температуры программа попробует восстановить профиль вентилятора.</sys:String>
+    <sys:String x:Key="S.Fan.Status.Locked">Защита вентилятора. Проверьте обороты и температуру. Нужны 30 с достоверных показаний.</sys:String>
+    <sys:String x:Key="S.Fan.Status.UnlockReady">Управление возвращено прошивке. Показания стабильны. Можно снова включить ручной режим.</sys:String>
     <sys:String x:Key="S.Fan.Status.Unavailable">Управление вентилятором временно недоступно: {reason}</sys:String>
     <sys:String x:Key="S.Fan.Status.UnavailableRetrying">Управление вентилятором временно недоступно, идёт повторная попытка</sys:String>
 
@@ -643,19 +644,14 @@
     <!-- 功耗页状态槽 / 回执 / 撤销（M11-C1）：档名复用既有 S.Power.Tier.*，不另建一套。 -->
     <sys:String x:Key="S.Power.Tier.Custom">Пользовательский</sys:String>
     <sys:String x:Key="S.Power.Current.Unknown">Текущее: —</sys:String>
-    <sys:String x:Key="S.Power.Current.Value">Текущее: {watts} W · режим {tier}</sys:String>
-    <sys:String x:Key="S.Power.Current.CustomValue">Текущее: {watts} W · {tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.Value">{tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.CustomValue">{tier} · {watts} Вт</sys:String>
     <sys:String x:Key="S.Power.Applied.Value">Применено: {tier} {watts} W</sys:String>
     <sys:String x:Key="S.Power.Applied.NoValue">Применено: {tier}</sys:String>
     <sys:String x:Key="S.Power.Custom.Applying">Применение {watts} W…</sys:String>
     <sys:String x:Key="S.Power.Custom.Applied">Применено {watts} W</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOn">{base} (автовосстановление после перезагрузки включено: при значениях не выше заводских восстанавливается автоматически)</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOff">{base} (автовосстановление после перезагрузки выключено)</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeak">{base} (значение выше заводского, при следующем включении потребуется подтверждение)</sys:String>
-    <sys:String x:Key="S.Power.Custom.PeakNotice">Это предел мгновенного пика, он не может поддерживаться долго</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}. {notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">Текущее значение неизвестно (предпочтения ещё не прочитаны)</sys:String>
-    <sys:String x:Key="S.Power.Auto.NotSaved">Переключатель не сохранён: {reason}</sys:String>
+    <sys:String x:Key="S.Power.Auto.NotSaved">Не удалось сохранить настройку запуска. Повторите попытку.</sys:String>
     <sys:String x:Key="S.Curve.Axis">ШИМ вентилятора</sys:String>
     <sys:String x:Key="S.Curve.Target">Целевое значение</sys:String>
     <sys:String x:Key="S.Curve.Undo">Отменить</sys:String>
@@ -665,11 +661,13 @@
     <sys:String x:Key="S.Curve.Draft">Черновик не применён · Пунктиром показана исходная кривая</sys:String>
     <sys:String x:Key="S.Curve.Drag">Перетаскивайте точки или используйте клавиши со стрелками.</sys:String>
     <sys:String x:Key="S.Power.Confirming">Запись лимитов мощности…</sys:String>
-    <sys:String x:Key="S.Power.Range.Burst">Пик {min}–{max} Вт · длительно до {cap} Вт</sys:String>
-    <sys:String x:Key="S.Power.Written">Лимиты мощности записаны</sys:String>
+    <sys:String x:Key="S.Power.ModeResult">{tier} · {result}</sys:String>
+    <sys:String x:Key="S.Power.Verifying">Лимиты отправлены. Сверка с показаниями устройства займёт около минуты.</sys:String>
+    <sys:String x:Key="S.Power.Verified">Все три проверки подтвердили заданные лимиты.</sys:String>
+    <sys:String x:Key="S.Power.Reduction">Защита охлаждения активна. Повышение мощности приостановлено.</sys:String>
     <sys:String x:Key="S.Power.Drift">Значение {field} отличается. Задано {expected} Вт, получено {actual} Вт.</sys:String>
     <sys:String x:Key="S.Power.InvalidLimits">Недопустимые лимиты мощности. Запись приостановлена. Проверьте устройство.</sys:String>
-    <sys:String x:Key="S.Power.Unverified">Лимиты записаны, но проверить их не удалось. Проверьте их позже на странице мощности.</sys:String>
+    <sys:String x:Key="S.Power.Unverified">Не удалось подтвердить изменение. Проверьте позже.</sys:String>
     <sys:String x:Key="S.Power.Notice.Unconfirmed">Изменение мощности не подтверждено. Проверьте фактическое значение. {reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">Служба не подключена, настройки не применены</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">Настройки не применены, повторите позже</sys:String>
@@ -767,4 +765,66 @@
     <sys:String x:Key="S.Platform.Service">Проверьте подключение.</sys:String>
     <sys:String x:Key="S.Platform.NoticeTitle">Изменения и условия использования</sys:String>
     <sys:String x:Key="S.Platform.NoticeError">Не удалось открыть или сохранить условия. Проверьте установку и права учётной записи.</sys:String>
+    <sys:String x:Key="S.Fan.LowerHint">Мощность не изменится. Снижение оборотов может повысить температуру.</sys:String>
+    <sys:String x:Key="S.Fan.LowerAccept">Изменить только обдув</sys:String>
+    <sys:String x:Key="S.Fan.LinkFanFailed">Управление вентилятором не подтверждено. Изменение мощности отменено.</sys:String>
+    <sys:String x:Key="S.Fan.LinkRaisedOnly">Вентилятор настроен. Изменить мощность не удалось.</sys:String>
+    <sys:String x:Key="S.Fan.LinkPowerOnly">Мощность изменена. Проверьте режим вентилятора.</sys:String>
+    <sys:String x:Key="S.Fan.ReadOnlyPreset">Готовые кривые защищены. Создайте копию для редактирования.</sys:String>
+    <sys:String x:Key="S.Fan.CopyTemplate">Создать из шаблона</sys:String>
+    <sys:String x:Key="S.Fan.TemplateHint">Выберите шаблон. Изменения в копии не влияют на исходную кривую.</sys:String>
+    <sys:String x:Key="S.Fan.NameHint">Имя профиля, например «Вечер»</sys:String>
+    <sys:String x:Key="S.Fan.SavedProfiles">Сохранённые профили</sys:String>
+    <sys:String x:Key="S.Fan.EmptyProfiles">Профилей пока нет. Выберите шаблон выше и сохраните копию.</sys:String>
+    <sys:String x:Key="S.Platform.AccountTitle">Аккаунт и версия</sys:String>
+    <sys:String x:Key="S.Platform.ReportTitle">Сообщить об ошибке</sys:String>
+    <sys:String x:Key="S.Platform.ReportSteps">Укажите модель, процессор, версию приложения, время и шаги для повтора.</sys:String>
+    <sys:String x:Key="S.Platform.ReportLogs">Создайте отчёт после сбоя. Приложите нужные строки журнала и снимки экрана.</sys:String>
+    <sys:String x:Key="S.Platform.ReportPrivacy">Записи в GitHub публичны. Скройте имена, серийные номера и личные данные. Не отправляйте пароли и токены.</sys:String>
+    <sys:String x:Key="S.Platform.OfflineFeedback">Облачные аккаунты отключены. Сообщать об ошибках по-прежнему можно.</sys:String>
+    <sys:String x:Key="S.Fan.DraftLabel">Черновик кривой</sys:String>
+    <sys:String x:Key="S.Platform.ReportDetails">Опишите ожидаемый и фактический результат и текст ошибки.</sys:String>
+    <sys:String x:Key="S.Platform.NoLogin">Вход не требуется. Отчёты сохраняются на этом ПК.</sys:String>
+    <sys:String x:Key="S.Fan.NameLimit">До 24 символов</sys:String>
+    <sys:String x:Key="S.Fan.TemplateUnchanged">Кривая совпадает с шаблоном. Сначала измените копию.</sys:String>
+    <sys:String x:Key="S.Platform.Issues">GitHub Issues</sys:String>
+    <sys:String x:Key="S.Platform.LogFolder">Открыть папку отчётов</sys:String>
+    <sys:String x:Key="S.Platform.EmailHint">Введите адрес почты</sys:String>
+    <sys:String x:Key="S.Platform.PasswordHint">Введите пароль</sys:String>
+    <sys:String x:Key="S.Fan.Status.PendingFan">Выберите режим вентилятора для управления.</sys:String>
+    <sys:String x:Key="S.Fan.Status.CoolingOverride">Запрошена полная скорость. Ожидание показаний температуры и вентилятора.</sys:String>
+    <sys:String x:Key="S.Usb.Gif">Анимация GIF</sys:String>
+    <sys:String x:Key="S.Usb.Import">Импорт GIF</sys:String>
+    <sys:String x:Key="S.Usb.Replace">Заменить GIF</sys:String>
+    <sys:String x:Key="S.Usb.Pause">Пауза</sys:String>
+    <sys:String x:Key="S.Usb.Play">Воспроизвести</sys:String>
+    <sys:String x:Key="S.Usb.Remove">Удалить</sys:String>
+    <sys:String x:Key="S.Usb.Saved">Сохранено</sys:String>
+    <sys:String x:Key="S.Usb.Scale">Размер</sys:String>
+    <sys:String x:Key="S.Usb.Fit">Вписать</sys:String>
+    <sys:String x:Key="S.Usb.Fill">Заполнить</sys:String>
+    <sys:String x:Key="S.Usb.Original">Исходный</sys:String>
+    <sys:String x:Key="S.Usb.Power">Питание экрана</sys:String>
+    <sys:String x:Key="S.Usb.TooLarge">GIF слишком большой. Выберите более короткий файл до 16 МБ или уменьшите разрешение.</sys:String>
+    <sys:String x:Key="S.Usb.Invalid">Не удалось прочитать GIF. Проверьте формат и права доступа.</sys:String>
+    <sys:String x:Key="S.Usb.RemoveFailed">Не удалось удалить локальную копию. Повторите попытку.</sys:String>
+    <sys:String x:Key="S.Usb.Title">USB-экран</sys:String>
+    <sys:String x:Key="S.Usb.Theme">Тема</sys:String>
+    <sys:String x:Key="S.Usb.Spring">Весна</sys:String>
+    <sys:String x:Key="S.Usb.Summer">Лето</sys:String>
+    <sys:String x:Key="S.Usb.Autumn">Осень</sys:String>
+    <sys:String x:Key="S.Usb.Winter">Зима</sys:String>
+    <sys:String x:Key="S.Usb.Gaming">Игровая</sys:String>
+    <sys:String x:Key="S.Usb.Scan">Повторить поиск</sys:String>
+    <sys:String x:Key="S.Usb.Connect">Подключить</sys:String>
+    <sys:String x:Key="S.Usb.Stop">Отключить</sys:String>
+    <sys:String x:Key="S.Usb.Idle">Экран не подключён</sys:String>
+    <sys:String x:Key="S.Usb.Scanning">Поиск экранов…</sys:String>
+    <sys:String x:Key="S.Usb.Missing">Экран не найден</sys:String>
+    <sys:String x:Key="S.Usb.Choose">Выберите экран</sys:String>
+    <sys:String x:Key="S.Usb.Opening">Подключение экрана…</sys:String>
+    <sys:String x:Key="S.Usb.Live">Экран подключён</sys:String>
+    <sys:String x:Key="S.Usb.Stopping">Отключение экрана…</sys:String>
+    <sys:String x:Key="S.Usb.Occupied">Экран занят другим приложением</sys:String>
+    <sys:String x:Key="S.Usb.Failed">Ошибка подключения. Повторите попытку.</sys:String>
 </ResourceDictionary>

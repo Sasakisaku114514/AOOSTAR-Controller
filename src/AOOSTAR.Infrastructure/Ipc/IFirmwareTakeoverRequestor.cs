@@ -1,3 +1,4 @@
+using AOOSTAR.Domain.Ports;
 using AOOSTAR.Application.Control;
 using AOOSTAR.Domain;
 
@@ -20,6 +21,10 @@ namespace AOOSTAR.Infrastructure.Ipc;
 /// </remarks>
 public interface IFirmwareTakeoverRequestor
 {
-    /// <summary>投递一次 <see cref="FirmwareTakeoverEvent"/>（不阻塞；队满/已停止由返回值表达）。</summary>
+    Task<ErrorCode> ReturnByUserAsync(IFanControlProvider fan, int? channel, CancellationToken ct) =>
+        fan.SetDefaultAsync(channel, ct);
+
     ValueTask<ControlPostResult> PostFirmwareTakeoverAsync(CancellationToken ct);
+
+    ValueTask<ControlPostResult> PostHandoffFailureAsync(CancellationToken ct);
 }

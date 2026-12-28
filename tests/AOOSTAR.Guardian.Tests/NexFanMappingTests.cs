@@ -33,7 +33,6 @@ public sealed class NexFanMappingTests
 
     [Theory]
     [InlineData("NEX", "1.02", "AMD RYZEN AI MAX+ 395S w/ Radeon 8060S", 0x1A, 0x70)]
-    [InlineData("NEX 395S", "1.02", Cpu, 0x1A, 0x70)]
     [InlineData("NEX", "1.03", Cpu, 0x1A, 0x70)]
     [InlineData("NEX", "1.02", Cpu, 0x19, 0x75)]
     [InlineData("NEX", "1.02", "", 0x1A, 0x70)]
@@ -43,6 +42,19 @@ public sealed class NexFanMappingTests
         var verdict = Identify(product, bios, name, (uint)family, (uint)model);
         Assert.False(verdict.Allowed);
         Assert.Empty(SuperIoFanChannelMap.ForModel(verdict.FanModel));
+    }
+
+    [Fact]
+    public void Max395Inside395SUsesThePowerTableWithoutInheritingTheSecondFan()
+    {
+        var verdict = Identify("NEX 395S", "1.02", Cpu, 0x1A, 0x70);
+        Assert.True(verdict.Allowed);
+        Assert.Equal(MachineModel.Nex395S, verdict.FanModel);
+        Assert.True(verdict.PrimaryOnly);
+        var map = Assert.Single(SuperIoFanChannelMap.ForModel(verdict.FanModel, verdict.PrimaryOnly));
+        Assert.False(map.TryGetTach(2, out _));
+        Assert.True(AOOSTAR.Domain.Power.PowerDefaults.TryResolve("NEX 395S", "1.02", 0x1A, 0x70, Cpu, out var profile));
+        Assert.True(profile.IsAiMax395);
     }
 
     [Fact]

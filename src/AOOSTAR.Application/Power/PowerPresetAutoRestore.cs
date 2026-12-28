@@ -34,6 +34,7 @@ public sealed class PowerPresetAutoRestore : IPowerPresetAutoRestore
 {
     /// <summary>与确认闸一致的"≤ 基线"容差（W，SDS v1.2 §8.8.3）。</summary>
     private const double BaselineToleranceW = 0.5;
+    public bool PreviousFanSessionUnsafe { get; init; }
 
     private readonly IPowerLimitProvider _provider;
     private readonly IPowerSealInspector _sealInspector;
@@ -89,9 +90,19 @@ public sealed class PowerPresetAutoRestore : IPowerPresetAutoRestore
     public async Task RunAsync(CancellationToken ct)
     {
         await TryCaptureBaselineAsync(ct).ConfigureAwait(false);
+        if (PreviousFanSessionUnsafe)
+        {
+            Audit("power-preset:auto-skip:previous-fan-session");
+            return;
+        }
 
         // ① pending 四态分派（§8.6 第 1 步）：未知状态不叠加写；Unreadable 读失败 ≠ 干净。
         var seal = _sealInspector.Read();
+        if (seal.ReductionOnly)
+        {
+            Audit("power-preset:auto-skip:protective-reduction");
+            return;
+        }
         switch (seal.State)
         {
             case PowerTransactionState.Begun:

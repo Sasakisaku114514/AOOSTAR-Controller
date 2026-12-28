@@ -103,10 +103,9 @@
     <sys:String x:Key="S.Fan.Preset.Strong.Desc">最大冷却を優先</sys:String>
     <sys:String x:Key="S.Fan.CurveTitle">ファンカーブ</sys:String>
     <sys:String x:Key="S.Fan.CurvePointsFmt">点</sys:String>
-    <sys:String x:Key="S.Fan.Profiles">カーブ プロファイル</sys:String>
+    <sys:String x:Key="S.Fan.Profiles">新規プロファイル</sys:String>
     <sys:String x:Key="S.Fan.EditCurve">ファンカーブを編集</sys:String>
     <sys:String x:Key="S.Fan.ReturnFirmware">制御権を返す</sys:String>
-    <sys:String x:Key="S.Fan.ReturnConfirm">ファン制御をファームウェアに戻します。AOOSTAR Controller は回転数の調整を停止します。</sys:String>
 
     <sys:String x:Key="S.Fan.EditorTitle">カーブ編集</sys:String>
     <sys:String x:Key="S.Fan.Back">戻る</sys:String>
@@ -135,7 +134,6 @@
     <sys:String x:Key="S.Fan.SaveAs">名前を付けて保存</sys:String>
     <sys:String x:Key="S.Fan.Revert">元に戻す</sys:String>
     <sys:String x:Key="S.Fan.ProfileName">名前</sys:String>
-    <sys:String x:Key="S.Fan.EmptyProfiles">保存済みのプロファイルはありません</sys:String>
     <sys:String x:Key="S.Fan.Dirty">未保存</sys:String>
 
     <!-- GPU 页刷新显卡列表（gpu.rescan）：热插的卡不在服务端 LHM 硬件树里，需主动重开枚举。
@@ -350,9 +348,9 @@
     <sys:String x:Key="S.Power.Applying">電力を書き込み中です。お待ちください…</sys:String>
     <sys:String x:Key="S.Power.Range.NotWritable">このマシンは現在、電力範囲の指定に対応していません</sys:String>
     <sys:String x:Key="S.Power.Range.ProbeFailed">検出に失敗したため、現在はカスタム設定できません</sys:String>
-    <sys:String x:Key="S.Power.Range.Value">設定可能範囲：{min}–{max} W</sys:String>
-    <sys:String x:Key="S.Power.AutoRestore.Check">再起動時に前回有効だった電力設定を自動復元する</sys:String>
-    <sys:String x:Key="S.Power.RestoreRule">出荷時設定を超える値は手動確認が必要です</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Check">起動時に電力設定を復元</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.On">オン</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Off">オフ</sys:String>
 
     <!-- CPU 页逐核折叠区（B4-1，U-22…U-26，D2 全 GHz）：标题、折叠开关互斥文案、
          缺拍「保留」小标（行尾与主卡同款）、无逐核数据的空态说明。 -->
@@ -385,8 +383,8 @@
 
     <!-- 退出确认层：正文两行是分开的键，断行位置由 XAML 的 LineBreak 决定（不交给自动换行）。 -->
     <sys:String x:Key="S.Exit.Title">AOOSTAR Controller を終了しますか？</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line1">終了後も監視サービスは稼働し続け、</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line2">ファン制御はファームウェアへ返されます。</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line1">終了するとウィンドウとトレイアイコンが閉じます。</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line2">デバイスサービスは動作を続けます。</sys:String>
     <sys:String x:Key="S.Exit.DontAskAgain">今後表示しない</sys:String>
     <sys:String x:Key="S.Exit.Exit">終了</sys:String>
 
@@ -435,7 +433,7 @@
     <sys:String x:Key="S.Settings.FanTakeover.Hint">起動時に AOOSTAR Controller がファン制御を引き継ぐかどうか。</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Ask">起動時に確認</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Always">常に引き継ぐ</sys:String>
-    <sys:String x:Key="S.Settings.FanTakeover.Never">引き継がない</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Never">手動で開始</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Note">変更はすぐに保存され、次回起動時に有効になります（今回はファン制御を変更しません）。</sys:String>
     <sys:String x:Key="S.Settings.CloseConfirm.Title">ウィンドウを閉じるときに確認を表示</sys:String>
     <sys:String x:Key="S.Settings.Diagnostics.Title">診断レポート</sys:String>
@@ -536,7 +534,10 @@
     <sys:String x:Key="S.Fan.Status.NotConnected">ファン制御に未接続（サービス未接続）</sys:String>
     <sys:String x:Key="S.Fan.Status.NoWritableChannel">この機種には書き込み可能なファン チャネルがなく、手動制御できません</sys:String>
     <sys:String x:Key="S.Fan.Status.SafeMode">サービスは読み取り専用のセーフ モードのため、現在ファンを手動制御できません</sys:String>
-    <sys:String x:Key="S.Fan.Status.Locked">保護機能により手動制御が停止しました。センサーとサービスを確認してください。</sys:String>
+    <sys:String x:Key="S.Fan.Status.RestoreUnverified">ファンの自動制御を確認できません。回転数の変更と電力の引き上げを停止中です。高負荷の作業を止め、保存後に PC を再起動して再確認してください。</sys:String>
+    <sys:String x:Key="S.Fan.Status.Recovering">温度の測定値が安定したら、元のファン設定への復帰を試みます。</sys:String>
+    <sys:String x:Key="S.Fan.Status.Locked">ファン保護中。温度と回転数を確認してください。再制御には 30 秒間の有効な温度測定が必要です。</sys:String>
+    <sys:String x:Key="S.Fan.Status.UnlockReady">ファームウェアへの復帰を確認しました。温度測定が安定し、手動制御を再開できます。</sys:String>
     <sys:String x:Key="S.Fan.Status.Unavailable">ファン制御は現在利用できません：{reason}</sys:String>
     <sys:String x:Key="S.Fan.Status.UnavailableRetrying">ファン制御は現在利用できません。再試行中です</sys:String>
 
@@ -643,19 +644,14 @@
     <!-- 功耗页状态槽 / 回执 / 撤销（M11-C1）：档名复用既有 S.Power.Tier.*，不另建一套。 -->
     <sys:String x:Key="S.Power.Tier.Custom">カスタム</sys:String>
     <sys:String x:Key="S.Power.Current.Unknown">現在：—</sys:String>
-    <sys:String x:Key="S.Power.Current.Value">現在：{watts} W · {tier} モード</sys:String>
-    <sys:String x:Key="S.Power.Current.CustomValue">現在：{watts} W · {tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.Value">{tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.CustomValue">{tier} · {watts} W</sys:String>
     <sys:String x:Key="S.Power.Applied.Value">{tier} を適用しました（{watts} W）</sys:String>
     <sys:String x:Key="S.Power.Applied.NoValue">{tier} を適用しました</sys:String>
     <sys:String x:Key="S.Power.Custom.Applying">{watts} W を適用中…</sys:String>
     <sys:String x:Key="S.Power.Custom.Applied">{watts} W を適用しました</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOn">{base}（起動時復元は有効：出荷時設定以下の場合は自動復元されます）</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOff">{base}（起動時復元は無効）</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeak">{base}（出荷時設定を超えています。次回起動時に手動確認が必要です）</sys:String>
-    <sys:String x:Key="S.Power.Custom.PeakNotice">この値は瞬間的なピークの上限で、長時間の維持はできません</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}。{notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">現在の値は不明です（設定をまだ読み込んでいません）</sys:String>
-    <sys:String x:Key="S.Power.Auto.NotSaved">スイッチを保存できませんでした：{reason}</sys:String>
+    <sys:String x:Key="S.Power.Auto.NotSaved">起動時の設定を保存できませんでした。もう一度お試しください。</sys:String>
     <sys:String x:Key="S.Curve.Axis">ファン出力</sys:String>
     <sys:String x:Key="S.Curve.Target">目標出力</sys:String>
     <sys:String x:Key="S.Curve.Undo">元に戻す</sys:String>
@@ -665,11 +661,13 @@
     <sys:String x:Key="S.Curve.Draft">未適用の編集 · 破線は変更前のカーブ</sys:String>
     <sys:String x:Key="S.Curve.Drag">点をドラッグするか、矢印キーで微調整できます。</sys:String>
     <sys:String x:Key="S.Power.Confirming">電力制限を書き込んでいます…</sys:String>
-    <sys:String x:Key="S.Power.Range.Burst">瞬間 {min}–{max} W · 持続上限 {cap} W</sys:String>
-    <sys:String x:Key="S.Power.Written">電力制限を書き込みました</sys:String>
+    <sys:String x:Key="S.Power.ModeResult">{tier} · {result}</sys:String>
+    <sys:String x:Key="S.Power.Verifying">電力制限を送信しました。約 1 分かけて実機の値を確認します。</sys:String>
+    <sys:String x:Key="S.Power.Verified">3 回の読み取りで電力制限の一致を確認しました。</sys:String>
+    <sys:String x:Key="S.Power.Reduction">冷却保護中のため、電力を上げられません。</sys:String>
     <sys:String x:Key="S.Power.Drift">{field} が設定と異なります。設定 {expected} W、現在 {actual} W。</sys:String>
     <sys:String x:Key="S.Power.InvalidLimits">電力制限の値が異常なため書き込みを停止しました。デバイスを確認してください。</sys:String>
-    <sys:String x:Key="S.Power.Unverified">書き込み後の値を確認できません。後で電力画面をご確認ください。</sys:String>
+    <sys:String x:Key="S.Power.Unverified">変更を確認できません。後でもう一度ご確認ください。</sys:String>
     <sys:String x:Key="S.Power.Notice.Unconfirmed">電力設定を確認できません。読み戻し値を確認してください。{reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">サービス未接続のため、設定は反映されていません</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">設定は反映されませんでした。しばらくしてから再試行してください</sys:String>
@@ -767,4 +765,66 @@
     <sys:String x:Key="S.Platform.Service">接続を確認してください。</sys:String>
     <sys:String x:Key="S.Platform.NoticeTitle">リリースノートと利用上の注意</sys:String>
     <sys:String x:Key="S.Platform.NoticeError">利用上の注意を開くか保存できません。インストールと権限をご確認ください。</sys:String>
+    <sys:String x:Key="S.Fan.LowerHint">電力設定は変わりません。ファンを弱めると温度が上がる場合があります。</sys:String>
+    <sys:String x:Key="S.Fan.LowerAccept">ファンのみ変更</sys:String>
+    <sys:String x:Key="S.Fan.LinkFanFailed">ファン設定を確認できず、電力の変更を中止しました。</sys:String>
+    <sys:String x:Key="S.Fan.LinkRaisedOnly">ファン設定を適用しましたが、電力の変更に失敗しました。</sys:String>
+    <sys:String x:Key="S.Fan.LinkPowerOnly">電力を変更しました。ファン設定を確認してください。</sys:String>
+    <sys:String x:Key="S.Fan.ReadOnlyPreset">プリセットは読み取り専用です。コピーを作成して編集してください。</sys:String>
+    <sys:String x:Key="S.Fan.CopyTemplate">プリセットを複製</sys:String>
+    <sys:String x:Key="S.Fan.TemplateHint">元のプリセットを選択します。コピーを編集しても元の設定は変わりません。</sys:String>
+    <sys:String x:Key="S.Fan.NameHint">設定名を入力（例：夜間作業）</sys:String>
+    <sys:String x:Key="S.Fan.SavedProfiles">保存済みの設定</sys:String>
+    <sys:String x:Key="S.Fan.EmptyProfiles">保存済みの設定はありません。上のプリセットからコピーを作成できます。</sys:String>
+    <sys:String x:Key="S.Platform.AccountTitle">アカウントとバージョン</sys:String>
+    <sys:String x:Key="S.Platform.ReportTitle">不具合の報告</sys:String>
+    <sys:String x:Key="S.Platform.ReportSteps">機種、CPU、アプリのバージョン、発生日時、再現手順をご記入ください。</sys:String>
+    <sys:String x:Key="S.Platform.ReportLogs">発生後に診断レポートを作成し、関連するログの抜粋と画面の画像を添付してください。</sys:String>
+    <sys:String x:Key="S.Platform.ReportPrivacy">GitHub への投稿は公開されます。名前、シリアル番号、個人情報を隠し、パスワードやトークンは送信しないでください。</sys:String>
+    <sys:String x:Key="S.Platform.OfflineFeedback">この版ではクラウドアカウントを使用できません。不具合の報告は可能です。</sys:String>
+    <sys:String x:Key="S.Fan.DraftLabel">カスタム下書き</sys:String>
+    <sys:String x:Key="S.Platform.ReportDetails">期待した結果、実際の動作、エラー内容をお知らせください。</sys:String>
+    <sys:String x:Key="S.Platform.NoLogin">アプリへのログインは不要です。レポートはこの PC に保存されます。</sys:String>
+    <sys:String x:Key="S.Fan.NameLimit">24 文字以内</sys:String>
+    <sys:String x:Key="S.Fan.TemplateUnchanged">プリセットと同じ曲線です。コピーを編集してから適用してください。</sys:String>
+    <sys:String x:Key="S.Platform.Issues">GitHub Issues</sys:String>
+    <sys:String x:Key="S.Platform.LogFolder">レポートの場所を開く</sys:String>
+    <sys:String x:Key="S.Platform.EmailHint">メールアドレスを入力</sys:String>
+    <sys:String x:Key="S.Platform.PasswordHint">パスワードを入力</sys:String>
+    <sys:String x:Key="S.Fan.Status.PendingFan">制御を開始するにはファンモードを選んでください。</sys:String>
+    <sys:String x:Key="S.Fan.Status.CoolingOverride">全速運転を要求しました。温度とファンの読み取りを待っています。</sys:String>
+    <sys:String x:Key="S.Usb.Gif">GIF アニメ</sys:String>
+    <sys:String x:Key="S.Usb.Import">GIF を読み込む</sys:String>
+    <sys:String x:Key="S.Usb.Replace">GIF を変更</sys:String>
+    <sys:String x:Key="S.Usb.Pause">一時停止</sys:String>
+    <sys:String x:Key="S.Usb.Play">再生</sys:String>
+    <sys:String x:Key="S.Usb.Remove">削除</sys:String>
+    <sys:String x:Key="S.Usb.Saved">保存済み</sys:String>
+    <sys:String x:Key="S.Usb.Scale">表示サイズ</sys:String>
+    <sys:String x:Key="S.Usb.Fit">全体を表示</sys:String>
+    <sys:String x:Key="S.Usb.Fill">画面いっぱい</sys:String>
+    <sys:String x:Key="S.Usb.Original">原寸</sys:String>
+    <sys:String x:Key="S.Usb.Power">パネル電源</sys:String>
+    <sys:String x:Key="S.Usb.TooLarge">GIF が大きすぎます。16 MB 以下の短い動画にするか、解像度を下げてください。</sys:String>
+    <sys:String x:Key="S.Usb.Invalid">GIF を読み込めません。ファイル形式とアクセス権を確認してください。</sys:String>
+    <sys:String x:Key="S.Usb.RemoveFailed">ローカルコピーを削除できませんでした。もう一度お試しください。</sys:String>
+    <sys:String x:Key="S.Usb.Title">USB パネル</sys:String>
+    <sys:String x:Key="S.Usb.Theme">テーマ</sys:String>
+    <sys:String x:Key="S.Usb.Spring">春</sys:String>
+    <sys:String x:Key="S.Usb.Summer">夏</sys:String>
+    <sys:String x:Key="S.Usb.Autumn">秋</sys:String>
+    <sys:String x:Key="S.Usb.Winter">冬</sys:String>
+    <sys:String x:Key="S.Usb.Gaming">ゲーム</sys:String>
+    <sys:String x:Key="S.Usb.Scan">再検出</sys:String>
+    <sys:String x:Key="S.Usb.Connect">接続</sys:String>
+    <sys:String x:Key="S.Usb.Stop">切断</sys:String>
+    <sys:String x:Key="S.Usb.Idle">パネル未接続</sys:String>
+    <sys:String x:Key="S.Usb.Scanning">パネルを検出中…</sys:String>
+    <sys:String x:Key="S.Usb.Missing">パネルが見つかりません</sys:String>
+    <sys:String x:Key="S.Usb.Choose">接続するパネルを選択してください</sys:String>
+    <sys:String x:Key="S.Usb.Opening">パネルに接続中…</sys:String>
+    <sys:String x:Key="S.Usb.Live">パネル接続済み</sys:String>
+    <sys:String x:Key="S.Usb.Stopping">パネルを切断中…</sys:String>
+    <sys:String x:Key="S.Usb.Occupied">他のアプリがパネルを使用中です</sys:String>
+    <sys:String x:Key="S.Usb.Failed">接続できません。再試行してください。</sys:String>
 </ResourceDictionary>

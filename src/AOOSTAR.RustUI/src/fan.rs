@@ -7,6 +7,7 @@ const MIN: usize = 3;
 
 #[derive(Default)]
 pub(crate) struct Editor {
+    revision: u64,
     source: Vec<Point>,
     points: Vec<Point>,
     undo: Vec<Vec<Point>>,
@@ -53,7 +54,11 @@ impl Editor {
         } else {
             100.
         };
-        if self.source != c.points && !c.points.is_empty() && !c.busy {
+        if (self.revision != c.editor_revision || self.source != c.points)
+            && !c.points.is_empty()
+            && !c.busy
+        {
+            self.revision = c.editor_revision;
             self.points.clone_from(&c.points);
             self.source.clone_from(&c.points);
             self.undo.clear();
@@ -162,7 +167,11 @@ impl Editor {
         let hit = b.ui.interact(
             rect.expand(17. * b.s),
             Id::new("fan-plot"),
-            Sense::click_and_drag(),
+            if editable {
+                Sense::click_and_drag()
+            } else {
+                Sense::hover()
+            },
         );
         // Existing profiles may start below 30 °C. Keep the original anchor.
         let origin = (self.points[0].x.clamp(0., 30.) / 10.).floor() * 10.;
@@ -285,7 +294,7 @@ impl Editor {
         }
         for (i, p) in self.points.iter().enumerate() {
             let pt = at(*p);
-            let selected = i == self.picked;
+            let selected = editable && i == self.picked;
             if selected || hover == Some(i) {
                 b.p.circle_filled(pt, 15. * b.s, t.accent.gamma_multiply(0.22));
             }
@@ -341,10 +350,31 @@ fn key(b: &Board, id: &str, r: Rect, label: &str, enabled: bool, primary: bool) 
 }
 
 impl Tools {
+    pub(super) fn protection_text(b: &Board, message: &str, r: Rect) {
+        let color = b.t.fg;
+        for size in (12..=16).rev() {
+            let text = b.p.layout(
+                message.to_owned(),
+                b.font(size as f32, false),
+                color,
+                r.width(),
+            );
+            if text.size().y <= r.height() {
+                b.p.galley(r.left_center() - vec2(0., text.size().y / 2.), text, color);
+                return;
+            }
+        }
+        b.fit_raw(r, message, 12., false, color);
+    }
+
     pub(super) fn fan_panel(&mut self, b: &Board, c: &Console, signals: &[(&str, String)]) -> bool {
         let t = b.t;
         let blocked = self.confirm.is_some() || !c.progress.is_empty() || c.busy;
-        let edit = c.editable && !blocked;
+        let edit = c.template.is_empty() && c.editable && !blocked;
+        if c.editor_revision != self.editor.revision && !c.busy {
+            self.name = None;
+            self.confirm = None;
+        }
         self.editor.load(c);
         let prof = self.editor.profiles;
         let tab = if prof { &c.title } else { c.label(11) };
@@ -357,7 +387,6 @@ impl Tools {
             false,
         ) {
             self.editor.profiles = !prof;
-            self.name = None;
         }
         if self.editor.profiles {
             b.fit_raw(b.r(279., 105., 735., 56.), c.label(11), 23., true, t.fg);
@@ -388,17 +417,21 @@ impl Tools {
         {
             let r = b.r(279. + i as f32 * 153., 176., 143., 44.);
             if key(b, &a.op, r, &a.label, !blocked && a.enabled, a.active) {
-                let mut ask = a.clone();
-                ask.confirm = format!("{}  ·  {}", c.label(10), a.label);
-                self.confirm = Some(ask);
+                self.trigger(c, &a.op);
             }
         }
-        if let Some(a) = c
-            .actions
-            .iter()
-            .find(|a| a.op == if c.manual { "return" } else { "take" })
-        {
-            let label = if c.manual { &a.label } else { c.label(12) };
+        if let Some(a) = c.actions.iter().find(|a| {
+            if c.manual {
+                a.op == "return"
+            } else {
+                matches!(a.op.as_str(), "take" | "unlock")
+            }
+        }) {
+            let label = if c.manual || a.op == "unlock" {
+                &a.label
+            } else {
+                c.label(12)
+            };
             if key(
                 b,
                 &a.op,
@@ -407,11 +440,7 @@ impl Tools {
                 !blocked && a.enabled,
                 !c.manual,
             ) {
-                if a.confirm.is_empty() {
-                    self.trigger(c, &a.op);
-                } else {
-                    self.confirm = Some(a.clone());
-                }
+                self.trigger(c, &a.op);
             }
         }
         b.fit_raw(b.r(754., 177., 267., 42.), &c.mode, 15., false, t.muted);
@@ -436,6 +465,45 @@ impl Tools {
             return true;
         }
         self.editor.graph(b, edit);
+        if !c.template.is_empty() {
+            let base = c
+                .actions
+                .iter()
+                .find(|a| a.op.strip_prefix("template-") == Some(&c.template));
+            let name = base.map_or("", |a| a.label.as_str());
+            b.rect(b.r(279., 596., 940., 60.), 10., t.subtle);
+            b.icon(300., 626., '\u{e72e}', 17., t.muted);
+            b.fit_raw(b.r(334., 598., 166., 56.), name, 17., true, t.accent);
+            b.fit_raw(b.r(506., 598., 692., 56.), c.label(23), 16., false, t.fg);
+            if self.confirm.is_none() && c.progress.is_empty() {
+                let status = if c.status.is_empty() {
+                    if c.manual { c.label(25) } else { c.label(19) }
+                } else {
+                    &c.status
+                };
+                Self::protection_text(b, status, b.r(280., 675., 663., 68.));
+                if let Some(a) = base
+                    && key(
+                        b,
+                        "copy-template",
+                        b.r(960., 684., 259., 50.),
+                        c.label(24),
+                        self.can_trigger(c, a) && !blocked,
+                        true,
+                    )
+                {
+                    self.trigger(c, &a.op);
+                }
+            }
+            return true;
+        }
+        let draft_label = if self.editor.points == self.editor.source && c.curve_applied {
+            c.label(34)
+        } else {
+            c.label(35)
+        };
+        b.center_fit_raw(b.r(568., 250., 229., 40.), draft_label, 15., true, t.accent);
+        let mut apply_curve = false;
         let e = &mut self.editor;
         let i = e.picked;
         let p = e.points[i];
@@ -525,7 +593,11 @@ impl Tools {
         if c.busy && self.confirm.is_none() && c.progress.is_empty() {
             b.fit_raw(b.r(279., 684., 900., 53.), &c.status, 16., true, t.accent);
         }
-        if !blocked {
+        if !blocked && c.fan_protected {
+            b.rect(b.r(279., 678., 940., 64.), 10., t.subtle);
+            b.dot(299., 710., 4., t.accent);
+            Self::protection_text(b, &c.status, b.r(318., 681., 884., 58.));
+        } else if !blocked {
             let dirty = e.points != e.source;
             let message = if !c.status.is_empty() {
                 &c.status
@@ -565,9 +637,7 @@ impl Tools {
                     true,
                 )
             {
-                let mut ask = a.clone();
-                ask.confirm = format!("{}  ·  {}  /  {}", a.label, e.points.len(), MAX);
-                self.confirm = Some(ask);
+                apply_curve = true;
             }
         }
         b.ui.ctx()
@@ -576,6 +646,9 @@ impl Tools {
             } else {
                 250
             }));
+        if apply_curve {
+            self.trigger(c, "curve");
+        }
         true
     }
 }
@@ -644,7 +717,7 @@ mod tests {
         let ctx = Context::default();
         fonts(&ctx);
         let mut e = fixture();
-        let draw = |e: &mut Editor, events| {
+        let draw = |e: &mut Editor, events, editable| {
             let _ = ctx.run(
                 RawInput {
                     events,
@@ -656,7 +729,7 @@ mod tests {
                         .frame(egui::Frame::NONE)
                         .show(ctx, |ui| {
                             let b = Board::new(ui, palette(false), 1280., 800.);
-                            e.graph(&b, true);
+                            e.graph(&b, editable);
                         });
                 },
             );
@@ -669,11 +742,21 @@ mod tests {
             pressed,
             modifiers: Modifiers::NONE,
         };
-        draw(&mut e, vec![egui::Event::PointerMoved(start)]);
-        draw(&mut e, vec![press(start, true)]);
-        draw(&mut e, vec![egui::Event::PointerMoved(pos2(840., 400.))]);
-        draw(&mut e, vec![egui::Event::PointerMoved(end)]);
-        draw(&mut e, vec![press(end, false)]);
+        for editable in [false, true] {
+            draw(&mut e, vec![egui::Event::PointerMoved(start)], editable);
+            draw(&mut e, vec![press(start, true)], editable);
+            draw(
+                &mut e,
+                vec![egui::Event::PointerMoved(pos2(840., 400.))],
+                editable,
+            );
+            draw(&mut e, vec![egui::Event::PointerMoved(end)], editable);
+            draw(&mut e, vec![press(end, false)], editable);
+            if !editable {
+                assert_eq!(e.points, e.source);
+                assert!(e.undo.is_empty());
+            }
+        }
         assert_eq!(e.picked, 3);
         assert_eq!(e.points[3].x, 72.5);
         assert_eq!(e.points[3].y, 67.);

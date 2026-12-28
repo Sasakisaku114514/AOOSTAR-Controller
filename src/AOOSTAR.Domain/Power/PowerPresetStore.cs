@@ -76,7 +76,16 @@ public enum PowerPresetReadStatus
 /// </summary>
 /// <param name="Status">四态结论。</param>
 /// <param name="Record">读到的记录；非 <see cref="PowerPresetReadStatus.Ok"/> 时恒为 <c>null</c>。</param>
-public readonly record struct PowerPresetReadResult(PowerPresetReadStatus Status, PowerPresetRecord? Record);
+public readonly record struct PowerPresetReadResult(PowerPresetReadStatus Status, PowerPresetRecord? Record)
+{
+    // A new record inherits the same default as the first successful preset write.
+    public bool? BootPreference => Status switch
+    {
+        PowerPresetReadStatus.Missing => true,
+        PowerPresetReadStatus.Ok => Record?.AutoApplyOnBoot,
+        _ => null
+    };
+}
 
 /// <summary>档位偏好存储端口：Domain 定义、Infrastructure 实现（Application 不写盘，计划 v0.3 P1-5）。</summary>
 /// <remarks>

@@ -62,14 +62,14 @@ public interface IPowerControlSource
     /// <param name="kind">档位（<c>quiet</c> / <c>balanced</c> / <c>performance</c>）。</param>
     /// <param name="userConfirmed">用户是否已确认上浮（确认框路径）。</param>
     /// <param name="autoApplyOnBoot">开机自动恢复偏好；<c>null</c> = 不改。</param>
-    Task<UiReadResult<PowerPresetResult>> ApplyPresetAsync(string kind, bool userConfirmed, bool? autoApplyOnBoot, CancellationToken ct);
+    Task<UiReadResult<PowerPresetResult>> ApplyPresetAsync(string kind, bool userConfirmed, bool? autoApplyOnBoot, CancellationToken ct, bool reductionOnly = false);
 
     /// <summary>
     /// 下发自定义上限（<c>power.apply</c>，stapm = slow = fast = 瓦数；M10-4 自定义输入）。
     /// </summary>
     /// <param name="watts">目标瓦数（30–70；越界由视图模型先拦，这里只做通道）。</param>
     /// <param name="userConfirmed">用户是否已确认上浮（确认框路径）。</param>
-    Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct);
+    Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct, bool reductionOnly = false);
 
     /// <summary>只改"开机自动恢复"偏好，不碰硬件（settings-only：省略 preset）。</summary>
     Task<UiReadResult<PowerPresetResult>> SetAutoApplyOnBootAsync(bool enabled, CancellationToken ct);
@@ -135,15 +135,19 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
     public bool IsLeaseHeld => _lease.IsHeld;
 
     /// <inheritdoc />
-    public Task<UiReadResult<PowerPresetResult>> ApplyPresetAsync(string kind, bool userConfirmed, bool? autoApplyOnBoot, CancellationToken ct)
+    public Task<UiReadResult<PowerPresetResult>> ApplyPresetAsync(string kind, bool userConfirmed, bool? autoApplyOnBoot, CancellationToken ct, bool reductionOnly = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
-        return SendWhenConnectedAsync(() => WithSilentRetryAsync(epoch => SendPresetCoreAsync(epoch, kind, userConfirmed, autoApplyOnBoot, ct), ct));
+        return SendWhenConnectedAsync(() => reductionOnly
+            ? SendPresetCoreAsync(_lease.ConnectionGeneration, kind, userConfirmed, null, ct, true)
+            : WithSilentRetryAsync(epoch => SendPresetCoreAsync(epoch, kind, userConfirmed, autoApplyOnBoot, ct), ct));
     }
 
     /// <inheritdoc />
-    public Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct) =>
-        SendWhenConnectedAsync(() => WithSilentRetryAsync(epoch => SendApplyCustomCoreAsync(epoch, watts, userConfirmed, ct), ct));
+    public Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct, bool reductionOnly = false) =>
+        SendWhenConnectedAsync(() => reductionOnly
+            ? SendApplyCustomCoreAsync(_lease.ConnectionGeneration, watts, userConfirmed, ct, true)
+            : WithSilentRetryAsync(epoch => SendApplyCustomCoreAsync(epoch, watts, userConfirmed, ct), ct));
 
     /// <summary>通道自报未连接时直接给 <see cref="UiReadStatus.NotConnected"/>，连租约都不申请。</summary>
     /// <remarks>
@@ -257,7 +261,7 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
     /// 重取一次版本再发一次；超过一次就不再重试——连续 Stale 意味着有别的控制方在持续改状态，
     /// 硬顶只会被反复拒绝。确认重发逢版本变更走的也是这条路径（"先试后弹"的两次请求各自现取版本）。
     /// </remarks>
-    private async Task<UiReadResult<PowerPresetResult>> SendPresetCoreAsync(int epoch, string? preset, bool? userConfirmed, bool? autoApplyOnBoot, CancellationToken ct)
+    private async Task<UiReadResult<PowerPresetResult>> SendPresetCoreAsync(int epoch, string? preset, bool? userConfirmed, bool? autoApplyOnBoot, CancellationToken ct, bool reductionOnly = false)
     {
         if (epoch != _lease.ConnectionGeneration) return UiReadResult<PowerPresetResult>.NotConnected;
         var lease = await _lease.EnsureAsync(ct).ConfigureAwait(false);
@@ -284,7 +288,8 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
             args["userConfirmed"] = userConfirmed ?? false;
         }
 
-        if (autoApplyOnBoot is { } preference)
+        if (reductionOnly) args["reductionOnly"] = true;
+        else if (autoApplyOnBoot is { } preference)
         {
             args["autoApplyOnBoot"] = preference;
         }
@@ -305,7 +310,7 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
     /// <summary>
     /// 发 <c>power.apply</c>（stapm = slow = fast = 瓦数）。Stale 处置与 preset 同语义：重取一次再发一次。
     /// </summary>
-    private async Task<UiReadResult<PowerPresetResult>> SendApplyCustomCoreAsync(int epoch, double watts, bool userConfirmed, CancellationToken ct)
+    private async Task<UiReadResult<PowerPresetResult>> SendApplyCustomCoreAsync(int epoch, double watts, bool userConfirmed, CancellationToken ct, bool reductionOnly = false)
     {
         if (epoch != _lease.ConnectionGeneration) return UiReadResult<PowerPresetResult>.NotConnected;
         var lease = await _lease.EnsureAsync(ct).ConfigureAwait(false);
@@ -331,6 +336,7 @@ public sealed class AgentPowerControlSource : IPowerControlSource, IAsyncDisposa
 
         if (epoch != _lease.ConnectionGeneration || !_channel.IsConnected)
             return UiReadResult<PowerPresetResult>.NotConnected;
+        if (reductionOnly) args["reductionOnly"] = true;
         var response = await _channel.SendAsync(ProtocolOps.PowerApply, ProtocolJson.ToElement(args), ct).ConfigureAwait(false);
         if (!response.IsOk)
         {
@@ -419,14 +425,14 @@ public sealed class NotConnectedPowerControlSource : IPowerControlSource
     public bool IsLeaseHeld => false;
 
     /// <inheritdoc />
-    public Task<UiReadResult<PowerPresetResult>> ApplyPresetAsync(string kind, bool userConfirmed, bool? autoApplyOnBoot, CancellationToken ct)
+    public Task<UiReadResult<PowerPresetResult>> ApplyPresetAsync(string kind, bool userConfirmed, bool? autoApplyOnBoot, CancellationToken ct, bool reductionOnly = false)
     {
         ct.ThrowIfCancellationRequested();
         return Task.FromResult(UiReadResult<PowerPresetResult>.NotConnected);
     }
 
     /// <inheritdoc />
-    public Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct)
+    public Task<UiReadResult<PowerPresetResult>> ApplyCustomWattsAsync(double watts, bool userConfirmed, CancellationToken ct, bool reductionOnly = false)
     {
         ct.ThrowIfCancellationRequested();
         return Task.FromResult(UiReadResult<PowerPresetResult>.NotConnected);

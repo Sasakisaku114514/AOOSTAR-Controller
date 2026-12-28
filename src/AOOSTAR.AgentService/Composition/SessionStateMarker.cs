@@ -6,21 +6,7 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.AgentService.Composition;
 
-/// <summary>
-/// 上次会话控制状态的落盘标记（SDS §6.1 第 5 步的判据来源，见
-/// <see cref="ISessionStateMarker"/> 的类型注释）。
-/// </summary>
-/// <remarks>
-/// <para>
-/// <b>写入时机</b>：每次控制状态迁移（<c>ControlWorker.AfterHandle</c> → <see cref="Record"/>）
-/// 与停机时。迁移是低频事件（分钟级），因此这里用「临时文件 + 原子替换」而不做任何批量优化 ——
-/// 简单到可以被逐行审计，对一个安全相关的判据比吞吐重要。
-/// </para>
-/// <para>
-/// <b>失败不抛</b>：写不进去的后果是「下次启动读到旧值」，而旧值最坏也只是「多执行一次
-/// <c>SetDefault</c>」（幂等）。为这条标记让停机失败是本末倒置。
-/// </para>
-/// </remarks>
+/// <summary>上次会话的状态仅用于诊断和功耗恢复判断。启动时单独读取当前风扇状态。</summary>
 public sealed class FileSessionStateMarker : ISessionStateMarker
 {
     private readonly string _path;
@@ -46,12 +32,6 @@ public sealed class FileSessionStateMarker : ISessionStateMarker
         _previousState = ReadPreviousState();
     }
 
-    /// <inheritdoc />
-    /// <remarks>
-    /// 本值<b>在构造时固化</b>，不随后续 <see cref="Record"/> 变化：它的语义是「上一次会话」，
-    /// 而不是「最近一次迁移」。若让它跟着变，启动路径里任何一次迁移都会改写判据来源，
-    /// 于是「要不要恢复」这个问题在不同代码位置的答案会不一致。
-    /// </remarks>
     public ControlState? PreviousState => _previousState;
 
     /// <inheritdoc />
@@ -91,7 +71,6 @@ public sealed class FileSessionStateMarker : ISessionStateMarker
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // 收敛理由：见类型注释（最坏是多恢复一次，SetDefault 幂等）。
             _diagnostics.Warn("session-state-record-failed:" + ex.GetType().Name);
         }
     }
@@ -121,8 +100,6 @@ public sealed class FileSessionStateMarker : ISessionStateMarker
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            // 收敛理由：读不出来按「未知」处理 —— 未知会让宿主执行一次幂等的 SetDefault，
-            // 这是唯一可以放心 fail-safe 的方向。
             _diagnostics.Warn("session-state-unreadable:" + ex.GetType().Name);
             return null;
         }

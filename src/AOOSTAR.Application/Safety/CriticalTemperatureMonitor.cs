@@ -19,8 +19,8 @@ namespace AOOSTAR.Application.Safety;
 /// <item><see cref="ControlState.Locked"/> → <see cref="SafetyPolicy.ManualUnlockValidDuration"/>（30 s）。
 /// 解锁是"重新把手动控制权交给用户"，必须确认温度真的稳住了，否则用户一点解锁就再次触发回退，
 /// 形成"解锁—回退"抖动。</item>
-/// <item><see cref="ControlState.Auto"/> → <see cref="SafetyPolicy.ReentryValidDuration"/>（30 s）。
-/// 固件正在控制，用户要接管必须证明这段时间里温度是连续可读的（SDS §6.2 前置校验）。</item>
+/// <item><see cref="ControlState.Auto"/> 首次接管可使用连续两次新采样。发生断档、休眠或回退后，
+/// 按 <see cref="SafetyPolicy.ReentryValidDuration"/> 检查连续有效时间。</item>
 /// <item><see cref="ControlState.Manual"/> → <b>只要"此刻有效"</b>，<b>不等任何窗口</b>。
 /// 理由：Manual 下温度失效是回退的触发条件（SDS §6.3「最高优先级」），
 /// 若这里也要求"连续 30 s 有效"，那么温度刚坏掉的那一刻会返回 false —— 这是对的；
@@ -68,7 +68,9 @@ public sealed class CriticalTemperatureMonitor
     private IReadOnlyList<SensorId> _lastInvalid = Array.Empty<SensorId>();
     private DateTimeOffset? _validSince;
     private DateTimeOffset? _lastRecordAt;
+    private DateTimeOffset? _oldestSample;
     private bool _lastRoundValid;
+    private bool _cleanStart = true;
 
     /// <summary>创建监视器。</summary>
     /// <param name="critical">
@@ -147,7 +149,9 @@ public sealed class CriticalTemperatureMonitor
         {
             _validSince = null;
             _lastRoundValid = false;
+            _cleanStart = false;
             _lastRecordAt = null;
+            _oldestSample = null;
             _lastInvalid = _critical;
         }
     }
@@ -164,10 +168,11 @@ public sealed class CriticalTemperatureMonitor
                 return;
             }
 
+            var oldest = at;
             var invalid = new List<SensorId>(_critical.Count);
             foreach (var id in _critical)
             {
-                if (!IsUsable(id, readings, at))
+                if (!IsUsable(id, readings, at, ref oldest))
                 {
                     invalid.Add(id);
                 }
@@ -177,11 +182,14 @@ public sealed class CriticalTemperatureMonitor
             // 因为那通常是同拍的补充帧，而不是乱序。
             if (_lastRecordAt is { } previous && at - previous > _policy.StaleTimeout)
             {
+                _cleanStart = false;
                 _validSince = null;
             }
             _lastRecordAt = at;
+            _oldestSample = oldest;
 
             _lastRoundValid = invalid.Count == 0;
+            if (!_lastRoundValid) _cleanStart = false;
             _lastInvalid = invalid.Count == 0 ? Array.Empty<SensorId>() : invalid.ToArray();
 
             if (_lastRoundValid)
@@ -202,7 +210,8 @@ public sealed class CriticalTemperatureMonitor
     /// </summary>
     /// <param name="state">当前控制状态（决定用哪个窗口）。</param>
     /// <param name="now">判定时刻。</param>
-    public bool IsSatisfied(ControlState state, DateTimeOffset now)
+    /// <param name="initialEntry">服务启动后首次进入手动控制，期间未触发保护。</param>
+    public bool IsSatisfied(ControlState state, DateTimeOffset now, bool initialEntry = false)
     {
         lock (_gate)
         {
@@ -216,7 +225,10 @@ public sealed class CriticalTemperatureMonitor
             {
                 // Manual：无窗口，只要求"此刻有效"——失效必须立刻反映，不能滞后 30 s（见类型注释）。
                 ControlState.Manual => _lastRoundValid,
-                ControlState.Auto => WindowElapsed(_policy.ReentryValidDuration, now),
+                // A clean first start needs two distinct samples from every critical sensor.
+                // Repeated cached values, gaps, suspend and fault recovery retain the full window.
+                ControlState.Auto => WindowElapsed(_policy.ReentryValidDuration, now) ||
+                    (initialEntry && _cleanStart && _validSince is { } first && _oldestSample > first && _lastRecordAt > first),
                 ControlState.Locked => WindowElapsed(_policy.ManualUnlockValidDuration, now),
                 _ => false,
             };
@@ -249,6 +261,7 @@ public sealed class CriticalTemperatureMonitor
             return false;
         }
 
+        if (_oldestSample is { } oldest && now - oldest > _policy.StaleTimeout) return false;
         var age = now - at;
         return age >= -_policy.StaleTimeout && age <= _policy.StaleTimeout;
     }
@@ -264,7 +277,7 @@ public sealed class CriticalTemperatureMonitor
     /// ④读数自身新鲜。第 ① 条覆盖"关键传感器根本不在这一帧里"——与
     /// <see cref="SafetyPolicy.IsCriticalSensorUsable"/> 的口径一致：缺失不等于可用。
     /// </remarks>
-    private bool IsUsable(SensorId id, IReadOnlyList<SensorReading> readings, DateTimeOffset at)
+    private bool IsUsable(SensorId id, IReadOnlyList<SensorReading> readings, DateTimeOffset at, ref DateTimeOffset oldest)
     {
         SensorReading? found = null;
         foreach (var reading in readings)
@@ -281,6 +294,7 @@ public sealed class CriticalTemperatureMonitor
             return false;
         }
 
+        if (found.Timestamp < oldest) oldest = found.Timestamp;
         return !ReadingStateMachine.IsStale(found.Timestamp, at, _policy.StaleTimeout);
     }
 }

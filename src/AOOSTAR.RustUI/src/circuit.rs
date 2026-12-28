@@ -51,6 +51,7 @@ pub enum Mode {
     Quiet,
     Balanced,
     Performance,
+    Custom,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,6 +66,7 @@ impl Signal {
             Some("silent") => Quiet,
             Some("balanced") => Balanced,
             Some("performance") => Performance,
+            Some("custom") => Custom,
             _ if [
                 EffectivePowerModeBatterySaver,
                 EffectivePowerModeBetterBattery,
@@ -93,6 +95,7 @@ impl Signal {
             Mode::Quiet => (0x43f6d5, 0x0b3840, 0x091016, 0x102633, 0x1c4149),
             Mode::Balanced => (0xb99aff, 0x352655, 0x0d0f1b, 0x201b36, 0x393250),
             Mode::Performance => (0xff5365, 0x401d28, 0x110e16, 0x2c1721, 0x4a2532),
+            Mode::Custom => (0xffc35c, 0x4a321a, 0x141013, 0x2d211b, 0x493323),
             _ => return motion::tint(ctx, self.mode, t),
         };
         t.accent = rgb(accent);
@@ -123,6 +126,7 @@ impl Signal {
             Mode::Quiet => "QUIET",
             Mode::Balanced => "BALANCED",
             Mode::Performance => "PERFORMANCE",
+            Mode::Custom => "CUSTOM",
             Mode::Idle => "STANDBY",
         }
     }
@@ -151,7 +155,14 @@ impl Signal {
         for dir in [-1., 1.] {
             for i in 0..3 {
                 let dx = x + dir * (span + 4. + i as f32 * 7.);
-                let a = if i < self.mode as usize {
+                let lit = match self.mode {
+                    Mode::Idle => false,
+                    Mode::Quiet => i == 0,
+                    Mode::Balanced => i < 2,
+                    Mode::Performance => true,
+                    Mode::Custom => i != 1,
+                };
+                let a = if lit {
                     t.accent
                 } else {
                     t.line
@@ -574,6 +585,7 @@ mod tests {
                 (Some("silent"), -1, "QUIET"),
                 (Some("balanced"), -1, "BALANCED"),
                 (Some("performance"), -1, "PERFORMANCE"),
+                (Some("custom"), EffectivePowerModeBalanced, "CUSTOM"),
                 (None, -1, "STANDBY"),
                 (None, EffectivePowerModeBatterySaver, "QUIET"),
                 (None, EffectivePowerModeBalanced, "BALANCED"),
@@ -620,6 +632,7 @@ mod tests {
             ("silent", Mode::Quiet),
             ("balanced", Mode::Balanced),
             ("performance", Mode::Performance),
+            ("custom", Mode::Custom),
         ] {
             assert_eq!(
                 Signal::resolve(Some(tier), EffectivePowerModeBatterySaver).mode,
@@ -636,7 +649,7 @@ mod tests {
         );
         assert_eq!(
             Signal::resolve(Some("custom"), EffectivePowerModeMaxPerformance).mode,
-            Mode::Performance
+            Mode::Custom
         );
         assert_eq!(Signal::resolve(None, -1).mode, Mode::Idle);
     }

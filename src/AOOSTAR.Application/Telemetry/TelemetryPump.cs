@@ -244,7 +244,6 @@ public sealed class TelemetryPump : IAsyncDisposable
 
     private async Task SampleOnceAsync(CancellationToken ct)
     {
-        var at = _time.GetUtcNow();
         IReadOnlyList<SensorReading> readings;
         string? degraded;
 
@@ -256,7 +255,7 @@ public sealed class TelemetryPump : IAsyncDisposable
                 // 空帧是"这次没读到"，不是"设备上什么都没有"：按失败记录，并沿用上一帧的 ID 集合。
                 _consecutiveFailures++;
                 degraded = "empty-frame";
-                readings = StaleFrame(at);
+                readings = StaleFrame(_time.GetUtcNow());
             }
             else
             {
@@ -279,9 +278,11 @@ public sealed class TelemetryPump : IAsyncDisposable
             // OOM 之后进程已无意义继续，吞掉只会让它以更糟的方式崩。
             _consecutiveFailures++;
             degraded = "provider-threw:" + ex.GetType().Name;
-            readings = StaleFrame(at);
+            readings = StaleFrame(_time.GetUtcNow());
         }
 
+        // Evaluate the sensor timestamps against the completed read, including any device wait.
+        var at = _time.GetUtcNow();
         _monitor.Record(at, readings);
 
         // 上一拍的宿主回调异常在这一帧里带出去（见 Publish）。

@@ -323,6 +323,7 @@ public sealed class TrayAndHotkey : IDisposable
 
     private static void AddModes(IntPtr menu, string label, Mode[] choices, List<Mode> actions)
     {
+        if (choices.Length == 0) return;
         var child = NativeUi.CreatePopupMenu();
         if (child == IntPtr.Zero) return;
         try
@@ -374,7 +375,7 @@ public sealed class TrayAndHotkey : IDisposable
         {
             // 菜单文字每次现取（B0-3）：原生菜单不吃 WPF 绑定，切语言后下次右键就是新语言。
             NativeUi.AppendMenu(menu, MfString, new IntPtr(MenuShow), LocalizerHost.Current.Get("S.Tray.ShowMain"));
-            if (modes != null)
+            if (modes is not null && (modes.Power.Length > 0 || modes.Fan.Length > 0))
             {
                 NativeUi.AppendMenu(menu, MfSeparator, IntPtr.Zero, item: null);
                 AddModes(menu, LocalizerHost.Current.Get("S.Tray.PowerMode"), modes.Power, actions);

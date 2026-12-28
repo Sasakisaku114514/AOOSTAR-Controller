@@ -2,6 +2,8 @@ use crate::{Desktop, Page, circuit, draw::*, i18n, landscape, panel_data, person
 use eframe::egui::*;
 use windows_sys::Win32::{Foundation::SYSTEMTIME, System::SystemInformation::GetLocalTime};
 
+mod power;
+
 const TABS: [(Page, &str); 4] = [
     (Page::Home, "总览"),
     (Page::Cooling, "风扇"),
@@ -22,6 +24,7 @@ pub(super) struct ClockPanel {
     trends: bool,
     track: circuit::Circuit,
     follows_controller: bool,
+    custom_watts: Option<i32>,
 }
 
 pub(super) fn colors(day: bool) -> Palette {
@@ -105,7 +108,6 @@ fn key(b: &Board, id: &str, r: Rect, txt: &str, apply: bool) -> bool {
 
 impl Desktop {
     fn edit_panel(&mut self, wallpaper: bool) {
-        self.pending = None;
         self.clock.options.open(wallpaper);
     }
     pub(super) fn circuit_signal(&mut self, ctx: &Context) -> Option<circuit::Signal> {
@@ -162,9 +164,12 @@ impl Desktop {
         if b.ui.input(|i| i.key_pressed(Key::Escape)) {
             if self.clock.options.editing() {
                 self.clock.options.cancel();
-            } else if self.pending.take().is_none() {
+            } else if self.clock.custom_watts.take().is_none() {
                 self.page = Page::Home;
             }
+        }
+        if self.page != Page::Power || self.clock.options.editing() {
+            self.clock.custom_watts = None;
         }
         self.update_history();
         self.clock
@@ -172,6 +177,9 @@ impl Desktop {
             .slide(b.ui.input(|i| i.time), self.page == Page::Home);
         if self.clock.options.cropping() {
             return self.clock.options.crop_editor(b);
+        }
+        if self.clock.custom_watts.is_some() && self.power_editor(b, signal.is_some()) {
+            return;
         }
         if let Some(mode) = signal {
             return self.circuit_panel(b, mode);
@@ -207,7 +215,6 @@ impl Desktop {
             let hit = b.hit(&format!("touch-nav-{i}"), b.r(x - 47., 295., 94., 64.));
             if hit.clicked() && self.page != *page {
                 self.page = *page;
-                self.pending = None;
             }
             let active = self.page == *page;
             if active {
@@ -290,15 +297,13 @@ impl Desktop {
         b.line((13., 298.), (627., 298.), 0.85, t.line);
         for (i, (page, title)) in TABS.iter().enumerate() {
             if circuit::nav(b, i, title, self.page == *page) && self.page != *page {
-                self.pending = None;
                 self.page = *page;
             }
         }
         if self.page != Page::Home {
             circuit::side(b, mode, &self.clock.data, &slots);
             let title = match self.page {
-                Page::Cooling => "风扇控制",
-                Page::Power => "功率管理",
+                Page::Cooling | Page::Power => self.page_name(self.page),
                 _ => "更多功能",
             };
             b.fit(
@@ -317,7 +322,6 @@ impl Desktop {
         }
         mode.plate(b, 320., 47.);
         if b.hit("mode-details", b.r(218., 0., 184., 93.)).clicked() {
-            self.pending = None;
             self.page = Page::Power;
             return;
         }
@@ -359,8 +363,7 @@ impl Desktop {
             self.frame.model.clone()
         };
         let title = match self.page {
-            Page::Cooling => "风扇控制",
-            Page::Power => "功率管理",
+            Page::Cooling | Page::Power => self.page_name(self.page),
             Page::Settings => "更多功能",
             _ => &model,
         };
@@ -544,11 +547,16 @@ impl Desktop {
         let fan = self.page == Page::Cooling;
         let a = self.frame.actions.clone().unwrap_or_default();
         let ready = self.ready && self.hosted && self.online() && self.page == self.watch;
-        let enabled = ready && if fan { a.fan } else { a.power };
+        let custom = self.editable_power();
+        let can_select = |id: &str| {
+            ready
+                && if fan {
+                    a.fan
+                } else {
+                    a.power_modes.as_ref().map_or(a.power, |p| p.allows(id))
+                }
+        };
         let active = if fan { &a.preset } else { &a.tier };
-        if !enabled {
-            self.pending = None;
-        }
         let readings = if fan {
             self.frame.cooling_metrics()
         } else {
@@ -562,28 +570,76 @@ impl Desktop {
             b.text(x, 79., title, 16., false, t.muted);
             label(b, x, 113., &self.sample(metric), unit, 166.);
         }
+        if a.monitor_only {
+            b.rect(b.r(262., 150., 356., 57.), 13., t.panel);
+            b.center_fit(b.r(274., 150., 332., 57.), "仅监控", 19., true, t.accent);
+            b.fit_raw(
+                b.r(265., 228., 350., 54.),
+                &self.frame.model,
+                16.,
+                false,
+                t.muted,
+            );
+            return;
+        }
+        if fan && let Some(dialog) = &a.fan_dialog {
+            b.rect(b.r(259., 144., 362., 141.), 14., t.panel);
+            b.center_fit_raw(b.r(269., 148., 342., 32.), &dialog.title, 17., true, t.fg);
+            b.center_fit_raw(
+                b.r(269., 180., 342., 32.),
+                &dialog.body,
+                15.,
+                false,
+                t.muted,
+            );
+            let no = b.act("fan-decline", b.r(270., 220., 164., 54.), &dialog.no, false);
+            let yes = b.act("fan-accept", b.r(446., 220., 164., 54.), &dialog.yes, true);
+            if ready && (no || yes) {
+                let reply = serde_json::json!({"page":"fan", "op":if yes {"yes"} else {"no"}, "question":dialog.question});
+                send(&format!("ui:{reply}"));
+            }
+            return;
+        }
         b.rect(b.r(262., 150., 356., 57.), 13., t.panel);
-        for (i, (id, name)) in MODES.iter().enumerate() {
-            let x = 264. + i as f32 * 118.;
-            let hit = b.hit(&format!("touch-mode-{id}"), b.r(x, 150., 116., 57.));
+        let stride = if fan { 118. } else { 88.5 };
+        let modes = MODES
+            .into_iter()
+            .chain((!fan).then_some(("custom", "自定义")));
+        for (i, (id, name)) in modes.enumerate() {
+            let x = 264. + i as f32 * stride;
+            let enabled = if id == "custom" {
+                custom.is_some()
+            } else {
+                can_select(id)
+            };
+            let hit = b.hit(&format!("touch-mode-{id}"), b.r(x, 150., stride - 2., 57.));
             let selected = ready && active == id;
-            let highlighted = self.pending.map_or(selected, |p| p == i);
-            if highlighted || enabled && hit.hovered() {
-                b.rect(b.r(x + 1., 153., 114., 51.), 11., t.subtle);
+            if selected || enabled && hit.hovered() {
+                b.rect(b.r(x + 1., 153., stride - 4., 51.), 11., t.subtle);
             }
             let color = if !enabled {
                 t.muted
-            } else if highlighted {
+            } else if selected {
                 t.accent
             } else {
                 t.fg
             };
             if selected {
-                b.dot(x + 11., 178.5, 2.7, t.accent);
+                b.rect(b.r(x + stride * 0.5 - 12., 198., 22., 2.), 1., t.accent);
             }
-            b.center_fit(b.r(x + 16., 150., 88., 57.), name, 18., highlighted, color);
+            b.center_fit(
+                b.r(x + 5., 150., stride - 12., 57.),
+                name,
+                18.,
+                selected,
+                color,
+            );
             if enabled && hit.clicked() {
-                self.pending = Some(i);
+                if id == "custom" {
+                    self.clock.custom_watts = custom.map(|r| r.watts);
+                } else {
+                    send(&format!("{}-{id}", if fan { "fan" } else { "power" }));
+                }
             }
         }
         let release = fan
@@ -592,72 +648,47 @@ impl Desktop {
             && a.release
             && self.watch == Page::Cooling
             && self.received.is_some_and(|at| at.elapsed().as_secs() < 5);
-        if let Some(i) = self.pending.filter(|&i| i < MODES.len()) {
-            let (command, name) = MODES[i];
-            b.text(
-                265.,
-                240.,
-                if fan { "接管风扇" } else { "调整功率" },
-                14.,
-                false,
-                t.muted,
-            );
-            b.fit(b.r(265., 246., 126., 36.), name, 17., true, t.fg);
-            if key(b, "touch-cancel", b.r(398., 224., 87., 56.), "取消", false) {
-                self.pending = None;
-            }
-            if key(
-                b,
-                "touch-apply",
-                b.r(496., 224., 122., 56.),
-                "确认应用",
-                true,
-            ) {
-                send(&format!("{}-{command}", if fan { "fan" } else { "power" }));
-                self.pending = None;
-            }
+        let current = if fan {
+            &self.frame.fan
         } else {
-            let current = if fan {
-                &self.frame.fan
-            } else {
-                &self.frame.power
-            };
-            let hint = if !self.service_connected() {
-                "设备服务未连接"
-            } else if !enabled {
-                "等待有效读数或授权"
-            } else if current.is_empty() {
-                "选择档位，确认后应用"
-            } else {
-                current
-            };
-            let (x, w) = if release { (393., 225.) } else { (265., 353.) };
-            if !a.message.is_empty() && ready && a.message != hint {
-                let mut job = text::LayoutJob::simple(
-                    a.message.clone(),
-                    FontId::proportional(14. * b.s),
-                    t.muted,
-                    w * b.s,
-                );
-                job.wrap.max_rows = 2;
-                let msg = b.p.layout_job(job);
-                b.fit(b.r(x, 214., w, 27.), hint, 16., true, t.fg);
-                b.p.galley(b.pos(x, 242.), msg, t.muted);
-            } else {
-                b.fit(b.r(x, 217., w, 68.), hint, 17., false, t.muted);
-            }
-            // Neither cancel nor confirm may share a hit area with firmware release.
-            if release
-                && key(
-                    b,
-                    "touch-return",
-                    b.r(262., 224., 118., 56.),
-                    "交还固件",
-                    false,
-                )
-            {
-                send("return-fan");
-            }
+            &self.frame.power
+        };
+        let hint = if !self.service_connected() {
+            "设备服务未连接"
+        } else if !fan && ready && !a.power_hint.is_empty() {
+            &a.power_hint
+        } else if custom.is_none() && !MODES.iter().any(|(id, _)| can_select(id)) {
+            "等待有效读数或授权"
+        } else if current.is_empty() {
+            "点选档位即可应用"
+        } else {
+            current
+        };
+        let (x, w) = if release { (393., 225.) } else { (265., 353.) };
+        if !a.message.is_empty() && ready && a.message != hint {
+            let mut job = text::LayoutJob::simple(
+                a.message.clone(),
+                FontId::proportional(14. * b.s),
+                t.muted,
+                w * b.s,
+            );
+            job.wrap.max_rows = 2;
+            let msg = b.p.layout_job(job);
+            b.fit(b.r(x, 214., w, 27.), hint, 16., true, t.fg);
+            b.p.galley(b.pos(x, 242.), msg, t.muted);
+        } else {
+            b.fit(b.r(x, 217., w, 68.), hint, 17., false, t.muted);
+        }
+        if release
+            && key(
+                b,
+                "touch-return",
+                b.r(262., 224., 118., 56.),
+                "交还固件",
+                false,
+            )
+        {
+            send("return-fan");
         }
     }
     fn touch_more(&mut self, b: &Board) {
@@ -861,27 +892,114 @@ mod tests {
             tap(&mut app, 340., 263., &[]);
             assert!(!app.clock.trends);
             tap(&mut app, 392., 325., &["watch-fan"]);
+            tap(&mut app, 322., 178., &["fan-silent"]);
+            app.frame.actions.as_mut().unwrap().fan_dialog = Some(crate::metrics::FanDialog {
+                question: "ticket".into(),
+                ..Default::default()
+            });
             tap(&mut app, 322., 178., &[]);
-            assert_eq!(app.pending, Some(0));
-            tap(&mut app, 556., 252., &["fan-silent"]);
+            for (x, op) in [(321., "no"), (556., "yes")] {
+                let reply = serde_json::json!({"page":"fan","op":op,"question":"ticket"});
+                tap(&mut app, x, 252., &[&format!("ui:{reply}")]);
+            }
+            app.frame.actions.as_mut().unwrap().fan_dialog = None;
             tap(&mut app, 556., 252., &[]);
             tap(&mut app, 321., 252., &["return-fan"]);
-            tap(&mut app, 440., 178., &[]);
-            tap(&mut app, 441., 252., &[]);
-            assert!(app.pending.is_none());
-            tap(&mut app, 440., 178., &[]);
-            tap(&mut app, 488., 325., &["watch-power"]);
-            assert!(app.pending.is_none());
-            tap(&mut app, 558., 178., &[]);
-            tap(&mut app, 556., 252., &["power-performance"]);
+            app.frame.actions.as_mut().unwrap().monitor_only = true;
             tap(&mut app, 322., 178., &[]);
-            app.received = Some(Instant::now() - Duration::from_secs(20));
+            tap(&mut app, 321., 252., &[]);
+            app.frame.actions.as_mut().unwrap().monitor_only = false;
+            tap(&mut app, 440., 178., &["fan-balanced"]);
+            tap(&mut app, 558., 178., &["fan-performance"]);
+            tap(&mut app, 488., 325., &["watch-power"]);
+            tap(&mut app, 484., 178., &["power-performance"]);
+            tap(&mut app, 572., 178., &[]);
+            assert!(app.clock.custom_watts.is_none());
+            app.frame.actions.as_mut().unwrap().custom_power = Some(crate::metrics::CustomPower {
+                min: 30,
+                max: 45,
+                watts: 44,
+            });
+            tap(&mut app, 572., 178., &[]);
+            assert_eq!(app.clock.custom_watts, Some(44));
+            tap(&mut app, 577., 204., &[]);
+            tap(&mut app, 577., 204., &[]);
+            assert_eq!(app.clock.custom_watts, Some(45));
+            tap(&mut app, 346., 293., &[]);
+            assert!(app.clock.custom_watts.is_none());
+            tap(&mut app, 572., 178., &[]);
+            tap(&mut app, 297., 204., &[]);
+            let request = serde_json::json!({"page":"power","op":"watts","x":43});
+            tap(&mut app, 519., 288., &[&format!("ui:{request}")]);
+            assert!(app.clock.custom_watts.is_none());
+            tap(&mut app, 572., 178., &[]);
+            app.frame
+                .actions
+                .as_mut()
+                .unwrap()
+                .custom_power
+                .as_mut()
+                .unwrap()
+                .max = 70;
+            tap(&mut app, 120., 86., &[]);
+            assert_eq!(app.clock.custom_watts, Some(50));
+            tap(&mut app, 522., 204., &[]);
+            assert_eq!(app.clock.custom_watts, Some(70));
+            let max_request = serde_json::json!({"page":"power","op":"watts","x":70});
+            tap(&mut app, 519., 293., &[&format!("ui:{max_request}")]);
+            tap(&mut app, 572., 178., &[]);
+            tap(&mut app, 352., 204., &[]);
+            assert_eq!(app.clock.custom_watts, Some(30));
+            tap(&mut app, 297., 204., &[]);
+            assert_eq!(app.clock.custom_watts, Some(30));
+            app.frame.actions.as_mut().unwrap().custom_power = None;
+            tap(&mut app, 519., 288., &[]);
+            assert!(app.clock.custom_watts.is_none());
+            tap(&mut app, 396., 178., &["power-balanced"]);
+            tap(&mut app, 322., 178., &["power-silent"]);
             tap(&mut app, 556., 252., &[]);
-            assert!(app.pending.is_none());
+            app.frame.actions.as_mut().unwrap().monitor_only = true;
+            tap(&mut app, 484., 178., &[]);
+            app.frame.actions.as_mut().unwrap().monitor_only = false;
+            app.received = Some(Instant::now() - Duration::from_secs(20));
+            tap(&mut app, 322., 178., &[]);
             app.frame.actions.as_mut().unwrap().power = false;
             app.received = Some(Instant::now());
-            tap(&mut app, 558., 178., &[]);
-            assert!(app.pending.is_none());
+            tap(&mut app, 484., 178., &[]);
+            for (quiet, balanced) in [(true, true), (true, false), (false, false)] {
+                let a = app.frame.actions.as_mut().unwrap();
+                a.power_modes = Some(crate::metrics::PowerModes {
+                    silent: quiet,
+                    balanced,
+                    performance: false,
+                });
+                a.power_hint = "Temporary reductions only".into();
+                tap(&mut app, 484., 178., &[]);
+                tap(
+                    &mut app,
+                    396.,
+                    178.,
+                    if balanced { &["power-balanced"] } else { &[] },
+                );
+                tap(
+                    &mut app,
+                    322.,
+                    178.,
+                    if quiet { &["power-silent"] } else { &[] },
+                );
+            }
+            app.frame.actions = Some(serde_json::from_str(
+                r#"{"power":true,"power_modes":{"silent":true,"balanced":false,"performance":false}}"#
+            ).unwrap());
+            tap(&mut app, 396., 178., &[]);
+            tap(&mut app, 322., 178., &["power-silent"]);
+            app.frame.actions.as_mut().unwrap().monitor_only = true;
+            tap(&mut app, 322., 178., &[]);
+            app.frame.actions = Some(Actions {
+                fan: true,
+                release: true,
+                ..Default::default()
+            });
             tap(&mut app, 584., 325., &["watch-none"]);
             tap(&mut app, 342., 98., &["cpu"]);
             tap(&mut app, 529., 171., &["display"]);
@@ -975,13 +1093,10 @@ mod tests {
             assert!(!app.clock.trends);
             tap(&mut app, 320., 46., &["watch-power"]);
             assert!(app.page == Page::Power);
-            assert!(app.pending.is_none());
             tap(&mut app, 242., 328., &["watch-fan"]);
             assert!(app.page == Page::Cooling);
-            tap(&mut app, 322., 178., &[]);
-            assert_eq!(app.pending, Some(0));
+            tap(&mut app, 322., 178., &["fan-silent"]);
             tap(&mut app, 560., 326., &["watch-none"]);
-            assert!(app.pending.is_none());
             tap(&mut app, 529., 171., &["touch"]);
             tap(&mut app, 80., 326., &["watch-none"]);
             assert!(app.page == Page::Home);

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>AOOSTARController.Adapters.UsbPanel</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AOOSTAR.Application/AOOSTAR.Application.csproj" />
+    <PackageReference Include="System.IO.Ports" Version="10.0.3" />
+    <PackageReference Include="System.Management" Version="10.0.2" />
+    <InternalsVisibleTo Include="AOOSTAR.UsbPanel.Tests" />
+    <InternalsVisibleTo Include="AOOSTAR.PanelProbe" />
+  </ItemGroup>
+</Project>

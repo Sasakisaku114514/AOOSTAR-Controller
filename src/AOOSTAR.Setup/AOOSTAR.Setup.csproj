@@ -37,6 +37,7 @@
     -->
     <Compile Include="..\AOOSTAR.UI\Services\Localization\LocalizationLanguage.cs" Link="LocalizationLanguage.cs" />
     <Compile Include="..\AOOSTAR.Domain\MachineModel.cs" Link="Domain\MachineModel.cs" />
+    <Compile Include="..\AOOSTAR.Domain\FieldMachines.cs" Link="Domain\FieldMachines.cs" />
     <Compile Include="..\AOOSTAR.Domain\MachineCatalog.cs" Link="Domain\MachineCatalog.cs" />
     <Compile Include="..\AOOSTAR.Domain\IntegratedGraphics.cs" Link="Domain\IntegratedGraphics.cs" />
     <!--

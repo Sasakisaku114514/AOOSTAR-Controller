@@ -38,6 +38,7 @@ public sealed class SamplingBridge
     /// 重建意味着"设备状态不可信"，此时保留 30 分钟前的读数就是在撒谎。
     /// </remarks>
     private readonly Action? _beforeReinitialize;
+    private readonly Func<bool>? _fanActive;
 
     /// <summary>
     /// 两次重建之间的最小间隔。
@@ -86,7 +87,8 @@ public sealed class SamplingBridge
         IHostDiagnostics diagnostics,
         IAuditSink audit,
         TimeProvider time,
-        Action? beforeReinitialize = null)
+        Action? beforeReinitialize = null,
+        Func<bool>? fanActive = null)
     {
         ArgumentNullException.ThrowIfNull(control);
         ArgumentNullException.ThrowIfNull(facts);
@@ -100,6 +102,7 @@ public sealed class SamplingBridge
         _facts = facts;
         _updateGpuAdapters = updateGpuAdapters;
         _beforeReinitialize = beforeReinitialize;
+        _fanActive = fanActive;
         _devices = devices;
         _diagnostics = diagnostics;
         _audit = audit;
@@ -158,11 +161,22 @@ public sealed class SamplingBridge
             return;
         }
 
+        foreach (var id in frame.InvalidCritical)
+        {
+            var reading = frame.Readings.FirstOrDefault(r => r.Id == id);
+            var detail = reading is null ? "missing" :
+                $"state={reading.State}:error={reading.Error}:has-value={reading.Value.HasValue}:age-ms={(long)(frame.At - reading.Timestamp).TotalMilliseconds}";
+            _audit.TryAppend(_time.GetUtcNow(), "sampling",
+                $"critical-temps-invalid:id={id}:{detail}:provider={frame.DegradedReason ?? "ok"}:failures={frame.ConsecutiveFailures}",
+                reading?.Error ?? ErrorCode.ControlUnavailable);
+        }
         Post(new TempInvalidatedEvent(frame.InvalidCritical, frame.At));
     }
 
     private void TryReinitializeAsync(TelemetryFrame frame)
     {
+        // Reopening LHM closes its fan controls and loses the active PWM session.
+        if (_fanActive?.Invoke() == true) return;
         var now = _time.GetUtcNow();
         if (_lastReinitializeAt is { } last && now - last < ReinitializeInterval)
         {
@@ -199,7 +213,7 @@ public sealed class SamplingBridge
             // 重建后设备基线作废（SDS §3.3 规则 3）：状态机停在 Auto，下一次进 Manual 会重新
             // ReadDutyAsync 建基线；这里投一个 SuspendResumeEvent 只为了让「需要重建」这件事
             // 落进状态机的记录（Auto 下矩阵行为是「不变 + 原因注明需重建 provider」）。
-            Post(new SuspendResumeEvent(at));
+            if (_fanActive?.Invoke() != true) Post(new SuspendResumeEvent(at));
             _diagnostics.Info("sampling-reinitialized");
         }
         catch (OperationCanceledException)

@@ -1,3 +1,4 @@
+using AOOSTAR.Domain.Ports;
 using AOOSTAR.Application.Control;
 using AOOSTAR.Application.Protocol;
 using AOOSTAR.Domain;
@@ -169,4 +170,10 @@ internal sealed class ControlWorkerFirmwareTakeoverRequestor : IFirmwareTakeover
     /// <inheritdoc />
     public ValueTask<ControlPostResult> PostFirmwareTakeoverAsync(CancellationToken ct) =>
         _worker.PostAsync(new FirmwareTakeoverEvent(_time.GetUtcNow()), ct);
+
+    public Task<ErrorCode> ReturnByUserAsync(IFanControlProvider fan, int? channel, CancellationToken ct) =>
+        _worker.ReturnByUserAsync(channel, ct);
+
+    public ValueTask<ControlPostResult> PostHandoffFailureAsync(CancellationToken ct) =>
+        _worker.PostAsync(new WriteFailedEvent(_time.GetUtcNow()), ct);
 }

@@ -54,6 +54,23 @@ public sealed class NexLinkedFanTests
     }
 
     [Fact]
+    public async Task RunningServiceNeverRestoresPairAfterAMismatchAndCanApplyFullSpeed()
+    {
+        var a = new Pwm(1) { CurrentPercent = 35 };
+        var b = new Pwm(2) { CurrentPercent = 35 };
+        var p = new SuperIoFanControlProvider(new Device(a,b),
+            new FanLimits(1, 100, 5, TimeSpan.FromSeconds(5))) { MaintainCooling = true };
+        b.FailWrite = true;
+        Assert.NotEqual(ErrorCode.Ok, (await p.SetDutyAsync(1, 50, default)).Code);
+        Assert.Equal((0,0), (a.Returns,b.Returns));
+        b.FailWrite = false;
+        var result = await p.SetDutyAsync(1, 100, default);
+        Assert.Equal(ErrorCode.Ok, result.Code);
+        Assert.Equal(100, result.ReadbackPercent);
+        Assert.Equal((0,0), (a.Returns,b.Returns));
+    }
+
+    [Fact]
     public async Task OneControlDrivesBothFansWithOneSlopeAndRestoresBoth()
     {
         var (x, a, b, y) = (new Pwm(0), new Pwm(1), new Pwm(2) { MaxSoftwareValue = 95 }, new Pwm(3));

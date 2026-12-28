@@ -11,6 +11,7 @@ using AOOSTAR.Infrastructure.Ipc;
 using AOOSTAR.UI.Services.Diagnostics;
 using AOOSTAR.UI.Services.Ipc;
 using AOOSTAR.UI.Services.Localization;
+using AOOSTAR.UI.ViewModels;
 
 namespace AOOSTAR.UI.Services;
 
@@ -37,7 +38,7 @@ internal sealed class DesktopHost : IDisposable
 
     // Enumerated UI commands only. Never accept paths, service opcodes or arbitrary values.
     internal static bool CanNavigate(string action) => CapsulePolicy(action) is not null || action is
-        "compact-panel" or "compact-capsule" or "compact" or "desktop" or "cpu" or "gpu" or "storage" or "fan" or "power" or "light" or "dark" or "system" ||
+        "usb-panel" or "compact-panel" or "compact-capsule" or "compact" or "desktop" or "cpu" or "gpu" or "storage" or "fan" or "power" or "light" or "dark" or "system" ||
         SettingsTarget(action) is not null;
 
     internal static string? CapsulePolicy(string action) => action switch
@@ -95,6 +96,8 @@ internal sealed class DesktopHost : IDisposable
     internal sealed record DeviceInfo(string processor, string[] candidates, bool panel, ProfileUpdate? receipt, bool touch = false)
     {
         public bool? panel_on { get; init; }
+        public bool usb_panel { get; init; }
+        public string usb_status { get; init; } = "";
         internal static DeviceInfo From(string cpu, bool supportsPanel, ProfileUpdate? last, bool touch = false)
         {
             if (!Domain.MachineCatalog.TryGetCpu(Domain.MachineModel.Auto, cpu, out var match) ||
@@ -108,7 +111,8 @@ internal sealed class DesktopHost : IDisposable
 
     private static readonly object[] Profiles = Domain.MachineCatalog.ForPicker(null).Select(item => (object)new
     {
-        id = item.Token, name = item.DisplayName, search = item.SearchText, cpus = item.CpuList, hardware = item.HardwareList,
+        id = item.Token, name = item.DisplayName, view_only = item.ViewOnly, monitor_cpus = item.MonitorOnlyCpus,
+        search = item.SearchText, cpus = item.CpuList, hardware = item.HardwareList,
         family = item.Token.StartsWith("gem", StringComparison.Ordinal) ? "gem" : Domain.MachineCatalog.Devices.BranchFor(item.Token)?.Id
     }).ToArray();
 
@@ -120,7 +124,10 @@ internal sealed class DesktopHost : IDisposable
     internal static bool Fresh(SensorSnapshot? source, string key, DateTimeOffset now, int interval) =>
         source is not null && source.Readings.Any(r => r.Id == key && Valid(r, now, interval));
 
-    internal sealed record Actions(bool fan, bool power, bool release, string preset, string tier, string message);
+    internal sealed record FanDialog(string question, string title, string body, string yes, string no);
+    internal sealed record Actions(bool fan, bool power, bool release, string preset, string tier, string message,
+        bool monitor_only = false, FanDialog? fan_dialog = null, PowerModes? power_modes = null,
+        string power_hint = "", CustomPowerRange? custom_power = null);
 
     // Label the local civil date too, so a delayed frame at midnight cannot
     // attach yesterday's lunar date to the new day on the panel.

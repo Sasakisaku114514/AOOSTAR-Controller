@@ -460,7 +460,8 @@ public sealed class LeaseService : ILeaseService
                 _sessionId = 0;
                 _expiresAt = default;
                 _consecutiveRenewFailures = 0;
-                _lost = false;
+                // A broken control pipe must reach HostTick, even though the credential is already gone.
+                _lost = reason == ReleaseReason.PipeBroken && !_lostConsumed;
                 _lostConsumed = false;
                 _lastReleaseReason = reason;
                 Raise(AuditReleased, token.SessionId);
@@ -665,7 +666,7 @@ public sealed class LeaseService : ILeaseService
     {
         lock (_gate)
         {
-            if (!_lost || _lostConsumed)
+            if (!_lost || _lostConsumed || _hardwareTransactionConnectionId is not null)
             {
                 return false;
             }

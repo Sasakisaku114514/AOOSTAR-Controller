@@ -16,6 +16,22 @@ namespace AOOSTAR.Application.Tests.Telemetry;
 public sealed class TelemetryPumpTests
 {
     [Fact]
+    public async Task SlowProviderCannotPassAnExpiredSampleAsFresh()
+    {
+        await using var harness = new PumpHarness();
+        harness.Provider.OnRead = index =>
+        {
+            var timestamp = harness.Time.GetUtcNow();
+            if (index == 0) harness.Time.Advance(TimeSpan.FromSeconds(6));
+            return TestData.Frame(timestamp);
+        };
+        await harness.StartAsync();
+        harness.Time.Advance(TimeSpan.FromSeconds(1));
+        await harness.WaitForFramesAsync(1);
+        Assert.True(harness.Frames[0].AnyCriticalInvalid);
+    }
+
+    [Fact]
     public async Task 推进一秒得到一帧()
     {
         var harness = new PumpHarness();

@@ -18,6 +18,23 @@ public sealed class PowerLimitServiceGateTests
     private const double CurrentFast = 54.0;
     private const double CurrentSlow = 50.0;
 
+    [Theory]
+    [InlineData(false, 30, 30, 30, false)]
+    [InlineData(true, 45, 54, 50, false)]
+    [InlineData(true, 30, 55, 50, false)]
+    [InlineData(true, 30, 54, 51, false)]
+    [InlineData(true, 46, 50, 48, false)]
+    [InlineData(true, 30, 40, 35, true)]
+    public async Task ReductionRequiresConsentAndNeverPersists(bool confirmed, double a, double f, double s, bool allowed)
+    {
+        var harness = new GateHarness();
+        var result = await harness.Service.ApplyAsync(new PowerLimitTarget(a, f, s), confirmed,
+            persistPreference: true, PowerVerifyProfile.ReductionOnly, CancellationToken.None);
+        Assert.Equal(allowed, result.IsApplied);
+        Assert.Equal(allowed ? 1 : 0, harness.Provider.ApplyCalls);
+        Assert.Null(harness.PresetStore.Record);
+    }
+
     // P6b 的三套值（M10-4 九数）：当前=安静 30/35/40、固件基线=性能 45/54/65、目标=平衡 40/45/54。
     // （构造序 STAPM/SLOW/FAST；PowerLimitSnapshot/PowerLimitTarget 是 (STAPM, FAST, SLOW)。）
     private const double QuietStapm = 30.0;
@@ -288,6 +305,38 @@ public sealed class PowerLimitServiceGateTests
     // ─────────────────────────────────────────────── U6 settings-only
 
     [Fact]
+    public async Task BootPreferenceCanBeReenabledWithoutWritingHardware()
+    {
+        var harness = new GateHarness();
+        Assert.True(harness.PresetStore.Read().BootPreference);
+        foreach (var enabled in new[] { false, true, false, true })
+        {
+            var result = await harness.Service.ApplyAsync(presetName: null, userConfirmed: false, autoApplyOnBoot: enabled, CancellationToken.None);
+            Assert.Equal(ErrorCode.Ok, result.Code);
+            Assert.Equal(enabled, harness.PresetStore.Read().BootPreference);
+            Assert.Null(harness.PresetStore.Record!.Preset);
+            Assert.Null(harness.PresetStore.Record!.Custom);
+        }
+        Assert.Equal(0, harness.Provider.ReadCalls);
+        Assert.Equal(0, harness.Provider.ApplyCalls);
+    }
+
+    [Fact]
+    public async Task BootPreferenceSaveFailureLeavesExistingSettingIntact()
+    {
+        var harness = new GateHarness
+        {
+            FailPreferenceWrites = true,
+            ExistingRecord = new PowerPresetRecord("quiet", false, TestData.At)
+        };
+        var result = await harness.Service.ApplyAsync(presetName: null, userConfirmed: false, autoApplyOnBoot: true, CancellationToken.None);
+        Assert.Equal(ErrorCode.Internal, result.Code);
+        Assert.False(harness.PresetStore.Read().BootPreference);
+        Assert.Equal("quiet", harness.PresetStore.Record!.Preset);
+        Assert.Equal(0, harness.Provider.ApplyCalls);
+    }
+
+    [Fact]
     public async Task 只改开关时不碰硬件且偏好已更新()
     {
         // U6（SDS §5 A 类）：省略 preset → 零 Send、返回 Ok、偏好已更新、档位名保持旧值。
@@ -523,7 +572,7 @@ public sealed class PowerLimitServiceGateTests
         var outcome = await harness.Service
             .ApplyAsync(null, userConfirmed: false, autoApplyOnBoot: true, CancellationToken.None);
 
-        Assert.Equal(ErrorCode.Ok, outcome.Code);
+        Assert.Equal(ErrorCode.Internal, outcome.Code);
         Assert.Equal(0, harness.PresetStore.Writes);
         Assert.Contains(PowerLimitService.AuditPresetStoreUnreadable, harness.Audits);
         Assert.DoesNotContain(PowerLimitService.AuditPresetStoreWriteFailed, harness.Audits);

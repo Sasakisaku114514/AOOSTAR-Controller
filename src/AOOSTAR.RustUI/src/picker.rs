@@ -365,7 +365,8 @@ impl Chooser {
                             t.accent,
                         );
                     }
-                    let summary = m.cpu_summary(&self.query, cpu);
+                    let status = m.support_label(&self.query, cpu);
+                    let summary = format!("{status}  ·  {}", m.cpu_summary(&self.query, cpu));
                     g.fit(
                         g.r(x + 17., y + 40., 288., 23.),
                         &summary,
@@ -444,6 +445,8 @@ mod tests {
         .into_iter()
         .map(|(id, name, family, cpu)| Profile {
             id: id.into(),
+            view_only: matches!(id, "gody" | "godz" | "aoostarintel" | "gem12intel"),
+            monitor_cpus: Vec::new(),
             name: name.into(),
             cpus: cpu.into(),
             hardware: String::new(),

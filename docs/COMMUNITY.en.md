@@ -1,6 +1,6 @@
-# Windows community edition · 1.0.6 test build
+# Windows community edition · 1.1.0
 
-**English** · [简体中文](COMMUNITY.md) · [Project overview](../README.md) · [1.0.6 changes and checklist](1.0.6.en.md) · [1.0.5 feature list](1.0.5.en.md)
+**English** · [简体中文](COMMUNITY.md) · [Project overview](../README.md) · [Download](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) · [1.1.0 changes](1.1.0.en.md) · [USB panel guide](usb-panel-1.1.en.md) · [1.0.5 feature list](1.0.5.en.md)
 
 [Installation](#install-and-uninstall) · [Mini window](#mini-window) · [Hardware testing](#testing-power-and-fan-control) · [Build from source](#build-from-source) · [Package an installer](#package-the-community-installer)
 
@@ -11,7 +11,7 @@ This build targets **Windows 11 x64**. The main branch may have changed since an
 **The community installer is unsigned.** In PowerShell, replace the example filename with the name of the file you downloaded and run the following command.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.0-x64.exe
 ```
 
 Compare the result with the SHA-256 value from a trusted source. A matching hash confirms the file contents but cannot identify the publisher. If the source is unclear, the hash differs or Windows blocks the installer, cancel the installation and leave your security settings in place.
@@ -32,7 +32,7 @@ With **Ask before closing the window** enabled, clicking **×** gives you three 
 | --- | --- |
 | Cancel | Keep the window open. |
 | Minimize to taskbar | Keep the controller running with its current settings. Click the taskbar icon to restore the window. |
-| Exit | Return fan control to the firmware and quit the app. |
+| Exit | Close the desktop app and tray icon. The device service continues running. |
 
 If you turn off the confirmation, **×** exits immediately.
 
@@ -73,23 +73,34 @@ The strip is read-only. Open the main window to adjust power or cooling or selec
 
 ## Testing power and fan control
 
-This build retains the hardware write tests introduced in 1.0.1 for MACO PRO 6850H, MACO-L 7735U, WORK H 255, GT37 HX 370, GEM12 and GEM12+ PRO 8845HS. Power and fan control each have their own hardware checks.
+All Intel configurations, GOD Y and GOD Z support monitoring only. Power limits, fan control and power restoration at startup are unavailable. On GEM10, the N100 configuration is monitor only. GEM10 AMD configurations use the standard table. See the [model list](models-1.1.md) for other exceptions. Selecting another profile cannot grant write access.
 
-On the **GT37**, each preset sets STAPM, slow PPT and fast PPT to the same value.
+Each cell lists STAPM, slow PPT and fast PPT in watts.
 
-| Quiet | Balanced | Performance |
-| --- | --- | --- |
-| 35 W | 45 W | 54 W |
+| Configuration | Quiet | Balanced | Performance |
+| --- | --- | --- | --- |
+| Standard AMD, including MACO 6850H, WORK H255 and G-FLIP HX370 | 30 / 35 / 40 | 40 / 45 / 54 | 45 / 54 / 65 |
+| MACO, MACO-L or WORK with 7735U | 15 / 20 / 25 | 20 / 25 / 28 | 25 / 28 / 35 |
+| AI Max 395 family, including NEX 395 and NEX 395S | 55 / 65 / 80 | 85 / 95 / 110 | 120 / 120 / 140 |
+| GT37 with HX370 | 35 / 35 / 35 | 45 / 45 / 45 | 54 / 54 / 54 |
 
-The 7735U and NEX 395 retain their own power limits.
+The main window and G-FLIP touchscreen share the same power and fan presets. In normal operation, selecting a power preset takes control of the fan and matches its profile. The controller checks cooling before raising power and waits for power readback before lowering the fan speed. Taking control of the fan or changing its profile keeps the power limits unchanged. Selecting a lower fan profile than the current power tier opens a separate confirmation window on the desktop. The G-FLIP touchscreen keeps the confirmation on the panel.
+
+Firmware manages the fan by default on first launch. Upgrades preserve startup preferences. Select **Apply** to use custom curves or wattages. Applying a custom power limit also takes control of a firmware-managed fan.
+
+For the standard table, MACO 6850H is the reference test machine. The 40, 54 and 65 W labels refer to fast PPT. Check all three limits in the power table at about 1, 10 and 60 seconds. The controller compares each limit to its target within 1 W. A command acknowledgement alone cannot confirm the result. A new change starts a new check.
+
+In reduction-only mode, the main window and G-FLIP touchscreen enable only presets approved by the service. None of the three limits may rise and at least one must fall. A temporary reduction preserves the current fan strategy and startup settings. Presets remain disabled for stale readings, locked writes and monitoring-only models.
 
 MACO, MACO-L and WORK show only the CPU fan. On newly added test units, the controller tries only the first IT8613E control channel and requires matching speed feedback. Check that the fan speed actually responds to changes, then return control to the firmware. The chip, wiring and response still need verification on each unit.
+
+The AI Max 395 family allows a custom range of 40 to 140 W. STAPM and slow PPT are capped at 120 W. Fan wiring is board-specific. The 395S does not inherit the dual-fan mapping of the 395.
 
 ### Linked fans on NEX 395
 
 Linked control requires a detected NEX system with a Ryzen AI Max+ 395, BIOS 1.02 and valid speed readings from both fans.
 
-Choose a preset or apply a curve under **Cooling**. Both fans receive the same duty cycle. Their RPM readings appear separately and may differ. Select **Auto fan** to return both fans to automatic firmware control. If a write or readback fails on either channel, the controller attempts to return both channels to the firmware.
+Choose a preset or apply a curve under **Cooling**. Both fans receive the same duty cycle. Their RPM readings appear separately and may differ. Select **Auto fan** to return both fans to automatic firmware control. If a fan does not respond, stop the workload and save a diagnostic report.
 
 ## Build from source
 
@@ -118,7 +129,7 @@ The build script creates a one-time key to sign the internal configuration and c
 
 ## Optional cloud services
 
-Accounts, feedback and update checks have no production endpoint configured by default. For local testing, start the service with the following command.
+Local diagnostic reports and GitHub Issues work without a cloud account. Accounts and update checks have no production endpoint configured by default. For local testing, start the service with the following command.
 
 ```powershell
 dotnet run --project src/AOOSTAR.Cloud -c Release -- --urls http://127.0.0.1:5086

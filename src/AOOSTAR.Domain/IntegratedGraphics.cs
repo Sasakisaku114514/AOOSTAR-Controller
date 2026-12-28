@@ -4,16 +4,16 @@ public static class IntegratedGraphics
 {
     public static string? ForCpu(string? token) => token?.Trim().ToLowerInvariant() switch
     {
-        "7940hx" => "Radeon 610M",
-        "6800h" or "6850h" or "6900hx" or "7735u" or "7735hs" => "Radeon 680M",
+        "5800u" or "5700u" or "5825u" => "Radeon Graphics",
+        "7940hx" or "9955hx3d" => "Radeon 610M",
+        "6800h" or "6850h" or "6900hx" or "7735u" or "7735h" or "7735hs" => "Radeon 680M",
         "7840hs" or "7940hs" or "8745hs" or "8845hs" or "8945hs" or
             "pro8845hs" or "pro8945hs" or "h255" => "Radeon 780M",
         "hx370" or "hx470" => "Radeon 890M",
         "max395" or "max395s" => "Radeon 8060S",
         "125h" or "155h" => "Intel Arc",
-        "12900hk" or "13900h" => "Intel Iris Xe",
-        "n100" => "Intel UHD",
-        "n150" => "Intel Graphics",
+        "1235u" or "12900hk" or "13900h" => "Intel Iris Xe",
+        "n100" or "n150" => "Intel UHD",
         "7435hs" => null,
         _ => null,
     };

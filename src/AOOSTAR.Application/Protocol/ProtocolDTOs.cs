@@ -5,6 +5,7 @@ using AOOSTAR.Application.Lease;
 using AOOSTAR.Application.State;
 using AOOSTAR.Domain;
 using AOOSTAR.Domain.Ports;
+using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Application.Protocol;
 
@@ -216,6 +217,12 @@ public sealed record StateDto(
     string? DegradedReason,
     bool GuardianPresent = false)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanUnlockFan { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CanResumeLease { get; init; }
+
     /// <summary>投影一份快照。<b>必须传 <see cref="StateStore.ProjectFor"/> 的结果</b>（见 <see cref="StateStore"/> 的注释）。</summary>
     public static StateDto ToDto(ControlSnapshot snapshot) => ToDto(snapshot, guardianPresent: false);
 
@@ -496,6 +503,12 @@ public sealed record PowerReadDto(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PowerVerification? Verification { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PowerReduction? Reduction { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PresetTable { get; init; }
 
     /// <summary>把领域快照投影成线上形态。</summary>
     /// <param name="snapshot">适配器读到的快照（三个分量允许为 <c>null</c>）。</param>

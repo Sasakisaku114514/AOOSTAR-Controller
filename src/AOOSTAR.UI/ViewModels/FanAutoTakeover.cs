@@ -35,11 +35,7 @@ public sealed record FanAutoTakeoverResult(bool Succeeded, string Reason, string
 /// <b>延迟可注入</b>：单测不真等 2 s；生产传 <see cref="Task.Delay"/> 包装。
 /// </para>
 /// <para>
-/// <b>最终失败必须还租约</b>：takeover 成功即持租约（服务端已进 Manual），preset 持续失败耗尽
-/// 重试后若不释放，续租循环会把租约握到关窗，且风扇页 1 s 刷新显示"手动+滑块"与失败提示同屏矛盾。
-/// 释放后服务端因 LeaseLost 自动回固件，这是预期。重试中间态不释放——还要继续试，
-/// 中途释放会把服务端打回 Auto 再重新接管，纯抖动。takeover 自身的失败路径由
-/// <see cref="IFanControlSource.TakeoverAsync"/> 内部还租约，编排不重复负责。
+/// 最终失败时释放界面租约，设备服务继续负责已确认的风扇曲线。
 /// </para>
 /// </remarks>
 public sealed class FanAutoTakeover
@@ -139,8 +135,6 @@ public sealed class FanAutoTakeover
         {
             if (leaseHeld)
             {
-                try { await _fan.ReturnToFirmwareAsync(null, CancellationToken.None).ConfigureAwait(false); }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.GetType().Name); }
                 try { await _fan.ReleaseLeaseAsync(CancellationToken.None).ConfigureAwait(false); }
                 catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.GetType().Name); }
             }

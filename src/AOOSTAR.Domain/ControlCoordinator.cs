@@ -208,8 +208,10 @@ public sealed class ControlCoordinator
                 return NoChange("auto-already-firmware-controlled");
 
             case FallbackFailedEvent:
-                // Auto 下不该有回退在飞；出现即说明状态与硬件不同步，必须留痕。
-                return NoChange("auto-unexpected-fallback-failed", requiresAudit: true);
+                // Returning to Auto is provisional until the firmware handoff is verified.
+                ManualEntryBlocked = true;
+                return Transition(ControlState.Locked, false, FallbackTrigger.FallbackFailed, "manual-entry-blocked")
+                    with { RequiresAudit = true };
 
             case ShutdownEvent:
                 return NoChange("auto-shutdown-no-change");

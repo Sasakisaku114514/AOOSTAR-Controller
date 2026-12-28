@@ -176,7 +176,7 @@ if ($MachineModel -eq 'hx370') {
     Say '### machine-model :: 旧值 hx370 迁移为 aoostaramd（HX370 现为 G-FLIP-AMD 机型下的 CPU 型号 hx370）'
 }
 
-if ($MachineModel -notin @('auto', 'gem12', 'gem12max', 'gem12plus', 'macol', 'maco', 'aoostaramd', 'aoostarintel', 'gem12intel', 'gem12promax', 'gem12pluspro', 'gem10', 'gt37', 'nex395', 'nex395s', 'work', 'gody', 'godz', 'n1pro')) {
+if ($MachineModel -notin @('auto', 'gem12', 'gem12max', 'gem12plus', 'macol', 'maco', 'aoostaramd', 'aoostarintel', 'gem12intel', 'gem12pro', 'gem12promax', 'gem12pluspro', 'gem10', 'gt37', 'nex395', 'nex395s', 'work', 'gody', 'godz', 'god77', 'god78', 'god88', 'r1', 'r7', 'wtrpro', 'wtrmaxamd', 'wtrmaxintel', 'mn58', 'g5', 'ta95x3d')) {
     Say ('### machine-model :: 非法取值 "' + $machineModelInput + '"，按 auto 记录')
     $MachineModel = 'auto'
 }
@@ -226,28 +226,39 @@ if (-not (Test-Path -LiteralPath $versionLib)) {
 # **位置必须在 Fail 定义之后**（同 versionLib 的位置纪律）：校验用 Fail 退出，
 # 早于 function 语句时 Fail 是"无法识别的命令"。
 $machineCpus = @{
-    gem12          = @('7840hs', '8845hs', '6900hx', '8745hs', '8945hs', 'other')
+    gem12          = @('7840hs', '8845hs', '6900hx', '8745hs', '8945hs', 'pro8845hs', '5825u', 'other')
     gem12max       = @('6900hx', '8745hs', '8845hs', 'other')
-    gem12plus      = @('pro8845hs', 'pro8945hs', 'other')
+    gem12plus      = @('8845hs', 'pro8845hs', 'pro8945hs', 'other')
     macol          = @('6850h', '7735u', 'h255', 'hx470', 'other')
-    maco           = @('h255', 'pro8845hs', 'pro8945hs', '6850h', 'hx470', '8845hs', 'other')
+    maco           = @('7735u', 'h255', 'pro8845hs', 'pro8945hs', '6850h', 'hx470', '8845hs', 'other')
     aoostaramd     = @('h255', '8745hs', '8945hs', 'pro8845hs', 'pro8945hs', 'hx370', '8845hs', 'other')
     aoostarintel   = @('125h', '155h', 'other')
     gem12intel     = @('12900hk', '13900h', 'other')
+    gem12pro       = @('8845hs', 'pro8845hs', 'other')
     gem12promax    = @('8845hs', 'other')
-    gem12pluspro   = @('pro8845hs', 'other')
-    gem10          = @('6800h', '7735hs', '7840hs', '7940hs', 'n100', 'other')
+    gem12pluspro   = @('8845hs', 'pro8845hs', 'other')
+    gem10          = @('6800h', '7735h', '7735hs', '7840hs', '7940hs', 'n100', 'other')
     gt37           = @('hx370', 'other')
     nex395         = @('max395', 'other')
     nex395s        = @('max395s', 'other')
-    work           = @('hx470', 'other')
+    work           = @('h255', 'hx470', '7735u', 'other')
     gody           = @('7940hx', 'other')
     godz           = @('7435hs', 'other')
-    n1pro          = @('n150', 'other')
+    god77          = @('7735hs', 'other')
+    god78          = @('7840hs', 'other')
+    god88          = @('8845hs', 'other')
+    r1             = @('n100', 'n150', 'other')
+    r7             = @('5700u', '5825u', 'other')
+    wtrpro         = @('n100', 'n150', '5825u', 'other')
+    wtrmaxamd      = @('8845hs', 'pro8845hs', 'other')
+    wtrmaxintel    = @('1235u', 'other')
+    mn58           = @('5800u', 'other')
+    g5             = @('5825u', 'other')
+    ta95x3d        = @('9955hx3d', 'other')
 }
 # auto 没有机型归属，CPU 退而要求 ∈ 全集（MachineCatalog 全部 CPU token 聚合 + other）——
 # 比"任何串都收"严，比"逐机型"松；成对校验只在机型具体时才谈得上。
-$allCpuTokens = @('7840hs', '8845hs', '6900hx', '8745hs', '8945hs', 'pro8845hs', 'pro8945hs', '6850h', '7735u', 'h255', 'hx470', 'hx370', '125h', '155h', '12900hk', '13900h', '6800h', '7735hs', '7940hs', 'n100', 'max395', 'max395s', '7940hx', '7435hs', 'n150', 'other')
+$allCpuTokens = @('7840hs', '8845hs', '6900hx', '8745hs', '8945hs', 'pro8845hs', 'pro8945hs', '6850h', '7735u', 'h255', 'hx470', 'hx370', '125h', '155h', '12900hk', '13900h', '6800h', '7735hs', '7940hs', 'n100', 'max395', 'max395s', '7940hx', '7435hs', '7735h', '5700u', '5800u', '5825u', 'n150', '1235u', '9955hx3d', 'other')
 
 # CPU 成对校验（M14.1 §4，沿用 M14 裁决）。为什么非法值 Fail 而不是像 -MachineModel 那样
 # 静默回 auto：机型白名单里有"自动"这个合法意愿值，CPU 只记事实——非法值只能是调用方写错，

@@ -78,7 +78,7 @@ public interface IFanControlSource
 
     /// <summary>请求进入手动控制（<c>fan.takeover</c>；内部先申请租约）。</summary>
     /// <param name="channel">指定通道；<c>null</c> = 由服务端选。</param>
-    Task<UiReadResult<FanTakeoverDto>> TakeoverAsync(int? channel, CancellationToken ct);
+    Task<UiReadResult<FanTakeoverDto>> TakeoverAsync(int? channel, CancellationToken ct, bool unlock = false, long? resumeTemperatureVersion = null);
 
     /// <summary>下发占空比（<c>fan.set</c>；内部先申请租约并现取 <c>stateVersion</c>）。</summary>
     Task<UiReadResult<FanWriteResult>> SetDutyAsync(int channel, double percent, CancellationToken ct);
@@ -164,12 +164,12 @@ public sealed class AgentFanControlSource : IFanControlSource, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public async Task<UiReadResult<FanTakeoverDto>> TakeoverAsync(int? channel, CancellationToken ct)
+    public async Task<UiReadResult<FanTakeoverDto>> TakeoverAsync(int? channel, CancellationToken ct, bool unlock = false, long? resumeTemperatureVersion = null)
     {
         var held = _lease.IsHeld;
         try
         {
-            return await TakeoverCoreAsync(channel, ct).ConfigureAwait(false);
+            return await TakeoverCoreAsync(channel, unlock, resumeTemperatureVersion, ct).ConfigureAwait(false);
         }
         catch
         {
@@ -188,7 +188,7 @@ public sealed class AgentFanControlSource : IFanControlSource, IAsyncDisposable
         return await _channel.SendAsync(op, args, ct).ConfigureAwait(false);
     }
 
-    private async Task<UiReadResult<FanTakeoverDto>> TakeoverCoreAsync(int? channel, CancellationToken ct)
+    private async Task<UiReadResult<FanTakeoverDto>> TakeoverCoreAsync(int? channel, bool unlock, long? resumeTemperatureVersion, CancellationToken ct)
     {
         // 先拿租约：状态机的准入矩阵把"持租约"列为进手动的条件之一。不先申请的话，
         // 接管会被状态机拒绝，而界面只能显示一句含糊的"控制通道不可用"。
@@ -198,10 +198,15 @@ public sealed class AgentFanControlSource : IFanControlSource, IAsyncDisposable
             return UiReadResult<FanTakeoverDto>.Unavailable(UiFailure.Key("S.Error.LeaseRequestFailed", ("reason", lease.Failure.AsArgument())));
         }
 
-        var args = channel is { } value
-            ? ProtocolJson.ToElement(new Dictionary<string, object>(StringComparer.Ordinal) { ["channel"] = value })
-            : null;
-
+        var fields = new Dictionary<string, object>(StringComparer.Ordinal);
+        if (channel is { } value) fields["channel"] = value;
+        if (unlock) fields["unlock"] = true;
+        if (resumeTemperatureVersion is { } version)
+        {
+            fields["resumeTemperature"] = true;
+            fields["expectedStateVersion"] = version;
+        }
+        var args = fields.Count == 0 ? null : ProtocolJson.ToElement(fields);
         var response = await SendFanAsync(ProtocolOps.FanTakeover, args, ct).ConfigureAwait(false);
         if (!response.IsOk)
         {
@@ -557,7 +562,7 @@ public sealed class NotConnectedFanControlSource : IFanControlSource
     }
 
     /// <inheritdoc />
-    public Task<UiReadResult<FanTakeoverDto>> TakeoverAsync(int? channel, CancellationToken ct)
+    public Task<UiReadResult<FanTakeoverDto>> TakeoverAsync(int? channel, CancellationToken ct, bool unlock = false, long? resumeTemperatureVersion = null)
     {
         ct.ThrowIfCancellationRequested();
         return Task.FromResult(UiReadResult<FanTakeoverDto>.NotConnected);

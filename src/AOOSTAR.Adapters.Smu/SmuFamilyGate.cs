@@ -22,24 +22,10 @@ public readonly record struct SmuFamilyVerdict(bool Allowed, string Detail)
 {
     // Populated only from live hardware, never the user's selected profile.
     public MachineModel FanModel { get; init; }
+    public bool PrimaryOnly { get; init; }
 }
 
-/// <summary>型号闸：CPUID family/model + 注册表 <c>SystemProductName</c> 双源白名单。</summary>
-/// <remarks>
-/// <para>
-/// <b>为什么必须双源</b>：只信 CPUID 会把所有 Strix Point 机器都放行（同一 family/model 覆盖
-/// 多个 OEM 的功耗墙设计），只信 SMBIOS 又可能被改（部分机器 <c>BaseBoard Product</c> 为空，
-/// 计划 v0.4 F10 实测可靠源是注册表 <c>SystemProductName</c>）。两源<b>同时</b>命中才放行。
-/// </para>
-/// <para>
-/// <b>未知一律拒写（不猜）</b>：白名单是"我方为这台机器的散热与保修负责"的凭据。
-/// 未知型号写到 65 W 的代价远高于"功耗页只读"。
-/// </para>
-/// <para>
-/// <b>为什么允许注入 CPUID/注册表读取</b>：A 类用例必须在无驱动、无真机的 CI 上验证
-/// "未知 family/model 拒写"；把读取做成委托，测试才能构造 0x23/0x74 这类 model 负例。
-/// </para>
-/// </remarks>
+/// <summary>Match CPUID and live firmware identifiers against the same catalog used for writes.</summary>
 public sealed class SmuFamilyGate
 {
     /// <summary>
@@ -73,24 +59,6 @@ public sealed class SmuFamilyGate
         string? ExpectedBios,
         string Name);
 
-    /// <summary>
-    /// 受支持家族表（2026-11-25 起支持 Zen4 APU）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>为什么 Zen4 能直接复用 370 的命令号</b>：SMU 功耗墙三件套的消息号按 family 分派，
-    /// 而 Phoenix / Hawk Point / Rembrandt / Cezanne / Strix Point 在 RyzenAdj 的
-    /// <c>lib/api.c</c> 里属于同一个 case 组，统一使用
-    /// <c>set_stapm_limit=0x14</c>、<c>set_fast_limit=0x15</c>、<c>set_slow_limit=0x16</c>
-    /// （STAPM 失败时回退 PSMU <c>0x31</c>）。所以这里的差异不是"换命令集"，而是"换白名单"。
-    /// 本产品的双通道（MP1 + RSMU）在 <see cref="PawnIo.SmuCommandIds"/> 里，与之一致。
-    /// </para>
-    /// <para>
-    /// <b>为什么 Zen4 档不约束机型串与 BIOS</b>：370 档的"G-FLIP + 1.28"是**该组合已实测**的凭据，
-    /// Zen4 尚未逐台实测，硬造一个机型串/BIOS 值等于编造证据。这里的放行由
-    /// provider 的"写后读回 + 不一致回滚 + 封印"兜底：命令号不被采纳时读回对不上，写入会被判失败并降级只读。
-    /// </para>
-    /// </remarks>
     public static IReadOnlyList<SmuFamilyProfile> Profiles { get; } =
     [
         new(0x1A, 0x70, "NEX", "1.02", "Strix Halo"),
@@ -191,84 +159,26 @@ public sealed class SmuFamilyGate
                 + "/0x" + cpu.Model.ToString("X", System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        // 机型串只在 profile 显式要求时校验（目前仅 Strix 档——那是已实测组合的凭据）。
         var board = FieldMachines.Product(product);
-        if (board != MachineModel.Auto)
+        if (board == MachineModel.Auto) return new(false, "product:unmatched");
+        try
         {
-            try
+            var bios = _readBios?.Invoke();
+            if (board == MachineModel.AOOSTARAmd && matched.ExpectedBios is not null &&
+                !string.Equals(bios?.Trim(), _expectedBios ?? matched.ExpectedBios, StringComparison.OrdinalIgnoreCase))
+                return new(false, "bios:unmatched");
+            if (!AOOSTAR.Domain.Power.PowerDefaults.TryResolve(product, bios, cpu.Family, cpu.Model, _readName(), out _))
+                return new(false, "sample:identity-unmatched");
+            return new SmuFamilyVerdict(true, $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}/{board}")
             {
-                var cpuName = _readName();
-                if (!FieldMachines.Matches(board, cpu.Family, cpu.Model, cpuName) ||
-                    !AOOSTAR.Domain.Power.PowerDefaults.TryResolve(product, _readBios?.Invoke(),
-                        cpu.Family, cpu.Model, cpuName, out _))
-                    return new(false, "sample:identity-unmatched");
-                return new SmuFamilyVerdict(true, $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}/{board}")
-                    { FanModel = board };
-            }
-            catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or PlatformNotSupportedException)
-            {
-                return new(false, "sample:identity-unavailable");
-            }
+                FanModel = board,
+                PrimaryOnly = board != MachineModel.Nex395 && !(board == MachineModel.AOOSTARAmd && cpu.Family == 0x1A && cpu.Model == StrixPointModel)
+            };
         }
-
-        if (matched.ProductToken is { Length: > 0 } productToken)
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
-            if (string.IsNullOrWhiteSpace(product)
-                || !product.Contains(productToken, StringComparison.OrdinalIgnoreCase))
-            {
-                return new SmuFamilyVerdict(false, "product:unmatched");
-            }
+            return new(false, "sample:identity-unavailable");
         }
-
-        // BIOS 同理：只有要求了 BIOS 的档位才校验，且构造期传入的 _expectedBios 优先。
-        if (matched.Model != 0x70 && string.Equals(product?.Trim(), "NEX", StringComparison.OrdinalIgnoreCase))
-            return new SmuFamilyVerdict(false, "nex:identity-unmatched");
-
-        if (matched.Model == 0x70)
-        {
-            try
-            {
-                if (!AOOSTAR.Domain.Power.PowerDefaults.TryResolve(product, _readBios?.Invoke(),
-                    cpu.Family, cpu.Model, _readName(), out var defaults) || !defaults.IsNex395)
-                    return new SmuFamilyVerdict(false, "nex:identity-unmatched");
-                return new SmuFamilyVerdict(true, "ok:0x1A/0x70/NEX") { FanModel = MachineModel.Nex395 };
-            }
-            catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or PlatformNotSupportedException)
-            {
-                return new SmuFamilyVerdict(false, "nex:identity-unavailable");
-            }
-        }
-
-        var wantedBios = _expectedBios ?? matched.ExpectedBios;
-        if (matched.ExpectedBios is not null && _readBios is not null)
-        {
-            string? bios;
-            try
-            {
-                bios = _readBios();
-            }
-            catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or PlatformNotSupportedException)
-            {
-                return new SmuFamilyVerdict(false, "bios-unavailable:" + ex.GetType().Name);
-            }
-
-            if (!string.Equals(bios?.Trim(), wantedBios, StringComparison.OrdinalIgnoreCase))
-            {
-                return new SmuFamilyVerdict(false, "bios:unmatched");
-            }
-        }
-
-        // 保持旧格式（ok:0x1A/0x24/G-FLIP）以免破坏审计断言的既有约定；
-        // 无机型串约束的档位（Zen4）追加族名，方便事后从审计里看出是哪一代放行的。
-        return new SmuFamilyVerdict(
-            true,
-            matched.ProductToken is null
-                ? $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}:{matched.Name}"
-                : $"ok:0x{cpu.Family:X}/0x{cpu.Model:X}/{matched.ProductToken}")
-        {
-            FanModel = string.Equals(product?.Trim(), StrixPointProduct, StringComparison.OrdinalIgnoreCase)
-                ? MachineModel.AOOSTARAmd : MachineModel.Auto,
-        };
     }
 
     /// <summary>

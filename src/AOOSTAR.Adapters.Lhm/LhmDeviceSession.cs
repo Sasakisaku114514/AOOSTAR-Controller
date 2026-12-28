@@ -276,14 +276,16 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
     private string? _lastSkipReason;
 
     /// <summary>按设备访问门创建会话。门由调用方持有（本类不释放它）。</summary>
-    public LhmDeviceSession(IDeviceAccessGate gate, MachineModel fanModel = MachineModel.Auto)
+    public LhmDeviceSession(IDeviceAccessGate gate, MachineModel fanModel = MachineModel.Auto, bool primaryOnly = false)
     {
         ArgumentNullException.ThrowIfNull(gate);
         _gate = gate;
         _fanModel = fanModel;
+        _primaryOnly = primaryOnly;
     }
 
     private readonly MachineModel _fanModel;
+    private readonly bool _primaryOnly;
 
     // LHM 0.9.6 switches mode before setting a new duty. Seed only the cached
     // IT8613E duty, never the mode, so the first takeover cannot pulse at 0%.
@@ -524,7 +526,26 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>Try one CPU-only update through the normal sampling gate.</summary>
+    public async Task<SensorReading?> ReadCpuPackageOnlyAsync(TimeProvider time, CancellationToken ct)
+    {
+        var computer = Volatile.Read(ref _computer);
+        if (computer is null) return null;
+        var at = time.GetUtcNow();
+        var result = await _gate.RunAsync(DeviceOpPriority.Sample, token =>
+        {
+            if (!ReferenceEquals(computer, Volatile.Read(ref _computer))) return null;
+            return CaptureTree(computer.Hardware.Where(h => h.HardwareType == HardwareType.Cpu), token);
+        }, ct).ConfigureAwait(false);
+        if (result is null) return null;
+        if (result.NativeFaultCount > 0)
+        {
+            Volatile.Write(ref _nativeFaultSignal, 1);
+            return null;
+        }
+        return new SensorMap().Map(result.Snapshots, at).FirstOrDefault(r => r.Id == SafetyPolicy.DefaultCriticalSensor);
+    }
+
     public async Task<T> RunOnControlHardwareAsync<T>(
         Func<LhmHardwareTree, T> op,
         DeviceOpPriority priority,
@@ -623,8 +644,7 @@ public sealed class LhmDeviceSession : ILhmDeviceSession, ILhmCaptureDiagnostics
         var computer = new Computer(_fanModel switch
         {
             MachineModel.Nex395 => new FanSettings(linked: true),
-            MachineModel.Maco or MachineModel.MacoL or MachineModel.Work or MachineModel.Gt37
-                or MachineModel.Gem12 or MachineModel.Gem12PlusPro => new FanSettings(linked: false),
+            _ when _primaryOnly => new FanSettings(linked: false),
             _ => null,
         })
         {

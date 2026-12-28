@@ -236,7 +236,7 @@ internal sealed class WorkerHarness : IAsyncDisposable
     private readonly object _handledGate = new();
     private readonly List<(ControlEvent Event, StateChange Change)> _handled = new();
 
-    public WorkerHarness(SafetyPolicy? policy = null)
+    public WorkerHarness(SafetyPolicy? policy = null, bool maintainCooling = false)
     {
         Policy = policy ?? TestData.FastPolicy();
         Time = new FakeTimeProvider(TestData.At);
@@ -261,6 +261,7 @@ internal sealed class WorkerHarness : IAsyncDisposable
             () => Capability,
             Audit)
         {
+            MaintainCooling = maintainCooling,
             AfterHandle = (controlEvent, change) =>
             {
                 lock (_handledGate)

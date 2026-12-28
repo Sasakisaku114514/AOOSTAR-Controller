@@ -21,6 +21,38 @@ namespace AOOSTAR.Application.Tests.Power;
 /// </remarks>
 public sealed class PowerTierTests
 {
+    [Theory]
+    [InlineData("shared", 30, 35, 40, PowerTierKind.Silent)]
+    [InlineData("shared", 40, 45, 54, PowerTierKind.Balanced)]
+    [InlineData("shared", 45, 54, 65, PowerTierKind.Performance)]
+    [InlineData("shared", 40, 40, 40, PowerTierKind.Custom)]
+    [InlineData("shared", 45, 45, 45, PowerTierKind.Custom)]
+    [InlineData("shared", 54, 54, 54, PowerTierKind.Custom)]
+    [InlineData("shared", 40, 47, 54, PowerTierKind.Indeterminate)]
+    [InlineData("shared", 40, double.NaN, 54, PowerTierKind.Unknown)]
+    [InlineData("7735u", 20, 25, 28, PowerTierKind.Balanced)]
+    [InlineData("7735u", 25, 25, 25, PowerTierKind.Custom)]
+    [InlineData("7735u", 45, 45, 45, PowerTierKind.Indeterminate)]
+    [InlineData("nex395", 120, 120, 137, PowerTierKind.Custom)]
+    [InlineData("nex395", 120, 120, 140, PowerTierKind.Performance)]
+    [InlineData("gt37", 45, 45, 45, PowerTierKind.Balanced)]
+    public void KnownTableChecksTheCompleteTarget(string table, double a, double b, double c, PowerTierKind expected)
+    {
+        var read = new PowerReadDto(a, b, c, "smu", false, DateTimeOffset.UtcNow) { PresetTable = table };
+        Assert.Equal(expected, PowerTier.Infer(read).Kind);
+    }
+
+    [Theory]
+    [InlineData("gt37", 45, 45, PowerTierKind.Balanced)]
+    [InlineData("nex395", 120, 140, PowerTierKind.Performance)]
+    public void CustomIntentBreaksOnlyExactTies(string table, double sustained, double fast, PowerTierKind preset)
+    {
+        var read = new PowerReadDto(sustained, sustained, fast, "smu", false, DateTimeOffset.UtcNow) { PresetTable = table };
+        Assert.Equal(PowerTierKind.Custom, PowerTier.Infer(read, appliedCustomWatts: fast).Kind);
+        Assert.Equal(preset, PowerTier.Infer(read, appliedCustomWatts: fast - 1).Kind);
+        Assert.Equal(preset, PowerTier.Infer(read).Kind);
+    }
+
     private static readonly DateTimeOffset T0 = new(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
 
     [Theory]

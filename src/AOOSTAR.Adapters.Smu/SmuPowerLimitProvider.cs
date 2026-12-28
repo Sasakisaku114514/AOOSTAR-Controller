@@ -112,7 +112,10 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
     private readonly bool _orderedTransition;
     private readonly double? _sustainedMaxW;
 
+    public Func<PowerWriteCondition> WriteCondition { private get; set; } = () => PowerWriteCondition.Normal;
     private int _sealed;
+    private bool _pendingReductionAtStartup;
+    private bool _restoreReductionOnly;
     private volatile PowerVerification? _verification;
     private CancellationTokenSource? _watch;
 
@@ -159,9 +162,9 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         // 2026-12-03：硬夹按本机白名单（7735U 为 10–35），未注入回落全局常量。
         _hardMinW = defaults?.HardMinW ?? HardMinW;
         _hardMaxW = defaults?.HardMaxW ?? HardMaxW;
-        _nex395 = defaults?.IsNex395 == true;
+        _nex395 = defaults is { CpuFamily: 0x1A, CpuModel: 0x70 };
         _gt37 = defaults?.IsGt37 == true;
-        _orderedTransition = _nex395 || _gt37 || defaults?.SkuPattern is "MACO" or "WORK" or "GEM12";
+        _orderedTransition = defaults is not null;
         _sustainedMaxW = defaults?.SustainedMaxW;
 
         _silence = silence ?? MinimumSilence;
@@ -185,6 +188,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         {
             case PowerTransactionState.Begun:
                 _sealed = 1;
+                _pendingReductionAtStartup = snapshot.ReductionOnly;
                 Audit("power-sealed:previous-write-unrestored");
                 break;
             case PowerTransactionState.Unreadable:
@@ -200,6 +204,46 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
 
     /// <summary>是否已封印（进程内只读）。探测器据此判定"本轮不可能再写"。</summary>
     public bool IsSealed => Volatile.Read(ref _sealed) != 0;
+
+    // Run before capability detection. Never replay an interrupted request or raise a limit.
+    public bool TryReconcileStartupReduction()
+    {
+        if (!_singleFlight.Wait(0)) return false;
+        try
+        {
+            if (!_pendingReductionAtStartup || !IsSealed || !_orderedTransition) return false;
+            _pendingReductionAtStartup = false;
+            if (!_sealStore.TryGetPendingReduction(out var before, out var record)) return false;
+            var expected = AtMailboxPrecision(before);
+            if (!PowerReduction.Valid(expected) ||
+                !TryValidateTarget(new(expected.StapmW, expected.FastW, expected.SlowW), out _))
+                return false;
+
+            uint? version = null;
+            for (int i = 0; i < 3; i++)
+            {
+                if (i != 0) Thread.Sleep(MinimumSilence);
+                if (!_writeGate.Evaluate().Allowed || !_mailbox.IsChannelReady) return false;
+                var sample = ReadTriple(out var detail, out var table);
+                if (sample != expected || (version.HasValue && version != table))
+                {
+                    Audit($"power-reconcile:held:sample={i + 1}:pm=0x{table:X}:reason={detail}:observed={sample}:before={expected}");
+                    return false;
+                }
+                version = table;
+            }
+            if (!_sealStore.ConfirmUnchangedReduction(record, expected, _time.GetUtcNow())) return false;
+            Volatile.Write(ref _sealed, 0);
+            Audit("power-reconcile:unchanged-reduction:samples=3:written=False");
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Audit("power-reconcile:held:" + ex.GetType().Name);
+            return false;
+        }
+        finally { _singleFlight.Release(); }
+    }
 
     /// <summary>
     /// 当前读通道标识（诊断用；进 <c>power.read</c> 的 <c>channelKind</c>）。
@@ -328,6 +372,11 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 return Failure(ErrorCode.NotSupported, at);
             }
 
+            var reducing = verify == PowerVerifyProfile.ReductionOnly;
+            var condition = WriteCondition();
+            if (condition == PowerWriteCondition.Blocked || (!reducing && condition != PowerWriteCondition.Normal))
+                return Failure(ErrorCode.ControlUnavailable, at);
+
             if (!TryValidateTarget(target, out var requested))
             {
                 Audit("power-target-out-of-range");
@@ -341,6 +390,11 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 return Failure(ErrorCode.NotSupported, at);
             }
 
+            if (reducing && !PowerReduction.Allows(pre.Value, target))
+            {
+                Audit("power-reduction:target-not-lower");
+                return Failure(ErrorCode.OutOfRange, at);
+            }
             if (!InvariantHolds(pre.Value))
             {
                 Audit("power-snapshot-invariant");
@@ -366,17 +420,30 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
             // 而 TryBuildPlan 对每个非 null 请求分量都产出一笔写（同值也写，G4 读回才有一致判据），
             // 因此 plan.Count == 0 不可达；同值写入是"显式设定"语义，不是 no-op。
 
-            // 首笔写前必须落盘：否则强杀后无法判断"写了一半"。每次事务都覆盖写（SDS v1.2 §8.7.1）。
-            if (!_sealStore.BeginTransition(pre.Value, at))
-            {
-                Audit("power-seal-store-unavailable");
-                return Failure(ErrorCode.NotSupported, at);
-            }
+            if (reducing && plan.All(step => step.Milliwatts / 1000d == ComponentValue(pre.Value, step.Component)))
+                return Failure(ErrorCode.OutOfRange, at);
 
-            StopWatch();
             var written = new List<WriteStep>(plan.Count);
             foreach (var step in plan)
             {
+                if (reducing && step.Milliwatts / 1000d == ComponentValue(pre.Value, step.Component)) continue;
+                condition = WriteCondition();
+                if (condition == PowerWriteCondition.Blocked || (!reducing && condition != PowerWriteCondition.Normal) ||
+                    (reducing && !CanLowerStep(step)))
+                {
+                    Audit("power-write-stopped:condition-or-limits-changed");
+                    if (written.Count > 0) Seal("partial-transition");
+                    return Failure(ErrorCode.ControlUnavailable, at);
+                }
+                if (written.Count == 0)
+                {
+                    if (!_sealStore.BeginTransition(pre.Value, at, reducing))
+                    {
+                        Audit("power-seal-store-unavailable");
+                        return Failure(ErrorCode.NotSupported, at);
+                    }
+                    StopWatch();
+                }
                 var outcome = await WriteAndConfirmAsync(step, gate.Detail, ct,
                     acceptEcho: verify == PowerVerifyProfile.Interactive).ConfigureAwait(false);
 
@@ -393,6 +460,12 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                     return Failure(outcome.Code, at);
                 }
 
+                // Replaying the old high limits is unsafe during a protective reduction.
+                if (reducing && (written.Count != 0 || outcome.Kind == StepKind.InvariantViolated))
+                {
+                    Seal("partial-reduction");
+                    return Failure(outcome.Code, at);
+                }
                 if (outcome.Kind == StepKind.InvariantViolated)
                 {
                     // 这一步的写已经落地（只是读回的三元组非法），回滚必须把它算进去，
@@ -428,13 +501,12 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 return Failure(outcome.Code, at);
             }
 
-            if (verify == PowerVerifyProfile.Interactive)
+            if (verify is PowerVerifyProfile.Interactive or PowerVerifyProfile.ReductionOnly)
             {
-                // Every component has passed its immediate hardware check. Never acknowledge
-                // a rejected command or leave a pending transaction behind the acknowledgement.
+                // Record submission separately from the asynchronous PM table verification.
                 var targetTriple = new PowerLimitTriple(requested.StapmW ?? pre.Value.StapmW,
                     requested.FastW ?? pre.Value.FastW, requested.SlowW ?? pre.Value.SlowW);
-                if (!_sealStore.MarkCommitted(targetTriple, _time.GetUtcNow()))
+                if (!_sealStore.MarkCommitted(targetTriple, _time.GetUtcNow(), reducing))
                 {
                     Seal("mark-committed-failed");
                     return Failure(ErrorCode.NotSupported, at);
@@ -443,7 +515,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 var id = Guid.NewGuid();
                 _verification = new PowerVerification(id, PowerVerification.Pending);
                 _watch = new CancellationTokenSource();
-                _ = ObserveAsync(id, written, _watch.Token);
+                // Check even the unchanged components omitted from the reduction writes.
+                _ = ObserveAsync(id, plan, _watch.Token);
                 return new PowerApplyResult(ErrorCode.Ok, null, null, null, null, _time.GetUtcNow())
                     { VerificationId = id };
             }
@@ -503,6 +576,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         {
             StopWatch();
             var snapshot = _sealStore.Read();
+            _restoreReductionOnly = snapshot.ReductionOnly;
             switch (snapshot.State)
             {
                 case PowerTransactionState.Absent:
@@ -613,7 +687,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
 
         // 恢复事务自身的 before = 恢复目标（基线），不是恢复前当前值（SDS §8.7.1 例外）：
         // 否则恢复中途崩溃会收敛到"恢复前的值"而不是基线。
-        if (!_sealStore.BeginTransition(baseline, _time.GetUtcNow()))
+        if (!MayRestore(current.Value, baseline)) return ErrorCode.ControlUnavailable;
+        if (!_sealStore.BeginTransition(baseline, _time.GetUtcNow(), _restoreReductionOnly))
         {
             Audit("power-seal-store-unavailable");
             return ErrorCode.NotSupported;
@@ -621,6 +696,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
 
         foreach (var step in plan)
         {
+            if (!MayRestoreStep(step, _restoreReductionOnly)) return ErrorCode.ControlUnavailable;
             var outcome = await WriteAndConfirmAsync(step, gate.Detail, ct).ConfigureAwait(false);
             if (outcome.Kind != StepKind.Ok)
             {
@@ -719,8 +795,10 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
             return ErrorCode.NotSupported;
         }
 
+        if (!MayRestore(current.Value, baseline)) return ErrorCode.ControlUnavailable;
         foreach (var step in plan)
         {
+            if (!MayRestoreStep(step, _restoreReductionOnly)) return ErrorCode.ControlUnavailable;
             var outcome = await WriteAndConfirmAsync(step, gate.Detail, ct).ConfigureAwait(false);
             if (outcome.Kind != StepKind.Ok)
             {
@@ -956,7 +1034,12 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                     try
                     {
                         if (_verification?.Id != id) return;
-                        var observation = CheckReadback(id, written);
+                        var reading = ReadTriple(out _, out var version);
+                        var observation = CheckReadback(id, written, reading);
+                        var limits = reading is { } t
+                            ? FormattableString.Invariant($"stapm={t.StapmW:F3};slow={t.SlowW:F3};fast={t.FastW:F3}")
+                            : "limits=unavailable";
+                        Audit($"power-readback:id={id:N};checkpoint={i + 1};attempt={attempt + 1};pm=0x{version:X};{limits};status={observation.Status}");
                         if (observation.Status == PowerVerification.Matched)
                         {
                             if (i == _readbackDelays.Length - 1) _verification = observation;
@@ -987,9 +1070,8 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         }
     }
 
-    private PowerVerification CheckReadback(Guid id, List<WriteStep> written)
+    private PowerVerification CheckReadback(Guid id, List<WriteStep> written, PowerLimitTriple? read)
     {
-        var read = ReadTriple(out _);
         if (read is null) return new PowerVerification(id, PowerVerification.Unavailable);
         if (!InvariantHolds(read.Value))
         {
@@ -1127,6 +1209,7 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
                 continue;
             }
 
+            if (!MayRestoreStep(step, false)) return false;
             var outcome = await WriteAndConfirmAsync(step, cpuDetail, ct).ConfigureAwait(false);
             if (outcome.Kind != StepKind.Ok)
             {
@@ -1137,10 +1220,45 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         return InvariantHolds(pre) && (ReadTriple(out _) is { } after && InvariantHolds(after));
     }
 
-    private PowerLimitTriple? ReadTriple(out string detail)
+    private bool MayRestore(PowerLimitTriple current, PowerLimitTriple baseline)
+    {
+        var condition = WriteCondition();
+        if (condition == PowerWriteCondition.Normal && !_restoreReductionOnly) return true;
+        if (condition != PowerWriteCondition.Blocked && PowerReduction.Allows(current,
+            new PowerLimitTarget(baseline.StapmW, baseline.FastW, baseline.SlowW))) return true;
+        Audit("power-restore-skipped:protected");
+        return false;
+    }
+
+    private bool MayRestoreStep(WriteStep step, bool reduced) => WriteCondition() switch
+    {
+        PowerWriteCondition.Normal when !reduced => true,
+        PowerWriteCondition.Blocked => false,
+        _ => CanLowerStep(step),
+    };
+
+    private bool CanLowerStep(WriteStep step)
+    {
+        if (ReadTriple(out _) is not { } current || !PowerReduction.Valid(current)) return false;
+        var watts = step.Milliwatts / 1000d;
+        if (ComponentValue(current, step.Component) is not { } existing || watts > existing) return false;
+        var next = step.Component switch
+        {
+            Component.Stapm => current with { StapmW = watts },
+            Component.Slow => current with { SlowW = watts },
+            Component.Fast => current with { FastW = watts },
+            _ => default,
+        };
+        return PowerReduction.Valid(next);
+    }
+
+    private PowerLimitTriple? ReadTriple(out string detail) => ReadTriple(out detail, out _);
+
+    private PowerLimitTriple? ReadTriple(out string detail, out uint version)
     {
         PmTableReadResult result;
         lock (_mailboxSync) result = _mailbox.ReadPowerTable();
+        version = result.Version;
         if (!result.Ok)
         {
             detail = result.Detail;
@@ -1161,7 +1279,14 @@ public sealed class SmuPowerLimitProvider : IPowerLimitProvider
         }
 
         detail = "ok";
-        return new PowerLimitTriple(stapm, fast, slow);
+        return AtMailboxPrecision(new(stapm, fast, slow));
+    }
+
+    // The SMU takes integer milliwatts. A PM-table float can report 30 W as 30.000001907 W.
+    private static PowerLimitTriple AtMailboxPrecision(PowerLimitTriple t)
+    {
+        static double Watts(double w) => Math.Round(w, 3, MidpointRounding.AwayFromZero);
+        return new(Watts(t.StapmW), Watts(t.FastW), Watts(t.SlowW));
     }
 
     private bool TryValidateTarget(PowerLimitTarget target, out RequestedTriple requested)

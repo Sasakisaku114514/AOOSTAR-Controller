@@ -362,6 +362,17 @@ public sealed class LeaseServiceTests
     }
 
     [Fact]
+    public async Task BrokenControlPipeSignalsFanFallbackOnce()
+    {
+        var harness = new Harness();
+        await harness.AcquireAsync(3);
+        await harness.Service.ReleaseAsync(harness.Token, ReleaseReason.PipeBroken, CancellationToken.None);
+        Assert.Null(harness.Service.Current);
+        Assert.True(harness.Service.TryConsumeLost());
+        Assert.False(harness.Service.TryConsumeLost());
+    }
+
+    [Fact]
     public async Task 释放后他人可立即申请()
     {
         var harness = new Harness();

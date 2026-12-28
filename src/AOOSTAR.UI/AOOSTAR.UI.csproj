@@ -29,6 +29,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AOOSTAR.Domain\AOOSTAR.Domain.csproj" />
     <ProjectReference Include="..\AOOSTAR.Application\AOOSTAR.Application.csproj" />
+    <ProjectReference Include="..\AOOSTAR.Adapters.UsbPanel\AOOSTAR.Adapters.UsbPanel.csproj" />
     <ProjectReference Include="..\AOOSTAR.Infrastructure\AOOSTAR.Infrastructure.csproj" />
   </ItemGroup>
 

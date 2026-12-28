@@ -9,13 +9,13 @@ namespace AOOSTAR.UI.Services;
 /// <summary>启动时风扇接管的用户偏好（<c>%LOCALAPPDATA%\AOOSTARController\ui-prefs.json</c> 的 <c>fanTakeover</c>）。</summary>
 public enum FanTakeoverPreference
 {
-    /// <summary>启动时弹同意层询问（默认）。</summary>
+    /// <summary>启动时询问是否接管。</summary>
     Ask = 0,
 
     /// <summary>启动后自动接管（连接成功后 <c>lease.acquire → fan.takeover → fan.preset</c>）。</summary>
     Always = 1,
 
-    /// <summary>从不自动接管，只做监控。</summary>
+    /// <summary>默认由固件控制，用户选档时再接管。</summary>
     Never = 2,
 }
 
@@ -108,14 +108,14 @@ public static class UiRefreshIntervals
 /// 不必为了断言一次写入而落到真实用户目录。
 /// </para>
 /// <para>
-/// <b>读写都不得抛</b>：偏好是尽力而为的东西——读不出来就按默认（询问）走，写不进去就在本次
+/// <b>读写都不得抛</b>：偏好是尽力而为的东西——读不出来就保持固件控制，写不进去就在本次
 /// 会话内照常执行。让一次磁盘故障挡住启动或让设置页崩掉，是把代价从"下次再问一次"放大成
 /// "打不开程序"。
 /// </para>
 /// </remarks>
 public interface IUiPreferencesStore
 {
-    /// <summary>读风扇接管偏好；文件缺失/损坏/取值未知一律回 <see cref="FanTakeoverPreference.Ask"/>。</summary>
+    /// <summary>读风扇接管偏好；文件缺失/损坏/取值未知一律回 <see cref="FanTakeoverPreference.Never"/>。</summary>
     FanTakeoverPreference Read();
 
     /// <summary>写风扇接管偏好（失败静默，只记 <see cref="UiLog"/>）。</summary>
@@ -490,42 +490,27 @@ public sealed class JsonFileUiPreferencesStore : IUiPreferencesStore
     {
         try
         {
-            if (!File.Exists(_path))
+            if (File.Exists(_path))
             {
-                // 首次启动不是异常：默认"询问"正是产品要的初体验。
-                return FanTakeoverPreference.Ask;
-            }
-
-            using var document = JsonDocument.Parse(File.ReadAllText(_path));
-            if (document.RootElement.ValueKind != JsonValueKind.Object ||
-                !document.RootElement.TryGetProperty(FanTakeoverField, out var field) ||
-                field.ValueKind != JsonValueKind.String)
-            {
-                UiLog.Write("ui.prefs", "偏好文件结构不符，按询问处理");
-                return FanTakeoverPreference.Ask;
-            }
-
-            var token = field.GetString();
-            switch (token)
-            {
-                case AlwaysToken:
-                    return FanTakeoverPreference.Always;
-                case NeverToken:
-                    return FanTakeoverPreference.Never;
-                case AskToken:
-                    return FanTakeoverPreference.Ask;
-                default:
-                    UiLog.Write("ui.prefs", "偏好取值无法识别，按询问处理");
-                    return FanTakeoverPreference.Ask;
+                using var document = JsonDocument.Parse(File.ReadAllText(_path));
+                if (document.RootElement.ValueKind == JsonValueKind.Object &&
+                    document.RootElement.TryGetProperty(FanTakeoverField, out var field) &&
+                    field.ValueKind == JsonValueKind.String)
+                {
+                    return field.GetString() switch
+                    {
+                        AlwaysToken => FanTakeoverPreference.Always,
+                        AskToken => FanTakeoverPreference.Ask,
+                        _ => FanTakeoverPreference.Never
+                    };
+                }
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // 文件被写坏/被占用/没权限：偏好读不出来不该挡住启动。
-            // 与 <see cref="Save"/> 同一条承诺——这个类型不向调用方抛异常。
-            UiLog.Write("ui.prefs", "偏好读取失败，按询问处理：" + ex.GetType().Name);
-            return FanTakeoverPreference.Ask;
+            UiLog.Write("ui.prefs", "Fan preference unavailable: " + ex.GetType().Name);
         }
+        return FanTakeoverPreference.Never;
     }
 
     /// <inheritdoc />

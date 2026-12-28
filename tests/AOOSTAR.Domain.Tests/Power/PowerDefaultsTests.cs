@@ -16,11 +16,25 @@ public sealed class PowerDefaultsTests
     [InlineData("NEX", "1.03", Name395, false)]
     [InlineData("NEX", "1.02", null, false)]
     [InlineData("NEX", "1.02", "AMD RYZEN AI MAX+ 395S w/ Radeon 8060S", false)]
-    [InlineData("NEX 395S", "1.02", Name395, false)]
+    [InlineData("NEX 395S", "1.02", Name395, true)]
+    [InlineData("NEX 395S", "1.02", "AMD Ryzen AI Max+ 3950", false)]
     [InlineData("G-FLIP", "1.02", Name395, false)]
     public void HaloRequiresExactIdentity(string sku, string bios, string? name, bool allowed)
     {
         Assert.Equal(allowed, PowerDefaults.TryResolve(sku, bios, 0x1A, 0x70, name, out _));
+    }
+
+    [Fact]
+    public void SameAiMaxTableDoesNotCopyBoardSpecificBiosOrFanWiring()
+    {
+        Assert.True(PowerDefaults.TryResolve("NEX", "1.02", 0x1A, 0x70, Name395, out var nex));
+        Assert.True(PowerDefaults.TryResolve("NEX 395S", "1.00", 0x1A, 0x70, "AMD Ryzen AI Max+ 395S", out var s));
+        Assert.Equal(MachineModel.Nex395S, s.Board);
+        Assert.Equal(nex.PresetTable, s.PresetTable);
+        Assert.Same(nex.Presets, s.Presets);
+        Assert.Equal(nex.HardMinW, s.HardMinW);
+        Assert.Equal(nex.HardMaxW, s.HardMaxW);
+        Assert.Equal(nex.ResolveCustomTarget(new(140, 140, 140)), s.ResolveCustomTarget(new(140, 140, 140)));
     }
 
     [Theory]
@@ -46,12 +60,12 @@ public sealed class PowerDefaultsTests
         // NEX 395 和 G-FLIP 370 分别校验 BIOS。空 SKU 只允许目录中定义的 CPU 匹配规则。
         Assert.All(PowerDefaults.Catalog, row =>
         {
-            Assert.Contains(row.SkuPattern, new[] { "G-FLIP", "MACO", "NEX", "WORK", "GEM12", "GT37", string.Empty });
+            Assert.NotEqual(MachineModel.Auto, row.Board);
             Assert.Equal(3, row.Presets.Count);
             Assert.Contains(row.CpuFamily, new uint[] { Hx370Family, 0x19 });
         });
 
-        Assert.Equal("1.02", PowerDefaults.Catalog.Single(r => r.IsNex395).BiosPattern);
+        Assert.Equal("1.02", PowerDefaults.Catalog.Single(r => r.Board == MachineModel.Nex395).BiosPattern);
         var strix = PowerDefaults.Catalog.Single(r => r.CpuFamily == Hx370Family && r.SkuPattern == "G-FLIP");
         Assert.Equal(string.Empty,
             PowerDefaults.Catalog.Single(r => r.CpuFamily == Hx370Family && r.SkuPattern == "MACO").BiosPattern);
@@ -93,7 +107,7 @@ public sealed class PowerDefaultsTests
         // 2026-12-03：7735U 专属行为 10–35（28 W 级，三档 15/20/25 等保守占位）。
         foreach (var row in PowerDefaults.Catalog)
         {
-            if (row.IsNex395)
+            if (row.IsAiMax395)
             {
                 Assert.Equal(40, row.HardMinW);
                 Assert.Equal(140, row.HardMaxW);
@@ -117,14 +131,14 @@ public sealed class PowerDefaultsTests
     {
         // 2026-12-03：7735U 与 6850H 同 CPUID（0x19/0x44），靠型号串区分。
         Assert.True(PowerDefaults.TryResolve(
-            "G-FLIP", "1.28", 0x19, 0x44, "AMD Ryzen 7 7735U with Radeon Graphics", out var u));
+            "MACO", "1.28", 0x19, 0x44, "AMD Ryzen 7 7735U with Radeon Graphics", out var u));
         Assert.Equal(PowerDefaults.HardMin7735U, u!.HardMinW);
         Assert.Equal(35.0, u.Presets.Single(p => p.Kind == PowerModeKind.Performance).PptFastW);
         // 档位带按机型覆盖：7735U 静音 12–27（默认 28–42 会拒写 15 W）。
         Assert.Equal((12.0, 27.0), u.Presets.Single(p => p.Kind == PowerModeKind.Quiet).Band);
 
         Assert.True(PowerDefaults.TryResolve(
-            "G-FLIP", "1.28", 0x19, 0x44, "AMD Ryzen 7 6850H with Radeon Graphics", out var h));
+            "MACO", "1.28", 0x19, 0x44, "AMD Ryzen 7 6850H with Radeon Graphics", out var h));
         Assert.Equal(65.0, h!.Presets.Single(p => p.Kind == PowerModeKind.Performance).PptFastW);
     }
 
@@ -164,8 +178,7 @@ public sealed class PowerDefaultsTests
         Assert.Equal(65.0, hs!.Presets.Single(p => p.Kind == PowerModeKind.Performance).PptFastW);
         Assert.Equal(30.0, hs.HardMinW);
 
-        // 按资料推的 Phoenix 0x19/0x74 不再单独放行（真机若为此 CPUID → 只读，安全降级）。
-        Assert.False(PowerDefaults.TryResolve("G-FLIP", "1.01", 0x19, 0x74,
+        Assert.True(PowerDefaults.TryResolve("G-FLIP", "1.01", 0x19, 0x74,
             "AMD Ryzen 7 8845HS", out _));
     }
 
@@ -210,9 +223,8 @@ public sealed class PowerDefaultsTests
         Assert.Null(d);
         Assert.False(PowerDefaults.TryResolve("G-FLIP", "1.28", 0x19, 0x44, "  ", out _));
 
-        // 旧 4 参重载（名字未知）跳过型号串行，仍命中通用行（保持既有行为）。
-        Assert.True(PowerDefaults.TryResolve("G-FLIP", "1.28", 0x19, 0x44, out var legacy));
-        Assert.Equal(65.0, legacy!.Presets.Single(p => p.Kind == PowerModeKind.Performance).PptFastW);
+        Assert.False(PowerDefaults.TryResolve("G-FLIP", "1.28", 0x19, 0x44, out _));
+        Assert.False(PowerDefaults.TryResolve("MACO", "1.28", 0x19, 0x44, out _));
     }
 
     [Theory]
@@ -264,13 +276,10 @@ public sealed class PowerDefaultsTests
     }
 
     [Fact]
-    public void 超集SKU按同族命中但变体行必须排前()
+    public void 未登记的变体不得按子串继承功耗档()
     {
-        // pattern 收窄成 "G-FLIP" 后是子串匹配：同一族的书写（"TianBei G-FLIP"）因此能命中，
-        // 这是 370 实测串只有 "G-FLIP" 时的必要取舍——拼上 Manufacturer 会整机 miss → 永久只读。
-        // 代价：真正不同散热的变体（如 "G-FLIP Pro"）也会先落在这行上，所以将来加变体时
-        // 必须把更长的 pattern 排在前面（目录注释里的"顺序即优先级"）。
-        Assert.True(PowerDefaults.TryResolve("G-FLIP Pro", "1.28", Hx370Family, Hx370Model, out _));
+        Assert.False(PowerDefaults.TryResolve("G-FLIP Pro", "1.28", Hx370Family, Hx370Model, out _));
+        Assert.False(PowerDefaults.TryResolve("G-FLIP Pro", "1.28", Hx370Family, Hx370Model, "HX370", out _));
     }
 
     [Theory]

@@ -99,19 +99,14 @@ public sealed class PowerSealStore : IPowerSealInspector
     /// <param name="before">本次事务的写前三元组（last-known-good，仅 <c>Begun</c> 恢复用）。</param>
     /// <param name="at">事务开始时刻（UTC）。</param>
     /// <returns>落盘成功返回 true；目录/ACL/磁盘失败返回 false（调用方必须因此拒写）。</returns>
-    public bool BeginTransition(PowerLimitTriple before, DateTimeOffset at)
+    public bool BeginTransition(PowerLimitTriple before, DateTimeOffset at, bool reductionOnly = false)
     {
-        var builder = new StringBuilder();
-        builder.Append(HeaderV2).Append('\n');
-        builder.Append("state=begun\n");
-        builder.Append("begunAt=").Append(FormatTime(at)).Append('\n');
-        AppendTriple(builder, "before", before);
-
+        var record = FormatTransition(before, at, reductionOnly);
         lock (_sync)
         {
             try
             {
-                AtomicFile.Write(FilePath, builder.ToString());
+                AtomicFile.Write(FilePath, record);
                 return true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
@@ -121,13 +116,48 @@ public sealed class PowerSealStore : IPowerSealInspector
         }
     }
 
+    private static string FormatTransition(PowerLimitTriple before, DateTimeOffset at, bool reductionOnly)
+    {
+        var builder = new StringBuilder();
+        builder.Append(HeaderV2).Append('\n');
+        builder.Append("state=begun\n");
+        if (reductionOnly) builder.Append("reductionOnly=1\n");
+        builder.Append("begunAt=").Append(FormatTime(at)).Append('\n');
+        AppendTriple(builder, "before", before);
+        return builder.ToString();
+    }
+
+    // Automatic reconciliation accepts only the exact v2 record written by BeginTransition.
+    internal bool TryGetPendingReduction(out PowerLimitTriple before, out string record)
+    {
+        before = default;
+        lock (_sync)
+        {
+            if (!TryReadContent(out record)) return false;
+            var fields = ParseFields(record, out _);
+            return fields.TryGetValue("begunAt", out var stamp)
+                && DateTimeOffset.TryParseExact(stamp, "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
+                && TryReadTriple(fields, "before.", out before)
+                && record == FormatTransition(before, at, true);
+        }
+    }
+
+    internal bool ConfirmUnchangedReduction(string record, PowerLimitTriple observed, DateTimeOffset at)
+    {
+        lock (_sync)
+        {
+            return TryReadContent(out var current) && current == record &&
+                MarkCommitted(observed, at, reductionOnly: true);
+        }
+    }
+
     /// <summary>
     /// 改成 <c>state=committed</c> + 本次写入目标（原子替换）。
     /// </summary>
     /// <param name="target">本次事务的写入目标三元组。</param>
     /// <param name="at">提交时刻（UTC）。</param>
     /// <returns>落盘成功返回 true；失败返回 false（调用方须把"没记下来"当异常报告）。</returns>
-    public bool MarkCommitted(PowerLimitTriple target, DateTimeOffset at)
+    public bool MarkCommitted(PowerLimitTriple target, DateTimeOffset at, bool reductionOnly = false)
     {
         lock (_sync)
         {
@@ -149,6 +179,7 @@ public sealed class PowerSealStore : IPowerSealInspector
             var builder = new StringBuilder();
             builder.Append(HeaderV2).Append('\n');
             builder.Append("state=committed\n");
+            if (reductionOnly) builder.Append("reductionOnly=1\n");
             if (begunAt is not null)
             {
                 builder.Append("begunAt=").Append(begunAt).Append('\n');
@@ -291,19 +322,20 @@ public sealed class PowerSealStore : IPowerSealInspector
             return new PowerSealSnapshot(PowerTransactionState.Begun, null);
         }
 
+        var reduced = fields.TryGetValue("reductionOnly", out var marker) && marker == "1";
         var committed = fields.TryGetValue("state", out var state)
                         && string.Equals(state, StateCommitted, StringComparison.Ordinal);
 
         if (!committed)
         {
             // v1（无 state）/ state=begun / 未知 state 一律按 Begun：未知状态必须保守。
-            return new PowerSealSnapshot(PowerTransactionState.Begun, null);
+            return new PowerSealSnapshot(PowerTransactionState.Begun, null) { ReductionOnly = reduced };
         }
 
         // committed 但 target 解析不出来 = 截断/损坏 ⇒ 按 Begun（状态未知，不能当作"上次成功"）。
         return TryReadTriple(fields, "target.", out var target)
-            ? new PowerSealSnapshot(PowerTransactionState.Committed, target)
-            : new PowerSealSnapshot(PowerTransactionState.Begun, null);
+            ? new PowerSealSnapshot(PowerTransactionState.Committed, target) { ReductionOnly = reduced }
+            : new PowerSealSnapshot(PowerTransactionState.Begun, null) { ReductionOnly = reduced };
     }
 
     /// <summary>逐键解析（对追加字段前向兼容）；首行是 header。</summary>

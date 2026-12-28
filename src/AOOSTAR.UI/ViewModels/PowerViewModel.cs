@@ -46,10 +46,8 @@ public sealed class PowerViewModel : ObservableObject
     private bool _inFlight;
     private bool _isApplying;
 
-    // 保持字段而不是升级为通知属性：开关请求的两侧（置位与 finally 复位）已经各自
-    // OnPropertyChanged(IsAutoApplyEnabled) + RaiseCommands()，按钮禁用态在 UI 上是生效的；
-    // 它没有像 IsApplying 那样要绑到页面的可见性元素，通知化只会添一层间接。
     private bool _toggleInFlight;
+    private long _preferenceGeneration;
     private bool _isConnected = true;
     private PowerReadDto? _lastRead;
 
@@ -87,15 +85,13 @@ public sealed class PowerViewModel : ObservableObject
     private Task _undoExpiry = Task.CompletedTask;
 
     private bool _isQuietActive;
+    private bool _isCustomActive;
+    private double? _appliedCustomWatts;
+    private string? _noticeKey;
+    private string _verificationTier = "S.Power.Tier.Custom";
     private bool _isBalancedActive;
     private bool _isPerformanceActive;
-    /// <summary>当前功耗行的待渲染文案（**缓存语义不变**：它存的仍是"最后一次成功读到的值"）。</summary>
-    /// <remarks>
-    /// 原先是渲染好的字符串，作用是<b>防闪</b>：偶发超时那一拍不能把"当前：54 W · 平衡档"抹成"当前：—"，
-    /// 否则状态行会在两者之间跳（见 <see cref="Apply"/> 的注释）。改成存键之后防闪语义原样保留，
-    /// 只是切语言时能按新语言重渲染——**不是**把它降级成"用 <c>_lastRead</c> 现算"，
-    /// 因为 <c>_lastRead</c> 在每一拍非 Ok 时都被置 null，而 <c>_hasCurrentPower</c> 还在。
-    /// </remarks>
+    // 缓存最后一次读到的档位，短暂超时期间仍能切换显示语言。
     private L10n _currentPowerMessage = L10n.Of("S.Power.Current.Unknown");
 
     // 是否成功读到过一拍。它区分"还没有任何数据"与"有数据但这一拍没读到"：
@@ -159,12 +155,6 @@ public sealed class PowerViewModel : ObservableObject
         UndoCommand = new DelegateCommand(UndoAsync, () => CanApply && _undoVisible);
     }
 
-    /// <summary>服务端 reason 原文 → 字典键（未知 → 通用兜底键）。</summary>
-    private static string FanReasonKey(string? reason) =>
-        reason is not null && FanReasonText.Keys.TryGetValue(reason, out var key)
-            ? key
-            : "S.Fan.Reason.Unknown";
-
     /// <summary>把待渲染文案折成当前语言的字符串。</summary>
     private string Render(L10n message) => LocalizedText.Format(_localizer, message.Key, message.Args);
 
@@ -182,7 +172,6 @@ public sealed class PowerViewModel : ObservableObject
 
         // 区间行是现渲染的（"可设 30–90 W"）：不发通知，绑定不会重取，屏幕上停在旧语言的
         // 连接词上。它不存字段，所以也不必重算区间——只是重新读一遍文案。
-        OnPropertyChanged(nameof(RangeText));
     }
 
     /// <summary>协议词表的三个档位名（与服务端 <c>power.preset.args.preset</c> 同源）。</summary>
@@ -243,8 +232,57 @@ public sealed class PowerViewModel : ObservableObject
     /// </remarks>
     public bool CanApply => !App.ReadOnly && _isConnected && !IsApplying && !_toggleInFlight
         && _capabilitySupported && !_lastSealed;
-    internal bool CanApplyFromDesktop => CanApply && _lastRead is not null && Environment.TickCount64 - _tierReadAt <= 5000 &&
+    internal bool CanApplyFromDesktop => CanApply &&
         (_capabilities is null || _capabilityChecked);
+    internal PowerReduction? Reduction => _lastRead?.Reduction;
+    internal PowerModes Modes(bool ready, bool fanRestricted, bool canPrepare = false)
+    {
+        if (!ready || !CanApplyFromDesktop) return default;
+        if (canPrepare) return new(true, true, true);
+        if (Reduction is { } r) return new(r.Quiet, r.Balanced, r.Performance);
+        return fanRestricted ? default : new(true, true, true);
+    }
+
+    internal CustomPowerRange? CustomRange(bool ready, bool fanRestricted, bool canPrepare = false)
+    {
+        if (!ready || !CanApplyFromDesktop || _rangeMinW is not int min || _rangeMaxW is not int max) return null;
+        if (!canPrepare && fanRestricted && Reduction is null) return null;
+        if (min <= 0 || max < min) return null;
+        return new(min, max, Math.Clamp((int)Math.Round(SliderWatts), min, max));
+    }
+
+    internal void CoolingPrepared()
+    {
+        // The service rechecks cooling before each write. Discard the pre-takeover restriction.
+        if (_lastRead is not null) _lastRead = _lastRead with { Reduction = null };
+        ++_coolingGeneration;
+    }
+
+    private long _coolingGeneration;
+    internal double? RequestedWatts => TryResolveCustomWatts(out var value, out _) ? value : null;
+
+    internal string CoolingLevel(double? watts = null)
+    {
+        if (watts is null && PanelTier.Length != 0) return PanelTier;
+        var table = _lastRead?.PresetTable ?? (IsGt37 ? "gt37" : "shared");
+        var profile = PowerDefaults.Catalog.FirstOrDefault(row => row.PresetTable == table);
+        if (profile is null) return "performance";
+        var limits = watts is double w
+            ? profile.ResolveCustomTarget(new(w, w, w))
+            : new PowerLimitTarget(_lastRead?.StapmW, _lastRead?.PptFastW, _lastRead?.PptSlowW);
+        foreach (var preset in profile.Presets)
+        {
+            if (limits.StapmW <= preset.StapmW && limits.PptSlowW <= preset.PptSlowW &&
+                limits.PptFastW <= preset.PptFastW)
+                return preset.Kind switch
+                {
+                    PowerModeKind.Quiet => "silent",
+                    PowerModeKind.Balanced => "balanced",
+                    _ => "performance"
+                };
+        }
+        return "performance";
+    }
 
     /// <summary>
     /// 自定义入口是否可点：在 <see cref="CanApply"/> 之上再要求"本机区间已知"。
@@ -362,24 +400,6 @@ public sealed class PowerViewModel : ObservableObject
     /// <summary>滑块的右端（同上）。</summary>
     public double SliderMaximum => _rangeMaxW ?? 0;
 
-    /// <summary>区间说明行（"可设 30–90 W"；未知时为空串，行随空串收起）。</summary>
-    /// <remarks>
-    /// <para>
-    /// 区间必须<b>显示</b>而不只是约束：用户看不到边界时，越界提示就是"系统在挑刺"；
-    /// 看见了边界，越界提示只是把已知规则再说一遍。
-    /// </para>
-    /// <para>
-    /// <b>M11-C1 补漏</b>：这一行原文是代码里拼的中文（<c>$"可设 {min}–{max} W"</c>），
-    /// SDS v1.1 的字段清单漏了它——但它绑在 <c>PowerPage.xaml</c> 上，是实打实的上屏文案。
-    /// 数字走 <see cref="LocalizedText.Format"/> 的命名占位（按当前区域格式化），语序由文案决定。
-    /// </para>
-    /// </remarks>
-    public string RangeText => HasRange
-        ? _sustainedMaxW is { } cap
-            ? Render(L10n.Of("S.Power.Range.Burst", ("min", _rangeMinW!.Value), ("max", _rangeMaxW!.Value), ("cap", cap)))
-            : Render(L10n.Of("S.Power.Range.Value", ("min", _rangeMinW!.Value), ("max", _rangeMaxW!.Value)))
-        : string.Empty;
-
     /// <summary>
     /// 区间取不到、且原因是"本机不可写"时，是否该出现那句说明。
     /// </summary>
@@ -477,9 +497,14 @@ public sealed class PowerViewModel : ObservableObject
                 return Render(L10n.Of("S.Power.Hint.NotConnected"));
             }
 
-            return _actionResultKind == NoticeKind.None || _actionResultMessage is not { } message
-                ? string.Empty
-                : Render(message);
+            if (_actionResultKind is NoticeKind.None or NoticeKind.Success || _actionResultMessage is not { } message)
+                return string.Empty;
+            return _noticeKey switch
+            {
+                "" => string.Empty,
+                null => Render(message),
+                _ => Render(L10n.Of(_noticeKey))
+            };
         }
     }
 
@@ -577,6 +602,7 @@ public sealed class PowerViewModel : ObservableObject
     }
 
     /// <summary>当前读数命中安静档（高亮三档卡用；"无法判定/读不到"时三张都不高亮）。</summary>
+    public bool IsCustomActive => _isCustomActive;
     public bool IsQuietActive => _isQuietActive;
 
     /// <summary>当前读数命中平衡档。</summary>
@@ -586,50 +612,21 @@ public sealed class PowerViewModel : ObservableObject
     public bool IsPerformanceActive => _isPerformanceActive;
 
     private long _tierReadAt;
-    internal string PanelTier => Environment.TickCount64 - _tierReadAt > 5000 ? "" :
+    private long _sampleGeneration;
+    internal long AppliedGeneration => _appliedGeneration;
+    internal bool HasFreshPower => _lastRead is not null && _sampleGeneration == _appliedGeneration &&
+        Environment.TickCount64 - _tierReadAt <= 5000;
+    internal string UndoTier => _undoTier == PowerTierKind.Silent ? "silent" : PresetKeyOf(_undoTier) ?? "";
+    internal string DisplayTier => HasFreshPower && IsCustomActive ? "custom" : PanelTier;
+    internal string DiagnosticLimits => HasFreshPower && _lastRead is { StapmW: double a, PptSlowW: double b, PptFastW: double c }
+        && double.IsFinite(a) && double.IsFinite(b) && double.IsFinite(c)
+        ? FormattableString.Invariant($"{a:0.##} / {b:0.##} / {c:0.##} W") : "—";
+    internal string PanelTier => !HasFreshPower ? "" :
         IsQuietActive ? "silent" : IsBalancedActive ? "balanced" : IsPerformanceActive ? "performance" : "";
 
-    /// <summary>
-    /// 档位卡下方的常驻状态行：<c>当前：42 W · 平衡档</c>（D1，审计 #12）。
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// <b>取 <c>PptFastW</c> 而不是三元组的和</b>：fast 是上限语义，与写入回执/读回同一口径；
-    /// 三个数相加既没有物理含义，也会让"42 W"和卡片上的档名对不上。
-    /// </para>
-    /// <para>
-    /// <b>档名与三档卡的高亮同源</b>（<see cref="PowerTier.Infer"/>）：状态行说"平衡档"而
-    /// 高亮在性能卡上，是这一屏最伤信任的一种自相矛盾。推断不出唯一档时写"自定义"——
-    /// 那是真的（用户设的值不属于任何一档），而不是猜一个。
-    /// </para>
-    /// <para>
-    /// <b>只读不回填</b>：读到值不写回 <see cref="CustomWatts"/>。用户可能正在输入框里改数字，
-    /// 刚敲到一半被拍回来的值覆盖，等于把输入吞掉。
-    /// </para>
-    /// </remarks>
     public string CurrentPowerText => Render(_currentPowerMessage);
 
-    /// <summary>自动恢复开关的当前值（乐观置位；绑定 TwoWay）。</summary>
-    /// <remarks>
-    /// 拒绝变更时不抛异常，而是重发一次变更通知把 UI 拉回现值——TwoWay 绑定下
-    /// UI 已先把勾画上了，必须显式回写才能让"被拒绝的点击"在屏幕上回跳。
-    /// </remarks>
-    public bool AutoApplyOnBoot
-    {
-        get => _autoApplyOnBoot;
-        set
-        {
-            if (App.ReadOnly || _toggleInFlight || value == _autoApplyOnBoot)
-            {
-                // 请求进行中 / 值未变：不接受，回写现值。
-                OnPropertyChanged(nameof(AutoApplyOnBoot));
-                return;
-            }
-
-            SetProperty(ref _autoApplyOnBoot, value);
-            _ = ToggleAutoApplyAsync(value);
-        }
-    }
+    public bool AutoApplyOnBoot => _autoApplyOnBoot;
 
     /// <summary>偏好是否已知（初值来自 <c>power.read.autoApplyOnBoot</c>；null = 未知）。</summary>
     public bool IsAutoApplyKnown
@@ -645,18 +642,45 @@ public sealed class PowerViewModel : ObservableObject
         }
     }
 
-    /// <summary>开关是否可用（只挡"请求进行中"，防快连点交错）。</summary>
-    public bool IsAutoApplyEnabled => !App.ReadOnly && !_toggleInFlight;
+    public bool IsAutoApplyEnabled => !App.ReadOnly && IsConnected && !IsApplying && !_toggleInFlight
+        && IsAutoApplyKnown && _capabilitySupported && (_capabilities is null || _capabilityChecked);
 
-    /// <summary>未知态的说明行（已知时为空串，样式收起）。勾选即可建立偏好记录。</summary>
     public string AutoApplyStateText => IsAutoApplyKnown
-        ? string.Empty
+        ? Render(L10n.Of(AutoApplyOnBoot ? "S.Power.AutoRestore.On" : "S.Power.AutoRestore.Off"))
         : Render(L10n.Of("S.Power.Auto.Unknown"));
 
     /// <summary>拉取一拍并刷新高亮与偏好。</summary>
     /// <param name="ct">取消（切页 / 关窗）。</param>
     public Task RefreshAsync(CancellationToken ct = default) => RefreshCoreAsync(ct, probeRange: true);
     internal Task ReadForTrayAsync(CancellationToken ct) => RefreshCoreAsync(ct, probeRange: false);
+
+    internal bool MatchesPowerTarget(string target, double? watts)
+    {
+        if (watts is not double w) return PanelTier == target;
+        if (!HasFreshPower || _lastRead is not { StapmW: double a, PptSlowW: double b, PptFastW: double c })
+            return false;
+        var sustained = Math.Min(w, _sustainedMaxW ?? w);
+        return Math.Abs(a - sustained) <= 0.5 && Math.Abs(b - sustained) <= 0.5 && Math.Abs(c - w) <= 0.5;
+    }
+
+    internal async Task<bool> WaitForTargetAsync(string target, double? watts, CancellationToken ct)
+    {
+        // A submission receipt is not a hardware read. Ignore samples from before this write.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        var generation = _appliedGeneration;
+        try
+        {
+            for (int attempt = 0; attempt < 6 && generation == _appliedGeneration; attempt++)
+            {
+                if (MatchesPowerTarget(target, watts)) return true;
+                if (attempt != 0) await Task.Delay(300, timeout.Token);
+                await RefreshCoreAsync(timeout.Token, probeRange: false).WaitAsync(timeout.Token);
+            }
+            return generation == _appliedGeneration && MatchesPowerTarget(target, watts);
+        }
+        catch (OperationCanceledException) { return false; }
+    }
 
     private async Task RefreshCoreAsync(CancellationToken ct, bool probeRange)
     {
@@ -669,14 +693,17 @@ public sealed class PowerViewModel : ObservableObject
         try
         {
             var generation = _appliedGeneration;
+            var preference = _preferenceGeneration;
+            var cooling = _coolingGeneration;
             await EnsureCapabilityAsync(ct).ConfigureAwait(true);
 
             var result = await _source.ReadAsync(ct).ConfigureAwait(true);
-            if (IsApplying || generation != _appliedGeneration) return;
+            if (IsApplying || generation != _appliedGeneration || cooling != _coolingGeneration ||
+                _toggleInFlight || preference != _preferenceGeneration) return;
             Apply(result);
             if (_watchId is { } watch) Observe(watch, result.Dto?.Verification);
 
-            if (probeRange && _probePending && result.State == PowerReadState.Ok)
+            if (probeRange && _probePending && IsConnected)
             {
                 // 读挂了也要探：区间是写入口的前提，不依赖这一拍读到什么。
                 await ProbeRangeAsync(ct).ConfigureAwait(true);
@@ -728,8 +755,7 @@ public sealed class PowerViewModel : ObservableObject
 
         _probing = true;
 
-        // 待探位在开始时清，而不是在 finally 清：探针在飞时若又有一次写成功把它置了位，
-        // 那次置位必须留给下一拍。放在 finally 会把"飞行期间发生的新理由"一起抹掉。
+        // 先清除本次请求，保留异步探测期间新收到的请求。
         _probePending = false;
         try
         {
@@ -835,7 +861,6 @@ public sealed class PowerViewModel : ObservableObject
         OnPropertyChanged(nameof(HasRange));
         OnPropertyChanged(nameof(SliderMinimum));
         OnPropertyChanged(nameof(SliderMaximum));
-        OnPropertyChanged(nameof(RangeText));
         OnPropertyChanged(nameof(CanApplyCustom));
 
         // 区间一到就把输入框预填成当前功耗（U-44：不再要求"从零输入"）；
@@ -925,10 +950,7 @@ public sealed class PowerViewModel : ObservableObject
 
         if (result.State != PowerReadState.Ok || result.Dto is not { } dto)
         {
-            // 未接入 / 没读到：清掉命中高亮（它是"这一拍命中哪一档"的结论，不能留）；
-            // "当前值"只在<b>明确未接服务</b>时才清成"—"。
-            // 偶发超时/设备忙并不等于"功耗值不存在"：每几拍抹一次，状态行就会在
-            // "当前：54 W · 平衡档"和"当前：—"之间闪，用户会以为功耗在跳。
+            // 临时读数缺失时取消高亮，断开连接后再清空状态行。
             _lastRead = null;
             SetTierHighlight(PowerTierKind.Unknown);
             if (result.State == PowerReadState.NotConnected)
@@ -949,8 +971,12 @@ public sealed class PowerViewModel : ObservableObject
         // 读到即恢复：服务重启后第一拍读成功就是通道回来了（见 IsConnected 的 remarks）。
         IsConnected = true;
         _lastRead = dto;
-        SetTierHighlight(PowerTier.Infer(dto, IsGt37).Kind);
-        _currentPowerMessage = DescribeCurrentPower(dto);
+        _sampleGeneration = _appliedGeneration;
+        var tier = PowerTier.Infer(dto, IsGt37, _appliedCustomWatts);
+        SetTierHighlight(tier.Kind);
+        if (tier.Kind != PowerTierKind.Custom || _appliedCustomWatts is double requested &&
+            Math.Abs(requested - dto.PptFastW!.Value) > 0.5) _appliedCustomWatts = null;
+        _currentPowerMessage = DescribeCurrentPower(dto, tier);
         OnPropertyChanged(nameof(CurrentPowerText));
         _hasCurrentPower = true;
         // 区间已知而输入框还空着时，用这一拍的上限预填（U-44：不让用户从零敲）。
@@ -965,36 +991,25 @@ public sealed class PowerViewModel : ObservableObject
             NotifyWriteAccess();
         }
 
-        // 自动恢复偏好对账（D5）：只在"没有开关请求在飞"时采纳服务端值——
-        // 乐观置位期间读回的是旧偏好，采纳它会把用户刚点的开关弹回去。
-        if (!_toggleInFlight && dto.AutoApplyOnBoot is { } preference)
+        if (dto.AutoApplyOnBoot is { } preference)
         {
             IsAutoApplyKnown = true;
             if (SetProperty(ref _autoApplyOnBoot, preference, nameof(AutoApplyOnBoot)))
-            {
-                OnPropertyChanged(nameof(IsAutoApplyEnabled));
-            }
+                OnPropertyChanged(nameof(AutoApplyStateText));
         }
+        else IsAutoApplyKnown = false;
     }
 
     /// <summary>三张档位卡的命中高亮："无法判定/读不到"时三张都不高亮（计划 D1）。</summary>
     private void SetTierHighlight(PowerTierKind kind)
     {
         _tierReadAt = Environment.TickCount64;
+        SetProperty(ref _isCustomActive, kind == PowerTierKind.Custom, nameof(IsCustomActive));
         SetProperty(ref _isQuietActive, kind == PowerTierKind.Silent, nameof(IsQuietActive));
         SetProperty(ref _isBalancedActive, kind == PowerTierKind.Balanced, nameof(IsBalancedActive));
         SetProperty(ref _isPerformanceActive, kind == PowerTierKind.Performance, nameof(IsPerformanceActive));
     }
 
-    /// <summary>
-    /// 点档位：直接下发（界面自动满足服务端确认闸），并立即回一句结果。
-    /// </summary>
-    /// <remarks>
-    /// <b>为什么先写提示再发请求</b>：一次功耗写入要等 60 s 稳定性窗口才回结果，
-    /// 等结果再显示等于让界面空转一分钟（用户会以为没点上而反复点）。
-    /// 提示是乐观的（Success 类，5 s 自消）；失败时由 <see cref="HandleApplyResult"/> 换一句
-    /// 常驻的失败文案，屏幕上的命中高亮由下一拍 <c>power.read</c> 按硬件真相对账。
-    /// </remarks>
     private async Task ApplyTierAsync(string kind)
     {
         if (!CanApply || !EnsureWritable())
@@ -1116,11 +1131,12 @@ public sealed class PowerViewModel : ObservableObject
     /// </param>
     private async Task SendApplyAsync(string kind, PowerTierKind? previousTier)
     {
+        _watchId = null;
         IsApplying = true;
         try
         {
             // userConfirmed 恒为 true：确认由界面代用户完成（用户点档位就是要这个档位）。
-            var result = await _control.ApplyPresetAsync(kind, userConfirmed: true, AutoApplyOnBootParam(), CancellationToken.None)
+            var result = await _control.ApplyPresetAsync(kind, userConfirmed: true, autoApplyOnBoot: null, CancellationToken.None, reductionOnly: Reduction is not null)
                 .ConfigureAwait(true);
 
             HandleApplyResult(result, kind, customWatts: null, previousTier);
@@ -1144,10 +1160,11 @@ public sealed class PowerViewModel : ObservableObject
     /// <summary>发送一次自定义上限请求（<c>power.apply</c>），结论处理与档位共用。</summary>
     private async Task SendCustomApplyAsync(double watts)
     {
+        _watchId = null;
         IsApplying = true;
         try
         {
-            var result = await _control.ApplyCustomWattsAsync(watts, userConfirmed: true, CancellationToken.None)
+            var result = await _control.ApplyCustomWattsAsync(watts, userConfirmed: true, CancellationToken.None, reductionOnly: Reduction is not null)
                 .ConfigureAwait(true);
 
             HandleApplyResult(result, kind: null, watts, previousTier: null);
@@ -1215,36 +1232,32 @@ public sealed class PowerViewModel : ObservableObject
         if (outcome.Succeeded)
         {
             ++_appliedGeneration;
+            _appliedCustomWatts = customWatts;
+            _verificationTier = kind is null ? "S.Power.Tier.Custom" : TierKey(kind);
             _watchId = outcome.VerificationId;
             if (_watchId is { } id)
             {
-                ShowActionResult(L10n.Of("S.Power.Written"), NoticeKind.Success);
-                if (kind is not null) ShowUndoAfterSuccess(kind, previousTier);
+                ShowActionResult(ModeResult(L10n.Of("S.Power.Verifying")), NoticeKind.Info, noticeKey: "");
+                if (kind is not null && Reduction is null) ShowUndoAfterSuccess(kind, previousTier);
                 _ = WatchVerificationAsync(id);
             }
             else if (customWatts is { } watts)
             {
-                // 峰值判定跟着<b>探针给出的上界</b>走（B3a）：70 W 是 370 的窗口上限，不是常量。
-                // 峰值也必然高于出厂设定，恢复说明换成"需手动确认"，不再追加开/关的状态句（审核 P2-2）。
-                var atPeak = _rangeMaxW is { } max && Math.Abs(watts - max) < 0.5;
                 ShowActionResult(
-                    atPeak
-                        ? DescribeCustomAppliedAtPeak(watts)
-                        : DescribeCustomApplied(watts),
+                    ModeResult(L10n.Of("S.Power.Custom.Applied", ("watts", watts))),
                     NoticeKind.Success);
             }
             else
             {
                 ShowActionResult(DescribeApplied(kind!, outcome.Readback1s), NoticeKind.Success);
-                ShowUndoAfterSuccess(kind!, previousTier);
+                if (Reduction is null) ShowUndoAfterSuccess(kind!, previousTier);
             }
-
-            // 写成功是"通道真的动过"的时刻：区间可能已经变了（BIOS 切换 / 驱动重载），重探一次。
-            _probePending = true;
 
             UiLog.Write(
                 "power.apply",
-                $"成功 preset={kind ?? "custom"} readback={outcome.Readback1s?.ToString(CultureInfo.InvariantCulture) ?? "-"}"); // i18n:ignore 仅诊断日志
+                outcome.VerificationId is { } verification
+                    ? $"submitted preset={kind ?? "custom"} readback=pending id={verification:N}"
+                    : $"applied preset={kind ?? "custom"} readback={outcome.Readback1s?.ToString(CultureInfo.InvariantCulture) ?? "-"}");
             _ = RefreshAfterWriteAsync();
             return;
         }
@@ -1307,7 +1320,7 @@ public sealed class PowerViewModel : ObservableObject
     /// 断连期间它照样被记下来，供诊断报告的"最近动作"使用。
     /// </para>
     /// </remarks>
-    private void ShowActionResult(L10n message, NoticeKind kind, bool fromTransport = false)
+    private void ShowActionResult(L10n message, NoticeKind kind, bool fromTransport = false, string? noticeKey = null)
     {
         // 上新结论先掐掉上一条的计时：否则旧的过期回调会把新的成功回执一起抹掉。
         _resultCts?.Cancel();
@@ -1315,6 +1328,8 @@ public sealed class PowerViewModel : ObservableObject
         _resultCts = null;
         _resultExpiry = Task.CompletedTask;
 
+        // Keep the full receipt for diagnostics, including background verification.
+        _noticeKey = message.Key == "S.Power.Notice.Unconfirmed" ? "S.Power.Unverified" : noticeKey;
         _actionResultMessage = message;
         _actionResultFromTransport = fromTransport;
         SetActionResultKind(kind);
@@ -1409,7 +1424,7 @@ public sealed class PowerViewModel : ObservableObject
             return null;
         }
 
-        var tier = PowerTier.Infer(read, IsGt37);
+        var tier = PowerTier.Infer(read, IsGt37, _appliedCustomWatts);
         return tier.IsDetermined ? tier.Kind : null;
     }
 
@@ -1529,12 +1544,9 @@ public sealed class PowerViewModel : ObservableObject
         PowerTierKind.Silent => "S.Power.Tier.Quiet",
         PowerTierKind.Balanced => "S.Power.Tier.Balanced",
         PowerTierKind.Performance => "S.Power.Tier.Performance",
-        _ => "S.Power.Tier.Custom",
+        PowerTierKind.Custom => "S.Power.Tier.Custom",
+        _ => "S.Overview.PowerMode.Indeterminate",
     };
-
-    /// <summary>写请求随带的 autoApplyOnBoot：开关已知时随写提交（一次请求同时落档位与偏好）。</summary>
-    /// <remarks>未知态（还没读到偏好）传 <c>null</c> = 不改，由服务端保持现值。</remarks>
-    private bool? AutoApplyOnBootParam() => IsAutoApplyKnown ? _autoApplyOnBoot : null;
 
     /// <summary>写成功后取一拍刷新高亮与封印位；对账拍被开关请求占用时让位（下个节拍自然补上）。</summary>
     /// <remarks>
@@ -1574,12 +1586,17 @@ public sealed class PowerViewModel : ObservableObject
 
     internal void StopVerification() => _watchId = null;
 
+    private L10n ModeResult(L10n result) =>
+        L10n.Of("S.Power.ModeResult", ("tier", L10n.Of(_verificationTier)), ("result", result));
+
     private void Observe(Guid id, PowerVerification? state)
     {
         if (IsApplying || id != _watchId || state is null) return;
         if (state.Id != id || state.Status == PowerVerification.Matched)
         {
             _watchId = null;
+            if (state.Id == id) ShowActionResult(ModeResult(L10n.Of("S.Power.Verified")), NoticeKind.Success);
+            else ShowActionResult(ModeResult(L10n.Of("S.Power.Unverified")), NoticeKind.Info, noticeKey: "S.Power.Unverified");
             return;
         }
         if (state.Status == PowerVerification.Pending) return;
@@ -1593,37 +1610,27 @@ public sealed class PowerViewModel : ObservableObject
             PowerVerification.Mismatch => L10n.Of("S.Power.InvalidLimits"),
             _ => L10n.Of("S.Power.Unverified"),
         };
-        ShowActionResult(message, NoticeKind.Failure);
-        VerificationWarning?.Invoke(Render(message));
+        UiLog.Write("power.verify", Render(ModeResult(message)));
+        string noticeKey = message.Key == "S.Power.Drift" ? "S.Power.Notice.Rejected" : message.Key;
+        ShowActionResult(ModeResult(message), NoticeKind.Failure, noticeKey: noticeKey);
+        VerificationWarning?.Invoke(Render(L10n.Of(noticeKey)));
     }
 
-    /// <summary>状态行文案：`当前：42 W · 平衡档`（D1）。</summary>
-    /// <remarks>
-    /// 三个分量缺任一（<see cref="PowerTierKind.Unknown"/>）时 <c>PptFastW</c> 也可能还在——
-    /// 但档位说不清就不该编一个档名，此时仍显示瓦数 + "自定义"？<b>不</b>：分量缺读说明这一拍
-    /// 没读全，"自定义"是我们没读到档位、不是用户设了自定义，两者对用户的意义相反。
-    /// 因此缺分量直接落到"当前：—"，与三张卡全不亮保持一致。
-    /// </remarks>
-    private L10n DescribeCurrentPower(PowerReadDto read)
+    private static L10n DescribeCurrentPower(PowerReadDto read, PowerTierResult tier)
     {
-        var tier = PowerTier.Infer(read, IsGt37);
         if (read.PptFastW is not { } fast || !double.IsFinite(fast) || tier.Kind == PowerTierKind.Unknown)
         {
             return L10n.Of("S.Power.Current.Unknown");
         }
 
-        // "档"字进模板：英文说 "Current: 54 W · Balanced"，中文说 "当前：54 W · 平衡档"。
-        // 拼在代码里就只能拼出一种语言（B2 的教训）。
-        // 自定义换成不带"档"的模板：原实现的自定义后缀是"自定义"，加了"档"就变成"自定义档"。
-        return tier.Kind == PowerTierKind.Indeterminate
-            ? L10n.Of(
-                "S.Power.Current.CustomValue",
-                ("watts", Math.Round(fast, 2, MidpointRounding.AwayFromZero)),
-                ("tier", L10n.Of(TierKey(tier.Kind))))
-            : L10n.Of(
-                "S.Power.Current.Value",
-                ("watts", Math.Round(fast, 2, MidpointRounding.AwayFromZero)),
-                ("tier", L10n.Of(TierKey(tier.Kind))));
+        var name = L10n.Of(TierKey(tier.Kind));
+        return tier.Kind switch
+        {
+            PowerTierKind.Custom => L10n.Of("S.Power.Current.CustomValue", ("tier", name),
+                ("watts", Math.Round(fast, 2, MidpointRounding.AwayFromZero))),
+            PowerTierKind.Indeterminate => name,
+            _ => L10n.Of("S.Power.Current.Value", ("tier", name))
+        };
     }
 
     /// <summary>
@@ -1650,71 +1657,30 @@ public sealed class PowerViewModel : ObservableObject
     private static L10n DescribeCustomApplying(double watts) =>
         L10n.Of("S.Power.Custom.Applying", ("watts", watts));
 
-    /// <summary>自定义应用成功的回执（设计 §6.1）：数值后附一句"恢复开关现在是什么状态"。</summary>
-    private L10n DescribeCustomApplied(double watts)
+    internal async Task SetAutoApplyOnBootAsync(bool enabled)
     {
-        // 未知偏好时不加后缀（D5：null ≠ false，不许把"未知"渲染成"已关闭"）。
-        // 后缀整句成键：中文用括号接在后面，英文的语序与括号规则不同，拼不出来。
-        var applied = L10n.Of("S.Power.Custom.Applied", ("watts", watts));
-        if (!IsAutoApplyKnown)
-        {
-            return applied;
-        }
-
-        return L10n.Of(
-            _autoApplyOnBoot ? "S.Power.Custom.AppliedAutoOn" : "S.Power.Custom.AppliedAutoOff",
-            ("base", applied));
-    }
-
-    /// <summary>自定义 70 W（峰值）的成功回执（审核 P2-2）：一句事实 + 一句峰值警示。</summary>
-    private static L10n DescribeCustomAppliedAtPeak(double watts) =>
-        L10n.Of(
-            "S.Power.Custom.AppliedAtPeakWithNotice",
-            ("applied", L10n.Of(
-                "S.Power.Custom.AppliedAtPeak",
-                ("base", L10n.Of("S.Power.Custom.Applied", ("watts", watts))))),
-            ("notice", L10n.Of("S.Power.Custom.PeakNotice")));
-
-    /// <summary>
-    /// 自动恢复开关的后台发送（D5）：settings-only，零硬件写。
-    /// </summary>
-    /// <remarks>
-    /// 失败回跳到发送前的值并提示；成功保持乐观值，等下一拍 read 对账。
-    /// <c>_toggleInFlight</c> 在整个请求期间挡住新的切换与写命令——快连点的每一次点击
-    /// 都会与上一次请求交错，谁也说不清最终落在哪个值上。
-    /// </remarks>
-    private async Task ToggleAutoApplyAsync(bool enabled)
-    {
-        // 先置位再发请求：挡住并发切换与写命令。
+        if (!IsAutoApplyEnabled || enabled == _autoApplyOnBoot) return;
         _toggleInFlight = true;
+        ++_preferenceGeneration;
         OnPropertyChanged(nameof(IsAutoApplyEnabled));
         RaiseCommands();
         try
         {
             var result = await _control.SetAutoApplyOnBootAsync(enabled, CancellationToken.None).ConfigureAwait(true);
-
-            if (!result.IsOk || result.Value is not { } outcome || !outcome.Succeeded)
+            if (!result.IsOk || result.Value is not { Succeeded: true })
             {
-                // 服务端没接受：回跳 + 提示。_toggleInFlight 保护下不会有并发切换，
-                // 回跳目标就是"发送前的现值"取反。
-                SetProperty(ref _autoApplyOnBoot, !enabled, nameof(AutoApplyOnBoot));
-                // reason 走词表键（嵌套 L10n）：先渲染成字符串再拼，切语言就只剩中文。
-                var reason = result.IsOk ? result.Value?.Reason : result.Failure.Value;
-                ShowActionResult(
-                    L10n.Of("S.Power.Auto.NotSaved", ("reason", L10n.Of(FanReasonKey(reason)))),
-                    NoticeKind.Failure);
+                UiLog.Write("power.boot", result.IsOk ? result.Value?.Reason ?? "rejected" : result.Failure.LogText);
+                ShowActionResult(L10n.Of("S.Power.Auto.NotSaved"), NoticeKind.Failure);
+                return;
             }
-            else
-            {
-                IsAutoApplyKnown = true;
-            }
+            SetProperty(ref _autoApplyOnBoot, enabled, nameof(AutoApplyOnBoot));
+            OnPropertyChanged(nameof(AutoApplyStateText));
+            if (_actionResultMessage?.Key == "S.Power.Auto.NotSaved") ClearActionResult();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            SetProperty(ref _autoApplyOnBoot, !enabled, nameof(AutoApplyOnBoot));
-            ShowActionResult(
-                L10n.Of("S.Power.Auto.NotSaved", ("reason", UiText.Sanitize(ex.Message))),
-                NoticeKind.Failure);
+            UiLog.Write("power.boot", ex.GetType().Name);
+            ShowActionResult(L10n.Of("S.Power.Auto.NotSaved"), NoticeKind.Failure);
         }
         finally
         {

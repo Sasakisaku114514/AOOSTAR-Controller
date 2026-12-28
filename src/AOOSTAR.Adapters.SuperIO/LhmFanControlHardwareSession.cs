@@ -42,6 +42,8 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
 {
     private readonly ILhmDeviceSession _session;
     private readonly IReadOnlyList<SuperIoFanChannelMap> _maps;
+    public Action<string>? RestoreTrace { get; init; }
+    public bool GuardMacoFan { get; init; }
 
     /// <summary>按设备会话与 per-SKU 映射<b>注册表</b>创建桥接。</summary>
     /// <param name="session">LHM 设备会话（负责门与句柄生命周期）。</param>
@@ -71,10 +73,58 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
     {
         ArgumentNullException.ThrowIfNull(op);
 
-        return _session.RunOnControlHardwareAsync(tree => op(Adapt(tree)), priority, ct);
+        return _session.RunOnControlHardwareAsync(tree =>
+        {
+            if (!GuardMacoFan) return op(Adapt(tree));
+            try { return MacoFanAccess.Execute(priority, ct, () => op(Adapt(tree))); }
+            catch (DeviceAccessException ex)
+            {
+                try { RestoreTrace?.Invoke($"fan-isa:priority={priority}:code={ex.Code}"); }
+                catch (Exception error) when (error is not OutOfMemoryException) { }
+                throw;
+            }
+        }, priority, ct);
     }
 
     /// <summary>把 LHM 硬件树包成不含 LHM 类型的抽象（每次门内调用新建，避免跨门缓存活句柄）。</summary>
+    public async Task<StartupFanState> InspectStartupAsync(CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                var state = await ExecuteAsync(InspectStartup, DeviceOpPriority.Fallback, ct).ConfigureAwait(false);
+                if (state != StartupFanState.Unavailable) return state;
+            }
+            catch (Exception ex) when (ex is DeviceAccessException or ControlHardwareUnavailableException)
+            {
+                RestoreTrace?.Invoke("fan-startup:probe=" + ex.GetType().Name);
+            }
+            if (attempt < 2) await Task.Delay(150, ct).ConfigureAwait(false);
+        }
+        return StartupFanState.Unavailable;
+    }
+
+    internal static StartupFanState InspectStartup(IFanControlHardware hardware)
+    {
+        if (hardware.Channels.Count == 0 || hardware.Channels.Any(c => c.TachIndex is null))
+            return StartupFanState.Unavailable;
+        hardware.Refresh();
+        var before = hardware.Channels.Select(c => c.CurrentPercent).ToArray();
+        hardware.Refresh();
+        var inherited = false;
+        for (var i = 0; i < before.Length; i++)
+        {
+            var channel = hardware.Channels[i];
+            var current = channel.CurrentPercent;
+            if (channel.TachIndex is null || before[i] != current || current is not (null or >= 0 and <= 100))
+                return StartupFanState.Unavailable;
+            if (current.HasValue) inherited = true;
+            else if (channel.Mode == FanChannelMode.Software) return StartupFanState.Unavailable;
+        }
+        return inherited ? StartupFanState.InheritedDuty : StartupFanState.Automatic;
+    }
+
     private IFanControlHardware Adapt(LhmHardwareTree tree)
     {
         // 结构校验必须看**当前**的传感器集合，所以先刷新一次再说。
@@ -94,7 +144,7 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
         var nex = ReferenceEquals(candidate, SuperIoFanChannelMap.Nex395);
 
         // The linked channel retains both PWM handles for fallback even if a tach fails.
-        return new LhmFanControlHardware(tree, candidate, Resolve(tree, candidate), nex);
+        return new LhmFanControlHardware(tree, candidate, Resolve(tree, candidate), nex, GuardMacoFan, RestoreTrace);
     }
 
 
@@ -116,9 +166,6 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
             {
                 if (tree.Controls.Count(c => c.ControlIndex == control) != 1 ||
                     !tree.Hardware.Sensors.Any(s => s.SensorType == SensorType.Fan && s.Index == tach && s.Value is > 0 and < 6000))
-                    return SuperIoFanChannelMap.None;
-                var channel = tree.Controls.First(c => c.ControlIndex == control).Control;
-                if (channel.ControlMode == ControlMode.Undefined && channel.SoftwareValue != 55)
                     return SuperIoFanChannelMap.None;
             }
         }
@@ -163,7 +210,7 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
     {
         private readonly LhmHardwareTree _tree;
 
-        public LhmFanControlHardware(LhmHardwareTree tree, SuperIoFanChannelMap candidate, SuperIoFanChannelMap map, bool nex)
+        public LhmFanControlHardware(LhmHardwareTree tree, SuperIoFanChannelMap candidate, SuperIoFanChannelMap map, bool nex, bool guardMacoFan, Action<string>? restoreTrace)
         {
             _tree = tree;
 
@@ -174,7 +221,7 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
             var physical = tree.Controls
                 .Where(c => candidate.ControlToTach.ContainsKey(c.ControlIndex))
                 .OrderBy(c => c.ControlIndex)
-                .Select(c => (IFanControlChannel)new LhmFanControlChannel(c, map, tree, nex || candidate.IsTrial));
+                .Select(c => (IFanControlChannel)new LhmFanControlChannel(c, map, tree, nex || candidate.IsTrial, guardMacoFan, restoreTrace));
             Channels = nex ? [new Nex395LinkedChannel(physical)] : physical.ToArray();
         }
 
@@ -194,13 +241,17 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
     {
         private readonly LhmControlChannel _source;
         private readonly bool _checkRestore;
+        private readonly bool _guardMacoFan;
+        private readonly Action<string>? _restoreTrace;
         private readonly IHardware _hardware;
 
-        public LhmFanControlChannel(LhmControlChannel source, SuperIoFanChannelMap map, LhmHardwareTree tree, bool checkRestore)
+        public LhmFanControlChannel(LhmControlChannel source, SuperIoFanChannelMap map, LhmHardwareTree tree, bool checkRestore, bool guardMacoFan, Action<string>? restoreTrace)
         {
             _source = source;
             _hardware = tree.Hardware;
             _checkRestore = checkRestore;
+            _guardMacoFan = guardMacoFan;
+            _restoreTrace = restoreTrace;
 
             if (map.TryGetTach(source.ControlIndex, out var tach))
             {
@@ -237,16 +288,52 @@ public sealed class LhmFanControlHardwareSession : IFanControlHardwareSession
         /// </summary>
         public float? CurrentPercent => _source.Sensor.Value;
 
-        public void SetSoftware(float percent) => _source.Control.SetSoftware(percent);
+        public void SetSoftware(float percent)
+        {
+            // A previous process's PWM is usable for slope limiting, never as proof of automatic mode.
+            if (_guardMacoFan) MacoFanAccess.CheckManualChannel(ControlIndex, TachIndex, CurrentPercent);
+            _source.Control.SetSoftware(percent);
+        }
 
         public void SetDefault()
         {
-            _source.Control.SetDefault();
-            if (!_checkRestore) return;
+            var before = CurrentPercent;
+            var mode = Mode;
+            try
+            {
+                if (_guardMacoFan && mode != FanChannelMode.Software && before.HasValue)
+                {
+                    _hardware.Update();
+                    var current = CurrentPercent;
+                    if (current.HasValue)
+                        Trace($"before={Duty(before)}:mode={mode}:final={Duty(current)}:reason=no-session-baseline");
+                    MacoFanAccess.CheckBaseline(mode, current);
+                }
+                _source.Control.SetDefault();
+                if (!_checkRestore) return;
 
-            _hardware.Update();
-            if (CurrentPercent is not null)
-                throw new InvalidOperationException("Fan control did not return to firmware.");
+                _hardware.Update();
+                var first = CurrentPercent;
+                // A busy ISA bus can leave the first update showing the old duty. Retry only the read.
+                if (first.HasValue) _hardware.Update();
+                var last = CurrentPercent;
+                Trace($"before={Duty(before)}:mode={mode}:first={Duty(first)}:final={Duty(last)}:mode-after={Mode}");
+                if (last.HasValue)
+                    throw new InvalidOperationException("Fan control did not return to firmware.");
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Trace("failed=" + ex.GetType().Name);
+                throw;
+            }
+
+            static string Duty(float? value) => value?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "null";
+        }
+
+        private void Trace(string detail)
+        {
+            try { _restoreTrace?.Invoke($"fan-restore:channel={ControlIndex}:{detail}"); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { /* Diagnostics must not affect rollback. */ }
         }
 
         private static FanChannelMode MapMode(ControlMode mode) => mode switch

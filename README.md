@@ -4,9 +4,9 @@
 
 [![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
 
-Monitor hardware, adjust CPU power limits and tune fan curves on AOOSTAR mini PCs running **Windows 11 x64**. The current **1.0.6 test build** uses Rust for the desktop interface and mini window. Local monitoring works without an account.
+**[Download 1.1.0 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0)** · [Release notes](docs/1.1.0.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
 
-[Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source) · [What's new in 1.0.6](docs/1.0.6.en.md) · [1.0.5 features and GPU list](docs/1.0.5.en.md)
+Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOSTAR mini PCs. Version 1.1.0 brings live readings and animated GIFs to the USB panel on GEM12+ Pro and GEM12 Pro Max. Local monitoring works without an account.
 
 [Browse all screenshots](docs/SCREENSHOTS.en.md) · [Settings](docs/SCREENSHOTS.en.md#settings) · [Mini panel](docs/SCREENSHOTS.en.md#mini-panel) · [Supported languages](#supported-languages)
 
@@ -14,9 +14,9 @@ Monitor hardware, adjust CPU power limits and tune fan curves on AOOSTAR mini PC
 | :---: | :---: |
 | [![Desktop overview](docs/screenshots/en/home.png)](docs/screenshots/en/home.png) | [![Settings on G-FLIP](docs/screenshots/en/settings-strip.png)](docs/screenshots/en/settings-strip.png) |
 
-| G-FLIP · Seasonal clock | G-FLIP · Gaming dashboard |
+| GEM12+ Pro · Animated GIF | G-FLIP · Custom power mode |
 | :---: | :---: |
-| [![G-FLIP · Seasonal clock](docs/screenshots/en/winter.png)](docs/screenshots/en/winter.png) | [![G-FLIP · Gaming dashboard](docs/screenshots/en/game.png)](docs/screenshots/en/game.png) |
+| [![GEM12+ Pro · Animated GIF](docs/screenshots/en/usb-gif.png)](docs/screenshots/en/usb-gif.png) | [![G-FLIP · Custom power mode](docs/screenshots/en/game-custom.png)](docs/screenshots/en/game-custom.png) |
 
 *Screenshots use sample data. Features vary by model.*
 
@@ -34,7 +34,7 @@ Both editions share the core controller features. Builds based on the same sourc
 
 | Comparison | GitHub edition | Vendor edition |
 | --- | --- | --- |
-| How to get it | Build from the source in this repository. | Obtain the installer directly from the manufacturer. |
+| How to get it | Get the [community installer](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) or build from source. | Obtain the installer directly from the manufacturer. |
 | Support options | No built-in customer support module. | **Contact us** in the sidebar shows support options for the selected interface language. |
 | Source and packaging | This repository contains the community source code and build scripts. | The manufacturer maintains the support module and packaging configuration separately, outside this repository. |
 
@@ -46,13 +46,13 @@ Building directly from this repository produces the GitHub edition. Installer fi
 
 - **Overview.** See physical CPU cores and logical threads at a glance. The main window and small display adapt to the available screen space.
 - **Hardware monitoring.** Track CPU, memory and GPU usage. Select a GPU or cycle through adapters. Read SMART data for fixed drives through Windows without installing CrystalDiskInfo.
-- **Power and cooling.** Adjust CPU power limits, edit fan curves or right-click the tray icon to switch power and fan modes.
+- **Power and cooling.** Selecting a power preset also sets the fan profile. Changing cooling alone leaves power unchanged. Copy a preset to edit its curve.
 - **Linked fans on NEX 395.** On verified systems with BIOS 1.02, a single preset or curve controls both fans. Each fan has its own RPM reading. Returning control to the firmware restores automatic control for both fans together.
 - **Floating mini window.** The orb cycles through available readings every 3 seconds. Click it to see CPU usage, temperature and power, GPU and RAM usage, and fan speed in one strip. Click the CPU ring to collapse it. At the screen edge, the window retracts to a small tab.
 - **Full-screen games.** Choose [Auto-hide, Keep edge tab or Keep on top](docs/1.0.6.en.md#games-and-full-screen-apps) for the monitor running the full-screen app. All three modes pass mouse input through to the app.
 - **G-FLIP display.** Choose **Panel** or **Floating strip** under **Settings → Theme → Mini window**. The seasonal clock pairs a full-screen landscape with a frosted glass readout. Choose your readings, crop wallpaper or switch to the dark animated gaming dashboard.
-- **Display controls.** Toggle the built-in screen independently, drag displays to arrange a dual-screen desktop and map touch input on GEM12.
-- **Preferences.** Choose a language and a light or dark theme. Accounts, feedback and update checks require a separately configured cloud service.
+- **Display controls.** Toggle the built-in screen, arrange displays and map touch input on supported systems. On [compatible USB panels](docs/usb-panel-1.1.en.md), switch between live dashboards and a local GIF, control playback or blank the panel while staying connected.
+- **Feedback.** Create a diagnostic report from Settings and share a redacted excerpt through [GitHub Issues](https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues). Use [private reporting](SECURITY.md#report-a-vulnerability) for security issues.
 
 The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection and manual selection. Available readings and controls depend on the hardware, firmware, drivers and running services.
 
@@ -66,7 +66,7 @@ The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection 
 
 ## Installation and builds
 
-The main branch provides source code. **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Read and accept the usage notice on first launch.
+Download the installer and `SHA256SUMS.txt` from [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0). **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Read and accept the usage notice on first launch.
 
 [Installation and build guide](docs/COMMUNITY.en.md) · [Third-party notices and credits](THIRD-PARTY-NOTICES.en.md) · [Dependency index](docs/DEPENDENCIES.en.md)
 

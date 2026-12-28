@@ -10,6 +10,18 @@
 
 [简体中文](winter.png) · [繁體中文](screenshots/zh-Hant/winter.png) · [English](screenshots/en/winter.png) · [日本語](screenshots/ja/winter.png) · [Deutsch](screenshots/de/winter.png) · [Русский](screenshots/ru/winter.png)
 
+## 1.1.0 新界面
+
+| GEM12 · 小屏已连接 | GEM12 · GIF 播放 |
+| :---: | :---: |
+| [![GEM12 · 小屏已连接](screenshots/zh-CN/usb-live.png)](screenshots/zh-CN/usb-live.png) | [![GEM12 · GIF 播放](screenshots/zh-CN/usb-gif.png)](screenshots/zh-CN/usb-gif.png) |
+
+| 调低风扇档位 | 关闭主窗口 |
+| :---: | :---: |
+| [![调低风扇档位](screenshots/zh-CN/fan-confirm.png)](screenshots/zh-CN/fan-confirm.png) | [![关闭主窗口](screenshots/zh-CN/exit-dialog.png)](screenshots/zh-CN/exit-dialog.png) |
+
+[G-FLIP 电竞看板 · 自定义档位](screenshots/zh-CN/game-custom.png)
+
 ## 桌面监控
 
 从「性能监控」进入处理器和显卡详情。在「存储空间」打开 SMART 与分区后，点「返回」或按 Esc 回到上一级。
@@ -34,9 +46,9 @@
 
 以 NEX 395 为例，两路风扇共用一条曲线，转速分别显示。以下功率和转速仅用于演示。
 
-| 双风扇联动曲线 | 曲线配置 |
+| 双风扇联动曲线 | 新建配置 |
 | :---: | :---: |
-| [![双风扇联动曲线](screenshots/zh-CN/fan.png)](screenshots/zh-CN/fan.png) | [![曲线配置](screenshots/zh-CN/fan-profiles.png)](screenshots/zh-CN/fan-profiles.png) |
+| [![双风扇联动曲线](screenshots/zh-CN/fan.png)](screenshots/zh-CN/fan.png) | [![新建配置](screenshots/zh-CN/fan-profiles.png)](screenshots/zh-CN/fan-profiles.png) |
 
 **功率档位与自定义功率**
 

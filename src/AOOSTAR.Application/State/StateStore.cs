@@ -1,4 +1,5 @@
 using AOOSTAR.Domain;
+using AOOSTAR.Domain.Power;
 
 namespace AOOSTAR.Application.State;
 
@@ -51,7 +52,22 @@ public sealed record ControlSnapshot(
     FallbackTrigger? LastTrigger,
     bool SafeMode,
     LeaseView? Lease,
-    string? DegradedReason);
+    string? DegradedReason)
+{
+    public const string PendingFan = "fan-pending-takeover";
+    public const string CoolingOverride = "fan-protective-cooling";
+
+    public PowerWriteCondition PowerCondition(bool fallingBack, bool canUnlockFan)
+    {
+        if (SafeMode || fallingBack) return PowerWriteCondition.Blocked;
+        if (ManualEntryBlocked || DegradedReason is PendingFan or CoolingOverride)
+            return PowerWriteCondition.ReductionOnly;
+        // A recovered sensor outage does not require taking the fan away from firmware.
+        if (ControlState == ControlState.Locked && !(LastTrigger == FallbackTrigger.TemperatureInvalid && canUnlockFan))
+            return PowerWriteCondition.ReductionOnly;
+        return PowerWriteCondition.Normal;
+    }
+}
 
 /// <summary>
 /// 把「可观测状态」聚成一份快照，供 IPC <c>state.get</c> 与 <c>expectedStateVersion</c> 校验用

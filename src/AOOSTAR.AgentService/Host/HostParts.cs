@@ -1,3 +1,4 @@
+using AOOSTAR.Adapters.SuperIO;
 using AOOSTAR.AgentService.Safety;
 using AOOSTAR.Application.Control;
 using AOOSTAR.Application.Power;
@@ -43,6 +44,8 @@ public sealed record HostParts
 
     /// <summary>设备栈（provider 生命周期，SDS §6.1 第 4–5 步）。</summary>
     public required IDeviceStack Devices { get; init; }
+
+    public Func<CancellationToken, Task<StartupFanState>>? InspectStartupFan { get; init; }
 
     /// <summary>管道端点槽（可整体替换，见 <see cref="IpcEndpointSlot"/>）。</summary>
     public required IpcEndpointSlot Ipc { get; init; }

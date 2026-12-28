@@ -334,10 +334,8 @@ public sealed class PowerLimitService : IPowerApplyGate
             }
 
             var at = _time.GetUtcNow();
-            if (persistPreference)
-            {
-                RecordAutoApplyOnly(autoApplyOnBoot.Value);
-            }
+            if (persistPreference && !RecordAutoApplyOnly(autoApplyOnBoot.Value))
+                return ApplyOutcome.Reject(ErrorCode.Internal, "preference-not-saved", at);
 
             return new ApplyOutcome(ErrorCode.Ok, null, Result: null, at);
         }
@@ -350,7 +348,7 @@ public sealed class PowerLimitService : IPowerApplyGate
 
         var outcome = await ApplyAsync(preset, userConfirmed, verify, ct).ConfigureAwait(false);
 
-        if (persistPreference)
+        if (persistPreference && verify != PowerVerifyProfile.ReductionOnly)
         {
             if (outcome.IsApplied)
             {
@@ -433,7 +431,7 @@ public sealed class PowerLimitService : IPowerApplyGate
         var outcome = await ApplyCoreAsync(target, userConfirmed, () => IsWritableTarget(target), verify, ct)
             .ConfigureAwait(false);
 
-        if (outcome.IsApplied && persistPreference)
+        if (outcome.IsApplied && persistPreference && verify != PowerVerifyProfile.ReductionOnly)
         {
             if (target.StapmW is { } stapm && target.PptFastW is { } fast && target.PptSlowW is { } slow)
             {
@@ -555,6 +553,9 @@ public sealed class PowerLimitService : IPowerApplyGate
                 baseline.PptFastW.Value,
                 baseline.PptSlowW.Value);
 
+            if (verify == PowerVerifyProfile.ReductionOnly && (!userConfirmed || !PowerReduction.Allows(current, target)))
+                return ApplyOutcome.Reject(ErrorCode.OutOfRange, "reduction-only", at);
+
             if (IsUpshift(target, current))
             {
                 // ⑤ 温度闸（§8.8.2）：只有"任一分量高于当前值"才读一次温度，纯降额不读。
@@ -661,33 +662,17 @@ public sealed class PowerLimitService : IPowerApplyGate
     /// 只改开关：<c>Preset</c> 与 <c>Custom</c> 原样保留（硬件失败路径的 §8.6 例外）。
     /// </summary>
     /// <param name="autoApplyOnBoot">用户这次给出的开关值。</param>
-    private void RecordAutoApplyOnly(bool autoApplyOnBoot) =>
+    private bool RecordAutoApplyOnly(bool autoApplyOnBoot) =>
         UpdatePreference((existing, now) => existing is { } record
             ? record with { AutoApplyOnBoot = autoApplyOnBoot, UpdatedAt = now }
             : new PowerPresetRecord(Preset: null, autoApplyOnBoot, now));
 
-    /// <summary>加锁的"读 → 拼 → 写"（设计 §3.1 / §3.4）；写失败只审计，不抛。</summary>
-    /// <remarks>
-    /// <para>
-    /// 四个入口共用这一处锁与这一处失败处理：分散成四份实现时，任何一份漏了锁或漏了审计，
-    /// 症状都是"偶发丢字段 / 静默丢偏好"——线上极难复现，而代价却落在用户的开机设置上。
-    /// </para>
-    /// <para>
-    /// <b>读不出来就放弃本次写</b>：<see cref="PowerPresetReadStatus.Unreadable"/>（IO/ACL/未知版本）
-    /// 时旧记录里有什么我们并不知道；用缺省值拼一条写下去，等于把用户关掉的自动恢复
-    /// <b>静默打开</b>，还可能抹掉未来版本写的字段。宁可这次设置不落盘，也不能把偏好翻错。
-    /// </para>
-    /// <para>
-    /// <b>内容非法则覆盖自愈</b>：<see cref="PowerPresetReadStatus.Invalid"/> 是"这份文件已经没用了"，
-    /// 不覆盖会让用户永远存不进偏好（每次写都读到同一份坏文件）；覆盖是唯一的出路，但要留审计。
-    /// </para>
-    /// </remarks>
-    /// <param name="build">已锁内读到的旧记录与本次时间戳 → 待写记录。</param>
-    private void UpdatePreference(Func<PowerPresetRecord?, DateTimeOffset, PowerPresetRecord> build)
+    // 在同一把锁内合并偏好。无法读取的记录保留原样，格式无效的记录允许重建。
+    private bool UpdatePreference(Func<PowerPresetRecord?, DateTimeOffset, PowerPresetRecord> build)
     {
         if (_presetStore is null)
         {
-            return;
+            return false;
         }
 
         lock (_preferenceSync)
@@ -697,7 +682,7 @@ public sealed class PowerLimitService : IPowerApplyGate
             if (read.Status == PowerPresetReadStatus.Unreadable)
             {
                 Audit(AuditPresetStoreUnreadable);
-                return;
+                return false;
             }
 
             var now = _time.GetUtcNow();
@@ -705,13 +690,14 @@ public sealed class PowerLimitService : IPowerApplyGate
             if (!_presetStore.TryWrite(build(read.Record, now)))
             {
                 Audit(AuditPresetStoreWriteFailed);
-                return;
+                return false;
             }
 
             if (read.Status == PowerPresetReadStatus.Invalid)
             {
                 Audit(AuditPresetStoreInvalidReplaced);
             }
+            return true;
         }
     }
 

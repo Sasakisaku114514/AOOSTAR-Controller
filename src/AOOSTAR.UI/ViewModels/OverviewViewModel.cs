@@ -627,6 +627,7 @@ public sealed class OverviewViewModel : SensorPageViewModel, IDisposable
         var kind = PowerTier.Infer(dto).Kind;
         var (valueKey, severity) = kind switch
         {
+            PowerTierKind.Custom => ("S.Power.Tier.Custom", StatusSeverity.Normal),
             PowerTierKind.Silent => ("S.Overview.PowerMode.Silent", StatusSeverity.Normal),
             PowerTierKind.Balanced => ("S.Overview.PowerMode.Balanced", StatusSeverity.Normal),
             PowerTierKind.Performance => ("S.Overview.PowerMode.Performance", StatusSeverity.Normal),

@@ -52,7 +52,6 @@ struct Desktop {
     tools: tools::Tools,
     last_navigation: u64,
     received: Option<Instant>,
-    pending: Option<usize>,
     picking: bool,
     picker: picker::Chooser,
     watch: Page,
@@ -198,6 +197,7 @@ impl Desktop {
                     let mut tools = tools::Tools::default();
                     if let Some(tool) = arg("--detail=") {
                         tools.open(&tool);
+                        tools.editor.profiles = tool == "fan" && has("--open-profiles");
                     }
                     tools
                 }
@@ -212,7 +212,6 @@ impl Desktop {
             graphics_page: 0,
             language_open: initial.as_deref() == Some("language"),
             logo,
-            pending: None,
             picking: initial.as_deref() == Some("models"),
             picker: picker::Chooser::default(),
             watch: Page::Home,
@@ -270,6 +269,7 @@ impl Desktop {
                         | "account"
                         | "hardware"
                         | "panel"
+                        | "usb-panel"
                 )
             {
                 self.tools.open(op);
@@ -292,7 +292,12 @@ impl Desktop {
         ));
     }
     fn direct_page(&mut self, c: &tools::Console) {
-        if !self.hosted || !self.ready || self.compact || self.tools.rendering(c) || self.picking {
+        if !self.hosted
+            || !self.ready
+            || self.compact
+            || (self.tools.active() || c.has_prompt())
+            || self.picking
+        {
             return;
         }
         match self.page {
@@ -304,7 +309,6 @@ impl Desktop {
     fn sync_watch(&mut self) {
         if self.ready && self.watch != self.page {
             self.watch = self.page;
-            self.pending = None;
             if self.hosted {
                 send(match self.page {
                     Page::Cooling => "watch-fan",
@@ -336,7 +340,6 @@ impl Desktop {
             _ => return,
         };
         self.picking = false;
-        self.pending = None;
         self.page = page;
     }
 
@@ -349,9 +352,6 @@ impl Desktop {
             i18n::select(&f.language);
             if before != i18n::active() {
                 self.tools.language_changed();
-            }
-            if f.console.as_ref().is_some_and(|c| c.has_prompt()) {
-                self.displays.clear_edit();
             }
             self.light = f.light;
             self.received = Some(at);
@@ -427,13 +427,16 @@ impl eframe::App for Desktop {
             );
             return;
         }
+        let confirming = !self.compact && self.tools.confirming(self.frame.console.as_ref());
         if !cfg!(feature = "preview")
             && self.hosted
             && !self.compact
             && ctx.input(|i| i.viewport().close_requested())
         {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-            send("request-close");
+            if !confirming {
+                send("request-close");
+            }
         }
         let signal = self.circuit_signal(ctx);
         let t = if self.compact {
@@ -449,6 +452,13 @@ impl eframe::App for Desktop {
                 } else {
                     (1280., 800.)
                 };
+                if confirming {
+                    ui.disable();
+                    ctx.input_mut(|i| {
+                        i.events
+                            .retain(|e| !matches!(e, Event::Key { .. } | Event::Text(_)))
+                    });
+                }
                 let mut fields = ui.new_child(UiBuilder::new());
                 let b = Board::new(ui, t, w, h);
                 self.sync_watch();
@@ -459,20 +469,37 @@ impl eframe::App for Desktop {
                     self.nav(&b);
                     let c = self.frame.console.as_ref().cloned().unwrap_or_default();
                     self.direct_page(&c);
-                    if self.tools.rendering(&c) {
+                    if self.tools.active() {
                         let live = self.live_pipe();
-                        let metrics = if self.page == Page::Cooling {
-                            self.frame.fan_metrics()
+                        let power = [
+                            ("处理器功率", "cpu.power.package", "W"),
+                            ("处理器温度", "cpu.temperature.package", "°C"),
+                        ];
+                        let fans = self.frame.fan_metrics();
+                        let (primary, secondary) = if self.page == Page::Cooling {
+                            (fans, power.as_slice())
                         } else {
-                            &[
-                                ("处理器功率", "cpu.power.package", "W"),
-                                ("处理器温度", "cpu.temperature.package", "°C"),
-                            ]
+                            (power.as_slice(), fans)
                         };
-                        let signals: Vec<_> = metrics
+                        let mut signals: Vec<_> = primary
                             .iter()
                             .map(|&(label, key, unit)| (label, self.reading(key, unit)))
                             .collect();
+                        if c.monitor_only && matches!(self.page, Page::Power | Page::Cooling) {
+                            signals.extend(
+                                secondary
+                                    .iter()
+                                    .map(|&(label, key, unit)| (label, self.reading(key, unit))),
+                            );
+                            if signals.len() < 4 {
+                                signals.push((
+                                    "CPU 占用",
+                                    self.live
+                                        .cpu
+                                        .map_or_else(|| "—".into(), |v| format!("{v:.0} %")),
+                                ));
+                            }
+                        }
                         self.tools.editor.temp = if self.online() {
                             self.frame.read("cpu.temperature.package")
                         } else {
@@ -522,6 +549,12 @@ impl eframe::App for Desktop {
                     b.stroke(ui.max_rect(), 0., t.line);
                 }
             });
+        if !self.compact
+            && let Some(c) = &self.frame.console
+        {
+            self.tools
+                .show_confirmation(ctx, frame, c, t, self.live_pipe());
+        }
     }
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         if self.hosted && self.ready {

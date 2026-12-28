@@ -43,12 +43,14 @@ public sealed record SuperIoFanChannelMap(
     public bool IsTrial => ReferenceEquals(this, PrimaryTrial);
 
     // The chips report the same name. Select the board before matching SuperIO.
-    public static IReadOnlyList<SuperIoFanChannelMap> ForModel(MachineModel model) => model switch
+    public static IReadOnlyList<SuperIoFanChannelMap> ForModel(MachineModel model, bool primaryOnly = false) => model switch
     {
         MachineModel.Nex395 => [Nex395],
+        MachineModel.AOOSTARAmd or MachineModel.Nex395S when primaryOnly => [PrimaryTrial],
         MachineModel.AOOSTARAmd => [GFliP],
         MachineModel.Maco or MachineModel.MacoL or MachineModel.Work or MachineModel.Gt37
-            or MachineModel.Gem12 or MachineModel.Gem12PlusPro => [PrimaryTrial],
+            or MachineModel.Gem12 or MachineModel.Gem12Pro or MachineModel.Gem12PlusPro or MachineModel.Gem10
+            or MachineModel.Gem12Max or MachineModel.Gem12Plus or MachineModel.Gem12ProMax => [PrimaryTrial],
         _ => [],
     };
 

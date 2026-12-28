@@ -46,7 +46,7 @@ public static class MachineContextProbe
 
             if (key?.GetValue("SystemProductName") is string product && !string.IsNullOrWhiteSpace(product))
             {
-                sku = product;
+                sku = AOOSTAR.Domain.FieldMachines.CapabilitySku(product);
             }
 
             if (key?.GetValue("BIOSVersion") is string biosText &&

@@ -4,7 +4,9 @@
 
 [![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
 
-面向 AOOSTAR（天钡）迷你主机的 Windows 11 x64 控制中心，当前为 **1.0.6 样机测试版**。桌面和小窗采用 Rust 界面，本地硬件监控无需登录。
+**[下载 1.1.0 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0)** · [更新说明](docs/1.1.0.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
+
+AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与风扇曲线管理。1.1.0 新增 GEM12+ Pro 和 GEM12 Pro Max 的 USB 小屏监控与 GIF 播放功能。本地监控无需登录。
 
 [查看全部截图](docs/SCREENSHOTS.md) · [设置中心](docs/SCREENSHOTS.md#设置中心) · [小屏与悬浮胶囊](docs/SCREENSHOTS.md#小屏与悬浮胶囊) · [支持的语言](#支持的语言)
 
@@ -12,9 +14,9 @@
 | :---: | :---: |
 | [![系统总览](docs/screenshots/zh-CN/home.png)](docs/screenshots/zh-CN/home.png) | [![G-FLIP 设置中心](docs/screenshots/zh-CN/settings-strip.png)](docs/screenshots/zh-CN/settings-strip.png) |
 
-| G-FLIP · 四季时钟 | G-FLIP · 电竞仪表盘 |
+| GEM12+ Pro · 自定义动图 | G-FLIP · 自定义功耗 |
 | :---: | :---: |
-| [![G-FLIP · 四季时钟](docs/winter.png)](docs/winter.png) | [![G-FLIP · 电竞仪表盘](docs/balanced-demo.png)](docs/balanced-demo.png) |
+| [![GEM12+ Pro · 自定义动图](docs/screenshots/zh-CN/usb-gif.png)](docs/screenshots/zh-CN/usb-gif.png) | [![G-FLIP · 自定义功耗](docs/screenshots/zh-CN/game-custom.png)](docs/screenshots/zh-CN/game-custom.png) |
 
 *截图使用演示数据，功能因机型而异。*
 
@@ -32,7 +34,7 @@
 
 | 项目 | GitHub 版 | 官网自分发版 |
 | --- | --- | --- |
-| 获取方式 | 使用本仓库源码自行构建 | 由厂商单独提供安装包 |
+| 获取方式 | 从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) 下载安装包或自行构建 | 由厂商单独提供安装包 |
 | 客服入口 | 不包含厂商客服模块 | 在左侧导航中提供「联系我们」，根据界面语言显示相应的支持渠道 |
 | 源码范围 | 本仓库包含社区版的构建脚本和源码 | 客服模块和自分发版打包配置由厂商单独维护，不随本仓库发布 |
 
@@ -42,11 +44,12 @@
 
 - **系统概览**　首页显示物理核心数和线程数。主窗口和小屏会随可用宽高调整布局。
 - **硬件监控**　查看 CPU、内存和显卡负载，指定或轮换显示显卡。通过 Windows 原生接口读取固定硬盘 SMART，无需 CrystalDiskInfo。
-- **功率与散热**　调整处理器功率、编辑风扇曲线，也可右键托盘图标快速切换性能和风扇模式。
+- **功率与散热**　切换功耗预设会同步风扇档位，单独调节风扇保持功耗不变。可复制预设并编辑曲线。
 - **NEX 395 双风扇联动**　已验证的 BIOS 1.02 机型共用一套风扇预设和曲线，两路转速分别显示。交还固件时会同时恢复两路自动控制。
 - **紧凑小窗**　悬浮球每 3 秒轮换一项可用读数。靠边停留会自动收起。同屏应用全屏时可自动隐藏、保留边缘入口或保持置顶，三种模式均开启鼠标穿透。单击展开胶囊，同时查看 CPU 占用、温度、功率、GPU 占用、内存占用和风扇转速。再点圆环收起。
-- **G-FLIP 小屏**　在「设置中心 → 外观 → 小窗样式」切换小屏看板和悬浮胶囊。支持独立开关、拖动排列双屏和 GEM12 触控映射。四季时钟使用全屏风景和液态玻璃读数区。可自选读数、裁剪壁纸或切换到深色动态仪表盘。
-- **个性化**　支持多语言和明暗主题。账号、反馈与更新检查需另行配置云服务。
+- **G-FLIP 小屏**　在「设置中心 → 外观 → 小窗样式」切换小屏看板和悬浮胶囊。支持独立开关、拖动排列双屏和 内置屏触控映射。四季时钟使用全屏风景和液态玻璃读数区。可自选读数、裁剪壁纸或切换到深色动态仪表盘。
+- **[USB 小屏](docs/usb-panel-1.1.md)**　在监控看板与本地 GIF 之间切换，支持暂停播放、调整画面大小和单独开关小屏。
+- **问题反馈**　在设置中生成诊断报告，检查并隐去个人信息后，可将相关日志片段附到 [GitHub Issues](https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues)。安全问题请走[私密报告通道](SECURITY.md#私密报告安全问题)。
 
 [机型目录](src/AOOSTAR.Domain/MachineCatalog.cs)用于识别与选择机型。可用读数和控制项取决于硬件、固件、驱动及服务状态。
 
@@ -58,7 +61,7 @@
 
 ## 安装与构建
 
-主分支提供源码。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限，首次使用须阅读并同意使用须知。
+请从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.0) 下载对应版本的安装包和 `SHA256SUMS.txt`。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限，首次使用须阅读并同意使用须知。
 
 [安装说明与源码构建](docs/COMMUNITY.md) · [第三方声明与致谢](THIRD-PARTY-NOTICES.md) · [依赖清单](docs/DEPENDENCIES.md)
 

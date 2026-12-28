@@ -10,6 +10,18 @@ Choose **Settings → Language** to change the desktop, mini panel and tray lang
 
 [简体中文](winter.png) · [繁體中文](screenshots/zh-Hant/winter.png) · [English](screenshots/en/winter.png) · [日本語](screenshots/ja/winter.png) · [Deutsch](screenshots/de/winter.png) · [Русский](screenshots/ru/winter.png)
 
+## New in 1.1.0
+
+| GEM12 · Connected panel | GEM12 · GIF playback |
+| :---: | :---: |
+| [![GEM12 · Connected panel](screenshots/en/usb-live.png)](screenshots/en/usb-live.png) | [![GEM12 · GIF playback](screenshots/en/usb-gif.png)](screenshots/en/usb-gif.png) |
+
+| Lower fan speed | Close the main window |
+| :---: | :---: |
+| [![Lower fan speed](screenshots/en/fan-confirm.png)](screenshots/en/fan-confirm.png) | [![Close the main window](screenshots/en/exit-dialog.png)](screenshots/en/exit-dialog.png) |
+
+[G-FLIP gaming dashboard in Custom mode](screenshots/en/game-custom.png)
+
 ## Desktop
 
 Open **Performance** for CPU and GPU details. **Storage** opens drive health and partition details. Select **Back** or press Esc to return.
@@ -34,9 +46,9 @@ Open **Performance** for CPU and GPU details. **Storage** opens drive health and
 
 The NEX 395 example shows one fan curve and two RPM readings. The values shown here are sample data.
 
-| Linked fan curve | Curve profiles |
+| Linked fan curve | New profile |
 | :---: | :---: |
-| [![Linked fan curve](screenshots/en/fan.png)](screenshots/en/fan.png) | [![Curve profiles](screenshots/en/fan-profiles.png)](screenshots/en/fan-profiles.png) |
+| [![Linked fan curve](screenshots/en/fan.png)](screenshots/en/fan.png) | [![New profile](screenshots/en/fan-profiles.png)](screenshots/en/fan-profiles.png) |
 
 **Power presets and custom limit**
 

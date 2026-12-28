@@ -49,6 +49,7 @@ public sealed class CriticalTemperatureRetentionProvider : ISensorProvider
     private readonly SafetyPolicy _policy;
     private readonly TimeProvider _time;
     private readonly object _gate = new();
+    public Func<CancellationToken, Task<SensorReading?>>? ReadCpuOnly { get; init; }
     private readonly Dictionary<SensorId, SensorReading> _lastValid = [];
 
     /// <summary>创建保留装饰器（包在真实 provider 外侧）。</summary>
@@ -85,7 +86,11 @@ public sealed class CriticalTemperatureRetentionProvider : ISensorProvider
     public Task InitializeAsync(CancellationToken ct) => _inner.InitializeAsync(ct);
 
     /// <inheritdoc />
-    public Task ReinitializeAsync(CancellationToken ct) => _inner.ReinitializeAsync(ct);
+    public Task ReinitializeAsync(CancellationToken ct)
+    {
+        lock (_gate) _lastValid.Clear();
+        return _inner.ReinitializeAsync(ct);
+    }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await _inner.DisposeAsync().ConfigureAwait(false);
@@ -94,6 +99,20 @@ public sealed class CriticalTemperatureRetentionProvider : ISensorProvider
     public async Task<IReadOnlyList<SensorReading>> ReadAsync(CancellationToken ct)
     {
         var frame = await _inner.ReadAsync(ct).ConfigureAwait(false);
+        var cpu = SafetyPolicy.DefaultCriticalSensor;
+        var indexCpu = IndexOf(frame, cpu);
+        if (ReadCpuOnly is { } retry && _critical.Contains(cpu) &&
+            (indexCpu < 0 || !Fresh(frame[indexCpu], _time.GetUtcNow())))
+        {
+            var recovered = await retry(ct).ConfigureAwait(false);
+            if (recovered is { Kind: SensorKind.Temperature } && recovered.Id == cpu && Fresh(recovered, _time.GetUtcNow()))
+            {
+                var copy = new List<SensorReading>(frame);
+                if (indexCpu < 0) copy.Add(recovered);
+                else copy[indexCpu] = recovered;
+                frame = copy;
+            }
+        }
         var now = _time.GetUtcNow();
 
         lock (_gate)
@@ -103,7 +122,7 @@ public sealed class CriticalTemperatureRetentionProvider : ISensorProvider
             foreach (var id in _critical)
             {
                 var index = IndexOf(frame, id);
-                if (index >= 0 && IsUsableValue(frame[index]))
+                if (index >= 0 && Fresh(frame[index], now))
                 {
                     // 本拍有效：更新缓存（只有有效值才进缓存），帧原样。
                     _lastValid[id] = frame[index];
@@ -152,6 +171,9 @@ public sealed class CriticalTemperatureRetentionProvider : ISensorProvider
     }
 
     /// <summary>与 <c>CriticalTemperatureMonitor.IsUsable</c> 同口径的「有值」判定（不含陈旧性）。</summary>
+    private bool Fresh(SensorReading reading, DateTimeOffset now) =>
+        IsUsableValue(reading) && !ReadingStateMachine.IsStale(reading.Timestamp, now, _policy.StaleTimeout);
+
     private static bool IsUsableValue(in SensorReading reading) =>
         reading.Value is { } value && double.IsFinite(value);
 }

@@ -456,6 +456,12 @@ impl Desktop {
             }
         }
         let panel = self.frame.panel_window();
+        let usb = self
+            .frame
+            .device
+            .as_ref()
+            .filter(|d| d.usb_panel && !d.panel)
+            .map(|d| d.usb_status.clone());
         let links = [
             (
                 if panel {
@@ -472,13 +478,17 @@ impl Desktop {
                 "compact",
                 t.accent,
             ),
-            (
-                "触控映射",
-                "默认绑定至内置屏",
-                '\u{e815}',
-                "touch",
-                t.violet,
-            ),
+            if let Some(status) = usb.as_deref() {
+                ("USB 小屏", status, '\u{e7f4}', "usb-panel", t.violet)
+            } else {
+                (
+                    "触控映射",
+                    "默认绑定至内置屏",
+                    '\u{e815}',
+                    "touch",
+                    t.violet,
+                )
+            },
             if let Some((label, cmd)) = self.frame.panel_action() {
                 (
                     label,
@@ -504,7 +514,7 @@ impl Desktop {
             },
         ];
         let mapping = self.frame.touch_mapping();
-        let width = if mapping { 320. } else { 489. };
+        let width = if mapping || usb.is_some() { 320. } else { 489. };
         for (i, (name, desc, glyph, key, c)) in links
             .into_iter()
             .filter(|v| v.3 != "touch" || mapping)
@@ -952,6 +962,10 @@ mod tests {
         click(&mut app, 1030., 647., &[]);
         assert!(app.picking);
         app.picking = false;
+        let device = app.frame.device.as_mut().unwrap();
+        device.usb_panel = true;
+        device.usb_status = "Panel connected".into();
+        click(&mut app, 749., 658., &["usb-panel"]);
         app.frame.device.as_mut().unwrap().panel = true;
         // Read-only or unconfirmed hardware must never emit a panel operation.
         click(&mut app, 1030., 647., &[]);

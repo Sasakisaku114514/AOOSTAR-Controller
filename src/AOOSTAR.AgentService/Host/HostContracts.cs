@@ -203,24 +203,9 @@ public interface IIpcEndpointFactory
     IIpcEndpoint Create();
 }
 
-/// <summary>上一次会话的控制状态标记（SDS §6.1「若审计/心跳显示上次为 Manual → RestoreAllAsync」）。</summary>
-/// <remarks>
-/// <para>
-/// <b>为什么需要一个标记文件而不是读审计</b>：M4-B 交付的 <c>AuditWriter</c> 只提供
-/// <c>Append</c> 与 <c>Verify</c>，<b>没有「按 op 查询最后一条」的接口</b>；而
-/// <c>heartbeat.bin</c> 按 SDS §7 只关心跳（<c>ts/seq/crc32</c>），里面没有控制状态。
-/// 因此在 M4-C 里落地这条规格只有两条路：解析审计分卷（依赖日期文件名 + 哈希链格式，
-/// 而且审计不可用时彻底失效），或者写一个 16 字节的标记。选后者。
-/// </para>
-/// <para>
-/// <b>读不出来时按「需要恢复」处理</b>：<c>SetDefault</c> 是幂等的（SDS §3.6 裁决 25），
-/// 多写一次没有副作用；而「该恢复却没恢复」会让用户上次的手动占空比残留在硬件上。
-/// 这是唯一一个可以放心 fail-safe 的方向。
-/// </para>
-/// </remarks>
+/// <summary>上次会话状态。缺少记录时由当前风扇探测结果决定能否恢复功耗。</summary>
 public interface ISessionStateMarker
 {
-    /// <summary>上次会话结束时的控制状态；<c>null</c> = 未知（按需要恢复处理）。</summary>
     ControlState? PreviousState { get; }
 
     /// <summary>记录当前状态（每次状态迁移与停机时调用；不得抛）。</summary>

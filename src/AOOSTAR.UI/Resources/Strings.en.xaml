@@ -97,10 +97,9 @@
     <sys:String x:Key="S.Fan.Preset.Strong.Desc">Maximum cooling</sys:String>
     <sys:String x:Key="S.Fan.CurveTitle">Fan curve</sys:String>
     <sys:String x:Key="S.Fan.CurvePointsFmt">points</sys:String>
-    <sys:String x:Key="S.Fan.Profiles">Curve profiles</sys:String>
+    <sys:String x:Key="S.Fan.Profiles">New profile</sys:String>
     <sys:String x:Key="S.Fan.EditCurve">Edit fan curve</sys:String>
     <sys:String x:Key="S.Fan.ReturnFirmware">Return control to firmware</sys:String>
-    <sys:String x:Key="S.Fan.ReturnConfirm">The firmware will take over fan control. AOOSTAR Controller will stop adjusting fan speed.</sys:String>
 
     <sys:String x:Key="S.Fan.EditorTitle">Curve editor</sys:String>
     <sys:String x:Key="S.Fan.Back">Back</sys:String>
@@ -129,7 +128,6 @@
     <sys:String x:Key="S.Fan.SaveAs">Save as</sys:String>
     <sys:String x:Key="S.Fan.Revert">Revert</sys:String>
     <sys:String x:Key="S.Fan.ProfileName">Name</sys:String>
-    <sys:String x:Key="S.Fan.EmptyProfiles">No saved profiles</sys:String>
     <sys:String x:Key="S.Fan.Dirty">Unsaved</sys:String>
 
     <!-- GPU page: refresh the adapter list (gpu.rescan). A hot-plugged card is absent from the
@@ -343,9 +341,9 @@
     <sys:String x:Key="S.Power.Applying">Writing power, please wait…</sys:String>
     <sys:String x:Key="S.Power.Range.NotWritable">This device does not support a power range</sys:String>
     <sys:String x:Key="S.Power.Range.ProbeFailed">Probing failed; custom power is unavailable for now</sys:String>
-    <sys:String x:Key="S.Power.Range.Value">Writable {min}–{max} W</sys:String>
-    <sys:String x:Key="S.Power.AutoRestore.Check">Restore the last applied power setting after a restart</sys:String>
-    <sys:String x:Key="S.Power.RestoreRule">Values above the factory setting need confirmation</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Check">Restore power limits at startup</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.On">On</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Off">Off</sys:String>
 
     <!-- CPU page per-core section (B4-1, U-22…U-26, D2 all-GHz): title, expand/collapse pair,
          the "retained" flag shown on rows and main cards when a beat is missing,
@@ -381,8 +379,8 @@
     <!-- Exit confirmation: the two body lines are separate keys so the LineBreak stays where
          it is in XAML instead of drifting with automatic wrapping. -->
     <sys:String x:Key="S.Exit.Title">Exit AOOSTAR Controller?</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line1">The monitoring service keeps running after you exit,</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line2">and fan control returns to the firmware.</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line1">Exiting closes the controller and its tray icon.</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line2">The device service keeps running.</sys:String>
     <sys:String x:Key="S.Exit.DontAskAgain">Don't ask again</sys:String>
     <sys:String x:Key="S.Exit.Exit">Exit</sys:String>
 
@@ -434,7 +432,7 @@
     <sys:String x:Key="S.Settings.FanTakeover.Hint">Let AOOSTAR Controller manage the fans at startup.</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Ask">Ask at startup</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Always">Always take over</sys:String>
-    <sys:String x:Key="S.Settings.FanTakeover.Never">Never take over</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Never">On demand</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Note">Changes save immediately and apply at the next startup; fan control is not changed now.</sys:String>
     <sys:String x:Key="S.Settings.CloseConfirm.Title">Ask before closing the window</sys:String>
     <sys:String x:Key="S.Settings.Diagnostics.Title">Diagnostic report</sys:String>
@@ -538,7 +536,10 @@
     <sys:String x:Key="S.Fan.Status.NotConnected">Fan control not connected (service unavailable)</sys:String>
     <sys:String x:Key="S.Fan.Status.NoWritableChannel">This model has no writable fan channel; manual control is unavailable</sys:String>
     <sys:String x:Key="S.Fan.Status.SafeMode">Service is in read-only safe mode; fan control is disabled</sys:String>
-    <sys:String x:Key="S.Fan.Status.Locked">Fan protection paused manual control. Check the sensors and service.</sys:String>
+    <sys:String x:Key="S.Fan.Status.RestoreUnverified">Automatic fan control unverified. Fan changes and power increases blocked. Stop heavy tasks, save work, restart and recheck.</sys:String>
+    <sys:String x:Key="S.Fan.Status.Recovering">Waiting for stable temperatures before trying to resume your fan settings.</sys:String>
+    <sys:String x:Key="S.Fan.Status.Locked">Fan protection active. Check RPM and temperature. Taking control requires 30 s of valid readings.</sys:String>
+    <sys:String x:Key="S.Fan.Status.UnlockReady">Firmware control verified. Temperature readings are stable. You can take control again.</sys:String>
     <sys:String x:Key="S.Fan.Status.Unavailable">Fan control unavailable: {reason}</sys:String>
     <sys:String x:Key="S.Fan.Status.UnavailableRetrying">Fan control unavailable, retrying</sys:String>
 
@@ -645,19 +646,14 @@
     <!-- 功耗页状态槽 / 回执 / 撤销（M11-C1）：档名复用既有 S.Power.Tier.*，不另建一套。 -->
     <sys:String x:Key="S.Power.Tier.Custom">Custom</sys:String>
     <sys:String x:Key="S.Power.Current.Unknown">Current: —</sys:String>
-    <sys:String x:Key="S.Power.Current.Value">Current: {watts} W · {tier}</sys:String>
-    <sys:String x:Key="S.Power.Current.CustomValue">Current: {watts} W · {tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.Value">{tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.CustomValue">{tier} · {watts} W</sys:String>
     <sys:String x:Key="S.Power.Applied.Value">Applied {tier} at {watts} W</sys:String>
     <sys:String x:Key="S.Power.Applied.NoValue">Applied {tier}</sys:String>
     <sys:String x:Key="S.Power.Custom.Applying">Applying {watts} W…</sys:String>
     <sys:String x:Key="S.Power.Custom.Applied">Applied {watts} W</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOn">{base} (restore on boot is on: values at or below the factory setting restore automatically)</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOff">{base} (restore on boot is off)</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeak">{base} (above the factory setting; manual confirmation is required after a restart)</sys:String>
-    <sys:String x:Key="S.Power.Custom.PeakNotice">This is the momentary peak limit and cannot be sustained</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}. {notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">Current value unknown (preference not read yet)</sys:String>
-    <sys:String x:Key="S.Power.Auto.NotSaved">The toggle was not saved: {reason}</sys:String>
+    <sys:String x:Key="S.Power.Auto.NotSaved">Could not save the startup setting. Try again.</sys:String>
     <sys:String x:Key="S.Curve.Axis">Fan duty</sys:String>
     <sys:String x:Key="S.Curve.Target">Curve target</sys:String>
     <sys:String x:Key="S.Curve.Undo">Undo</sys:String>
@@ -667,11 +663,13 @@
     <sys:String x:Key="S.Curve.Draft">Draft not applied · Dashed line shows the original</sys:String>
     <sys:String x:Key="S.Curve.Drag">Drag points or use the arrow keys to fine-tune.</sys:String>
     <sys:String x:Key="S.Power.Confirming">Writing power limits…</sys:String>
-    <sys:String x:Key="S.Power.Range.Burst">Burst {min}–{max} W · sustained up to {cap} W</sys:String>
-    <sys:String x:Key="S.Power.Written">Power limits written</sys:String>
+    <sys:String x:Key="S.Power.ModeResult">{tier} · {result}</sys:String>
+    <sys:String x:Key="S.Power.Verifying">Limits submitted. Checking hardware readings for about a minute.</sys:String>
+    <sys:String x:Key="S.Power.Verified">All three hardware checks matched the requested limits.</sys:String>
+    <sys:String x:Key="S.Power.Reduction">Cooling protection is active. Power increases are paused.</sys:String>
     <sys:String x:Key="S.Power.Drift">{field} differs from your setting. Set to {expected} W, now reading {actual} W.</sys:String>
     <sys:String x:Key="S.Power.InvalidLimits">Invalid power limits. Writes are paused. Check your device.</sys:String>
-    <sys:String x:Key="S.Power.Unverified">Power limits written but unavailable for verification. Check the Power page later.</sys:String>
+    <sys:String x:Key="S.Power.Unverified">Could not confirm the change. Check again later.</sys:String>
     <sys:String x:Key="S.Power.Notice.Unconfirmed">Power change unconfirmed. Check the readback. {reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">Service not connected; the setting was not applied</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">Setting not applied, please retry later</sys:String>
@@ -768,4 +766,66 @@
     <sys:String x:Key="S.Platform.Service">Service unavailable. Check your connection.</sys:String>
     <sys:String x:Key="S.Platform.NoticeTitle">Release notes and terms of use</sys:String>
     <sys:String x:Key="S.Platform.NoticeError">Could not open or save the usage notice. Check the installation and account permissions.</sys:String>
+    <sys:String x:Key="S.Fan.LowerHint">Power stays the same. Less cooling may raise temperatures.</sys:String>
+    <sys:String x:Key="S.Fan.LowerAccept">Change fan only</sys:String>
+    <sys:String x:Key="S.Fan.LinkFanFailed">Fan control unconfirmed. Power change cancelled.</sys:String>
+    <sys:String x:Key="S.Fan.LinkRaisedOnly">Fan setting applied. Power change failed.</sys:String>
+    <sys:String x:Key="S.Fan.LinkPowerOnly">Power mode changed. Check the fan setting.</sys:String>
+    <sys:String x:Key="S.Fan.ReadOnlyPreset">Presets are read-only. Create a copy to edit the curve.</sys:String>
+    <sys:String x:Key="S.Fan.CopyTemplate">Copy a preset</sys:String>
+    <sys:String x:Key="S.Fan.TemplateHint">Select a starting curve. Changes to the copy leave the preset intact.</sys:String>
+    <sys:String x:Key="S.Fan.NameHint">Enter a profile name, e.g. Evening work</sys:String>
+    <sys:String x:Key="S.Fan.SavedProfiles">Saved profiles</sys:String>
+    <sys:String x:Key="S.Fan.EmptyProfiles">No saved profiles. Select a preset above to start a new curve.</sys:String>
+    <sys:String x:Key="S.Platform.AccountTitle">Account and version</sys:String>
+    <sys:String x:Key="S.Platform.ReportTitle">Report a software issue</sys:String>
+    <sys:String x:Key="S.Platform.ReportSteps">Include the model, CPU, app version, time and steps to reproduce.</sys:String>
+    <sys:String x:Key="S.Platform.ReportLogs">Generate a report after the issue. Attach relevant log excerpts and screenshots.</sys:String>
+    <sys:String x:Key="S.Platform.ReportPrivacy">GitHub issues are public. Remove names, serial numbers and personal details. Never share passwords or tokens.</sys:String>
+    <sys:String x:Key="S.Platform.OfflineFeedback">Cloud accounts are disabled in this build. You can still report issues.</sys:String>
+    <sys:String x:Key="S.Fan.DraftLabel">Custom draft</sys:String>
+    <sys:String x:Key="S.Platform.ReportDetails">Describe the expected result, actual behavior and any error message.</sys:String>
+    <sys:String x:Key="S.Platform.NoLogin">No app sign-in required. Reports stay on this PC.</sys:String>
+    <sys:String x:Key="S.Fan.NameLimit">Up to 24 characters</sys:String>
+    <sys:String x:Key="S.Fan.TemplateUnchanged">This curve matches a preset. Edit the copy before applying it.</sys:String>
+    <sys:String x:Key="S.Platform.Issues">GitHub Issues</sys:String>
+    <sys:String x:Key="S.Platform.LogFolder">Open report folder</sys:String>
+    <sys:String x:Key="S.Platform.EmailHint">Enter your email address</sys:String>
+    <sys:String x:Key="S.Platform.PasswordHint">Enter your password</sys:String>
+    <sys:String x:Key="S.Fan.Status.PendingFan">Choose a fan preset to take control.</sys:String>
+    <sys:String x:Key="S.Fan.Status.CoolingOverride">Full speed requested. Waiting for temperature and fan readings.</sys:String>
+    <sys:String x:Key="S.Usb.Gif">Animated GIF</sys:String>
+    <sys:String x:Key="S.Usb.Import">Import GIF</sys:String>
+    <sys:String x:Key="S.Usb.Replace">Replace GIF</sys:String>
+    <sys:String x:Key="S.Usb.Pause">Pause</sys:String>
+    <sys:String x:Key="S.Usb.Play">Play</sys:String>
+    <sys:String x:Key="S.Usb.Remove">Remove</sys:String>
+    <sys:String x:Key="S.Usb.Saved">Saved</sys:String>
+    <sys:String x:Key="S.Usb.Scale">Image size</sys:String>
+    <sys:String x:Key="S.Usb.Fit">Fit</sys:String>
+    <sys:String x:Key="S.Usb.Fill">Fill and crop</sys:String>
+    <sys:String x:Key="S.Usb.Original">Original size</sys:String>
+    <sys:String x:Key="S.Usb.Power">Panel power</sys:String>
+    <sys:String x:Key="S.Usb.TooLarge">GIF too large. Try a shorter file under 16 MB or a lower resolution.</sys:String>
+    <sys:String x:Key="S.Usb.Invalid">Could not read this GIF. Check its format and file permissions.</sys:String>
+    <sys:String x:Key="S.Usb.RemoveFailed">Could not remove the local copy. Try again.</sys:String>
+    <sys:String x:Key="S.Usb.Title">USB panel</sys:String>
+    <sys:String x:Key="S.Usb.Theme">Theme</sys:String>
+    <sys:String x:Key="S.Usb.Spring">Spring</sys:String>
+    <sys:String x:Key="S.Usb.Summer">Summer</sys:String>
+    <sys:String x:Key="S.Usb.Autumn">Autumn</sys:String>
+    <sys:String x:Key="S.Usb.Winter">Winter</sys:String>
+    <sys:String x:Key="S.Usb.Gaming">Gaming</sys:String>
+    <sys:String x:Key="S.Usb.Scan">Rescan</sys:String>
+    <sys:String x:Key="S.Usb.Connect">Connect panel</sys:String>
+    <sys:String x:Key="S.Usb.Stop">Disconnect</sys:String>
+    <sys:String x:Key="S.Usb.Idle">Panel disconnected</sys:String>
+    <sys:String x:Key="S.Usb.Scanning">Looking for panels…</sys:String>
+    <sys:String x:Key="S.Usb.Missing">No panel detected</sys:String>
+    <sys:String x:Key="S.Usb.Choose">Choose a panel to connect</sys:String>
+    <sys:String x:Key="S.Usb.Opening">Connecting to panel…</sys:String>
+    <sys:String x:Key="S.Usb.Live">Panel connected</sys:String>
+    <sys:String x:Key="S.Usb.Stopping">Disconnecting panel…</sys:String>
+    <sys:String x:Key="S.Usb.Occupied">Panel in use by another app</sys:String>
+    <sys:String x:Key="S.Usb.Failed">Connection failed. Try again.</sys:String>
 </ResourceDictionary>

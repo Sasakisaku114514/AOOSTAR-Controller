@@ -39,7 +39,10 @@ public enum PowerTransactionState
 /// </summary>
 /// <param name="State">四态。</param>
 /// <param name="Target">上次提交的写入目标（仅诊断/审计，恢复不用它）。</param>
-public sealed record PowerSealSnapshot(PowerTransactionState State, PowerLimitTriple? Target);
+public sealed record PowerSealSnapshot(PowerTransactionState State, PowerLimitTriple? Target)
+{
+    public bool ReductionOnly { get; init; }
+}
 
 /// <summary>pending 状态读取端口（provider 构造期与 Service 自动恢复共用，SDS v1.2 §8.7.2）。</summary>
 /// <remarks>

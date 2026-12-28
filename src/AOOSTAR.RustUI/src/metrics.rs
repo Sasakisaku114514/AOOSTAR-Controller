@@ -19,9 +19,48 @@ use windows_sys::Win32::{
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
+pub struct FanDialog {
+    pub question: String,
+    pub title: String,
+    pub body: String,
+    pub yes: String,
+    pub no: String,
+}
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct PowerModes {
+    pub silent: bool,
+    pub balanced: bool,
+    pub performance: bool,
+}
+impl PowerModes {
+    pub fn allows(&self, id: &str) -> bool {
+        match id {
+            "silent" => self.silent,
+            "balanced" => self.balanced,
+            "performance" => self.performance,
+            _ => false,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Deserialize)]
+pub struct CustomPower {
+    pub min: i32,
+    pub max: i32,
+    pub watts: i32,
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
 pub struct Actions {
+    pub fan_dialog: Option<FanDialog>,
+    pub monitor_only: bool,
     pub fan: bool,
     pub power: bool,
+    pub power_modes: Option<PowerModes>,
+    pub power_hint: String,
+    pub custom_power: Option<CustomPower>,
     pub release: bool,
     pub preset: String,
     pub tier: String,
@@ -30,6 +69,8 @@ pub struct Actions {
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Profile {
+    pub view_only: bool,
+    pub monitor_cpus: Vec<String>,
     pub id: String,
     pub name: String,
     pub cpus: String,
@@ -38,6 +79,38 @@ pub struct Profile {
     pub family: String,
 }
 impl Profile {
+    pub fn support_label(&self, query: &str, local: &str) -> String {
+        let monitor = crate::i18n::tr("仅监控");
+        if self.view_only {
+            return monitor.to_owned();
+        }
+        let supported = crate::i18n::tr("支持");
+        if self.monitor_cpus.is_empty() {
+            return supported.to_owned();
+        }
+        let target = if query.trim().is_empty() {
+            local
+        } else {
+            query
+        };
+        let key = Self::key(target);
+        if let Some(cpu) = self
+            .monitor_cpus
+            .iter()
+            .find(|cpu| key.contains(&Self::key(cpu)))
+        {
+            return format!("{cpu} · {monitor}");
+        }
+        if self
+            .cpus
+            .split(" / ")
+            .any(|cpu| key.contains(&Self::key(cpu)))
+        {
+            return supported.to_owned();
+        }
+        format!("{} · {monitor}", self.monitor_cpus.join(" / "))
+    }
+
     pub fn cpu_summary(&self, query: &str, local: &str) -> String {
         fn cpu_key(value: &str) -> String {
             value
@@ -87,6 +160,23 @@ impl Profile {
 #[cfg(test)]
 mod profile_tests {
     use super::Profile;
+    #[test]
+    fn mixed_models_identify_the_monitor_only_cpu() {
+        let profile = Profile {
+            cpus: "6800H / 7735HS / 7840HS / 7940HS / N100".into(),
+            monitor_cpus: vec!["N100".into()],
+            ..Default::default()
+        };
+        crate::i18n::select("en");
+        assert_eq!(profile.support_label("", "N100"), "N100 · Monitor only");
+        assert_eq!(
+            profile.support_label("N100", "6800H"),
+            "N100 · Monitor only"
+        );
+        assert_eq!(profile.support_label("", "6800H"), "Supported");
+        assert_eq!(profile.support_label("", ""), "N100 · Monitor only");
+        crate::i18n::select("zh-Hans");
+    }
     #[test]
     fn summary_prioritizes_matches() {
         let m = Profile {
@@ -140,6 +230,8 @@ pub struct DeviceInfo {
     pub candidates: Vec<String>,
     pub panel: bool,
     pub panel_on: Option<bool>,
+    pub usb_panel: bool,
+    pub usb_status: String,
     pub touch: bool,
     pub receipt: Option<ProfileUpdate>,
 }

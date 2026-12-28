@@ -120,6 +120,20 @@ public sealed class PowerPresetAutoRestoreTests
     }
 
     [Fact]
+    public async Task SkipsSavedPowerAfterUncleanFanSession()
+    {
+        var harness = new AutoRestoreHarness(unsafeFan: true)
+        {
+            Seal = PowerTransactionState.Absent,
+            ExistingRecord = new PowerPresetRecord("quiet", AutoApplyOnBoot: true, TestData.At),
+            Current = new PowerLimitSnapshot(45.0, 54.0, 50.0, TestData.At),
+        };
+        await harness.Restore.RunAsync(CancellationToken.None);
+        Assert.Equal(0, harness.Gate.Applies);
+        Assert.Contains("power-preset:auto-skip:previous-fan-session", harness.Audits);
+    }
+
+    [Fact]
     public async Task 纯降额档位自动应用一次()
     {
         // P12：目标 30/35/40（安静，M10-4）≤ 当前 45/54/50 → 允许，且落 auto-done:Ok。
@@ -418,7 +432,7 @@ public sealed class PowerPresetAutoRestoreTests
     /// <summary>自动恢复组件 + 真实 Service 门 + 全套假件。</summary>
     private sealed class AutoRestoreHarness
     {
-        public AutoRestoreHarness(bool auditAvailable = true)
+        public AutoRestoreHarness(bool auditAvailable = true, bool unsafeFan = false)
         {
             Assert.True(PowerDefaults.TryResolve("G-FLIP", "1.28", 0x1A, 0x24, out var defaults));
             Gate = new RecordingGate();
@@ -438,7 +452,7 @@ public sealed class PowerPresetAutoRestoreTests
 
                     return auditAvailable;
                 },
-                trace: Traces.Add);
+                trace: Traces.Add) { PreviousFanSessionUnsafe = unsafeFan };
         }
 
         public PowerTransactionState Seal

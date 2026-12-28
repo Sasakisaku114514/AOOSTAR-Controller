@@ -8,6 +8,25 @@ namespace AOOSTAR.Guardian.Tests;
 public sealed class FieldMachineTests
 {
     [Theory]
+    [InlineData("GEM12", "GEM12")]
+    [InlineData("Tianbei GEM12+PRO", "GEM12+ Pro")]
+    [InlineData("AOOSTAR GEM12 Plus Pro", "GEM12+ Pro")]
+    [InlineData("天钡 GEM12 + Pro", "GEM12+ Pro")]
+    public void Pro8845FirmwarePassesPowerAndFanIdentityChecks(string product, string sku)
+    {
+        const string name = "AMD Ryzen 7 PRO 8845HS w/ Radeon 780M Graphics";
+        var gate = new SmuFamilyGate(() => new("AuthenticAMD", 0x19, 0x75), () => product,
+            () => "1.01", SmuFamilyGate.MeasuredBiosVersion, () => name).Evaluate();
+        Assert.True(gate.Allowed, gate.Detail);
+        Assert.Equal(sku, FieldMachines.CapabilitySku(product));
+        Assert.True(PowerDefaults.TryResolve(product, "1.01", 0x19, 0x75, name, out var profile));
+        Assert.Equal("shared", profile.PresetTable);
+        Assert.Equal(70, profile.HardMaxW);
+        Assert.Equal(new double[] { 40, 54, 65 }, profile.Presets.Select(p => p.PptFastW));
+        Assert.Single(SuperIoFanChannelMap.ForModel(gate.FanModel, gate.PrimaryOnly));
+    }
+
+    [Theory]
     [InlineData("MACO", "AMD Ryzen 7 PRO 6850H with Radeon Graphics", 0x19, 0x44, 65)]
     [InlineData("MACO-L", "AMD Ryzen 7 7735U", 0x19, 0x44, 35)]
     [InlineData("WORK", "AMD Ryzen 7 H 255 w/ Radeon 780M", 0x19, 0x75, 65)]
@@ -15,6 +34,10 @@ public sealed class FieldMachineTests
     [InlineData("GEM12", "AMD Ryzen 7 8845HS", 0x19, 0x75, 65)]
     [InlineData("GEM12+ PRO", "AMD Ryzen 7 PRO 8845HS", 0x19, 0x75, 65)]
     [InlineData("GT37", "AMD Ryzen AI 9 HX 370", 0x1A, 0x24, 54)]
+    [InlineData("WORK", "HX 470", 0x1A, 0x24, 65)]
+    [InlineData("WORK", "7735U", 0x19, 0x44, 35)]
+    [InlineData("MACO", "7735U", 0x19, 0x44, 35)]
+    [InlineData("GEM12", "6900HX", 0x19, 0x44, 65)]
     public void TrialChecksPhysicalIdentityAndExposesOneLane(string product, string cpu, uint family, uint model, int fast)
     {
         var gate = new SmuFamilyGate(() => new("AuthenticAMD", family, model), () => product,
@@ -36,8 +59,16 @@ public sealed class FieldMachineTests
     [InlineData("GT37", "HX 3700", 0x1A, 0x24)]
     [InlineData("GT37", "HX 370", 0x19, 0x75)]
     [InlineData("MACO", "7735HS", 0x19, 0x44)]
-    [InlineData("WORK", "HX 470", 0x1A, 0x24)]
-    [InlineData("GEM12", "6900HX", 0x19, 0x44)]
+    [InlineData("WORK", "HX 370", 0x1A, 0x24)]
+    [InlineData("GEM120", "PRO 8845HS", 0x19, 0x75)]
+    [InlineData("GEM12", "PRO 8845HS", 0x19, 0x44)]
+    [InlineData("WTR MAX", "PRO 8845HS", 0x19, 0x75)]
+    [InlineData("GEM12", "7735U", 0x19, 0x44)]
+    [InlineData("G-FLIP", "7735U", 0x19, 0x44)]
+    [InlineData("Unknown", "7735U", 0x19, 0x44)]
+    [InlineData("MACO", "6850H 7735U", 0x19, 0x44)]
+    [InlineData("GOD Y", "H255", 0x19, 0x75)]
+    [InlineData("GOD Z", "6850H", 0x19, 0x44)]
     public void MismatchedProcessorCannotUnlockEitherWrite(string product, string cpu, uint family, uint model)
     {
         var result = new SmuFamilyGate(() => new("AuthenticAMD", family, model), () => product,

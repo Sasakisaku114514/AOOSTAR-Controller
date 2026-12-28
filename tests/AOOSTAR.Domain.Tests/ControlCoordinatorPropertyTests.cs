@@ -210,7 +210,7 @@ public sealed class ControlCoordinatorPropertyTests
             Assert.True(coordinator.ManualEntryBlocked);
         }
 
-        // 回退请求的精确形态（v3.1 矩阵）：→Locked 必回退；Manual→Auto 除固件接管外都回退；
+        // A failed handoff is already the result of fallback. Never request another one recursively.
         // Locked→Auto 由锁存位决定；其余迁移一律不回退。
         if (RequiresFallback(change, step.Event, blockedBefore))
         {
@@ -229,7 +229,7 @@ public sealed class ControlCoordinatorPropertyTests
             return false;
         }
 
-        return change.To == ControlState.Locked
+        return (change.To == ControlState.Locked && e is not FallbackFailedEvent)
             || (change.From == ControlState.Manual
                 && change.To == ControlState.Auto
                 && e is SuspendResumeEvent or LeaseLostEvent or ShutdownEvent)

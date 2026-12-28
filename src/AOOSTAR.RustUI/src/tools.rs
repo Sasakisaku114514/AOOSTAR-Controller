@@ -1,12 +1,17 @@
 use super::*;
 use serde::Deserialize;
+#[path = "confirmation.rs"]
+mod confirmation;
 #[path = "fan.rs"]
 mod fan;
+#[path = "forms.rs"]
+mod forms;
 use serde_json::json;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub(super) struct Console {
+    pub(super) monitor_only: bool,
     page: String,
     title: String,
     status: String,
@@ -32,8 +37,14 @@ pub(super) struct Console {
     elapsed: u64,
     manual: bool,
     fans_linked: bool,
+    fan_protected: bool,
     mode: String,
     profile_status: String,
+    editor_revision: u64,
+    curve_applied: bool,
+    template: String,
+    issue_url: String,
+    feedback_email: String,
     floor: f64,
     ceiling: f64,
 }
@@ -79,6 +90,7 @@ impl Console {
 pub(super) struct Tools {
     page: String,
     confirm: Option<Action>,
+    answered: Option<String>,
     watts: Option<f64>,
     name: Option<String>,
     offset: Option<[i32; 2]>,
@@ -138,19 +150,47 @@ impl Tools {
             self.email.clear();
             self.secret.clear();
         }
-        if matches!(op, "new" | "profile" | "revert" | "delete") {
+        if matches!(op, "profile" | "revert" | "delete") || op.starts_with("template-") {
             self.name = None;
         }
         let mut cmd = json!({"page":self.page,"op":op,"index":index,"x":x,"y":y,"text":text,"secret":secret,"question":c.question});
+        if op == "boot" && self.page == "power" {
+            let Some(toggle) = c.actions.iter().find(|a| a.op == op && a.enabled) else {
+                return;
+            };
+            cmd["enabled"] = json!(!toggle.active);
+        }
         if matches!(op, "curve" | "save" | "copy") && self.page == "fan" {
+            cmd["editor_revision"] = json!(c.editor_revision);
             cmd["points"] = json!(self.editor.draft());
         }
         send(&format!("ui:{cmd}"));
-        self.pending = Some(Instant::now());
+        self.pending = (self.page != "power").then(Instant::now);
     }
     fn trigger(&mut self, c: &Console, op: &str) {
         let [x, y] = match op {
-            "watts" => [self.watts.unwrap_or(c.watts).round() as i32, 0],
+            "power-custom" => {
+                self.watts = if self.watts.is_none() && c.min > 0. && c.max >= c.min {
+                    Some(c.watts.clamp(c.min, c.max))
+                } else {
+                    None
+                };
+                return;
+            }
+            "watts" => {
+                let Some(w) = self
+                    .watts
+                    .take()
+                    .filter(|w| c.min > 0. && (c.min..=c.max).contains(w))
+                else {
+                    return;
+                };
+                [w.round() as i32, 0]
+            }
+            "power-silent" | "power-balanced" | "power-performance" | "undo" => {
+                self.watts = None;
+                [0, 0]
+            }
             "offset" => self.offset.unwrap_or([c.offset_x, c.offset_y]),
             _ => [0, 0],
         };
@@ -269,56 +309,53 @@ impl Tools {
         let t = b.t;
         let width = ui.available_width();
         match self.page.as_str() {
-            "power" => {
-                if c.max > c.min && c.min > 0. {
-                    let watts = self.watts.get_or_insert(c.watts.clamp(c.min, c.max));
-                    ui.spacing_mut().slider_width = width - 150. * s;
-                    ui.add(
-                        Slider::new(watts, c.min..=c.max)
-                            .step_by(1.)
-                            .fixed_decimals(0)
-                            .suffix(" W"),
-                    );
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(format!("{:.0} W", c.min)).color(t.muted));
-                        ui.add_space((width - 245. * s).max(0.));
-                        ui.label(RichText::new(format!("{:.0} W", c.max)).color(t.muted));
+            "power" if self.watts.is_some() => {
+                if let (Some(mut watts), Some(apply)) =
+                    (self.watts, c.actions.iter().find(|a| a.op == "watts"))
+                {
+                    let frame = egui::Frame::NONE
+                        .fill(t.subtle)
+                        .corner_radius(12.)
+                        .inner_margin(Margin::same((16. * s).round() as i8));
+                    frame.show(ui, |ui| {
+                        ui.visuals_mut().widgets.inactive.bg_fill = t.line;
+                        ui.visuals_mut().widgets.active.bg_fill = t.line;
+                        ui.visuals_mut().widgets.hovered.bg_fill = t.line;
+                        ui.set_min_width((width - 34. * s).max(0.));
+                        ui.horizontal_wrapped(|ui| {
+                            if let Some(mode) = c.actions.iter().find(|a| a.op == "power-custom") {
+                                ui.label(RichText::new(&mode.label).strong().color(t.accent));
+                            }
+                        });
+                        ui.add_space(8. * s);
+                        ui.horizontal(|ui| {
+                            if c.max > c.min {
+                                ui.spacing_mut().slider_width = (width - 350. * s).max(60. * s);
+                                ui.add(
+                                    Slider::new(&mut watts, c.min..=c.max)
+                                        .step_by(1.)
+                                        .fixed_decimals(0)
+                                        .suffix(" W"),
+                                );
+                            } else {
+                                ui.label(format!("{watts:.0} W"));
+                            }
+                            self.watts = Some(watts);
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                let button =
+                                    Button::new(RichText::new(&apply.label).strong().color(t.bg))
+                                        .fill(t.accent)
+                                        .corner_radius(9.)
+                                        .min_size(vec2(126. * s, 43. * s));
+                                if ui.add_enabled(self.can_trigger(c, apply), button).clicked() {
+                                    self.trigger(c, "watts");
+                                }
+                            });
+                        });
                     });
                 }
             }
-            "fan" => {
-                ui.label(format!("{}      {}", c.label(6), c.profile_status));
-                ui.add(
-                    TextEdit::singleline(self.name.get_or_insert_with(|| c.name.clone()))
-                        .char_limit(64)
-                        .desired_width(width),
-                );
-            }
-            "account" if c.signed_in => {
-                self.secret.clear();
-                ui.add(
-                    TextEdit::multiline(&mut self.feedback)
-                        .hint_text(c.label(5))
-                        .char_limit(2000)
-                        .desired_width(width)
-                        .desired_rows(4),
-                );
-            }
-            "account" => {
-                ui.add(
-                    TextEdit::singleline(&mut self.email)
-                        .hint_text(c.label(3))
-                        .char_limit(320)
-                        .desired_width(width),
-                );
-                ui.add(
-                    TextEdit::singleline(&mut self.secret)
-                        .password(true)
-                        .hint_text(c.label(4))
-                        .char_limit(128)
-                        .desired_width(width),
-                );
-            }
+            "fan" => self.profile_form(ui, b, c),
             "display" | "touch" if c.actions.iter().any(|a| a.op == "offset") => {
                 let [x, y] = self.offset.get_or_insert([c.offset_x, c.offset_y]);
                 ui.horizontal(|ui| {
@@ -329,10 +366,14 @@ impl Tools {
             }
             _ => (),
         }
-        for row in c.rows.iter().filter(|row| !row.controls.is_empty()) {
-            self.preference_row(ui, b, c, row);
+        if self.page != "power" {
+            for row in c.rows.iter().filter(|row| !row.controls.is_empty()) {
+                self.preference_row(ui, b, c, row);
+            }
         }
-        if !c.actions.is_empty() {
+        if !c.actions.is_empty()
+            && (self.page != "power" || c.actions.iter().any(|a| a.op == "undo"))
+        {
             ui.add_space(7. * s);
             ui.horizontal_wrapped(|ui| {
                 for a in &c.actions {
@@ -340,17 +381,16 @@ impl Tools {
                         continue;
                     }
                     if self.page == "fan"
-                        && !matches!(a.op.as_str(), "new" | "save" | "copy" | "delete" | "revert")
+                        && (!c.template.is_empty()
+                            || !c.manual
+                            || !matches!(a.op.as_str(), "save" | "copy" | "delete" | "revert"))
                     {
                         continue;
                     }
-                    if a.op.starts_with("power-") || a.op.starts_with("fan-") {
+                    if a.op.starts_with("power-") || a.op.starts_with("fan-") || a.op == "watts" {
                         continue;
                     }
-                    let primary = matches!(
-                        a.op.as_str(),
-                        "login" | "feedback" | "watts" | "curve" | "mode"
-                    );
+                    let primary = matches!(a.op.as_str(), "save" | "curve" | "mode");
                     let fill = if !a.enabled {
                         t.bg
                     } else if primary {
@@ -375,12 +415,7 @@ impl Tools {
                         .corner_radius(9.)
                         .min_size(vec2(104. * s, 43. * s));
                     if ui.add_enabled(self.can_trigger(c, a), button).clicked() {
-                        if a.op == "watts" {
-                            let mut ask = a.clone();
-                            ask.confirm =
-                                format!("{}  ·  {:.0} W", c.title, self.watts.unwrap_or(c.watts));
-                            self.confirm = Some(ask);
-                        } else if !a.confirm.is_empty() {
+                        if !a.confirm.is_empty() {
                             self.confirm = Some(a.clone());
                         } else {
                             self.trigger(c, &a.op);
@@ -390,10 +425,28 @@ impl Tools {
             });
             ui.add_space(8. * s);
         }
+        if self.page == "fan" {
+            ui.add_space(5. * s);
+            ui.separator();
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(c.label(27)).size(18. * s).strong());
+                ui.label(RichText::new(&c.profile_status).color(t.muted));
+            });
+            if !c.rows.iter().any(|r| r.op == "profile") {
+                ui.add_space(16. * s);
+                ui.label(RichText::new(c.label(28)).color(t.muted));
+            }
+        }
         if c.rows.is_empty() && c.actions.is_empty() {
             ui.label(c.label(8));
         }
+        if self.page == "power" && self.watts.is_some() {
+            ui.add_space(6. * s);
+        }
         for (i, r) in c.rows.iter().enumerate() {
+            if self.page == "power" && !r.controls.is_empty() {
+                self.preference_row(ui, b, c, r);
+            }
             if !r.controls.is_empty() || (self.page == "fan" && r.op != "profile") {
                 continue;
             }
@@ -466,20 +519,17 @@ impl Tools {
         for (i, a) in c
             .actions
             .iter()
-            .filter(|a| a.op.starts_with("power-") || a.op.starts_with("fan-"))
+            .filter(|a| a.op.starts_with("power-"))
+            .take(4)
             .enumerate()
         {
-            let x = 279. + i as f32 * 318.;
-            let rect = b.r(x, 188., 302., 76.);
+            let x = 279. + i as f32 * 238.;
+            let rect = b.r(x, 188., 226., 76.);
             let hit = b.hit(&a.op, rect);
-            let tint = [t.blue, t.accent, t.violet][i.min(2)];
-            let enabled = a.enabled
-                && !c.busy
-                && c.progress.is_empty()
-                && self
-                    .pending
-                    .is_none_or(|p| p.elapsed() > Duration::from_millis(350));
-            let hovered = hit.hovered() && enabled;
+            let tint = [t.blue, t.accent, t.violet, t.accent][i];
+            let enabled = self.can_trigger(c, a) && c.progress.is_empty() && self.confirm.is_none();
+            let custom = a.op == "power-custom";
+            let editing = custom && self.watts.is_some();
             b.rect(
                 rect,
                 12.,
@@ -489,35 +539,46 @@ impl Tools {
                     t.bg
                 },
             );
-            b.stroke(rect, 12., if a.active || hovered { tint } else { t.line });
-            for j in 0..3 {
-                let h = 9. + 7. * j as f32;
-                b.rect(
-                    b.r(x + 23. + 9. * j as f32, 237. - h, 5., h),
-                    2.,
-                    if j <= i { tint } else { t.line },
-                );
+            b.stroke(
+                rect,
+                12.,
+                if a.active || editing || hit.hovered() && enabled {
+                    tint
+                } else {
+                    t.line
+                },
+            );
+            let ink = if enabled || a.active { tint } else { t.muted };
+            if custom {
+                b.icon(x + 30., 226., '\u{e70f}', 20., ink);
+            } else {
+                for j in 0..3 {
+                    let h = 9. + 7. * j as f32;
+                    b.rect(
+                        b.r(x + 18. + 9. * j as f32, 237. - h, 5., h),
+                        2.,
+                        if j <= i { ink } else { t.line },
+                    );
+                }
             }
             b.fit_raw(
-                b.r(x + 69., 206., 190., 40.),
+                b.r(x + 54., 206., 143., 40.),
                 &a.label,
                 18.,
                 true,
                 if enabled || a.active { t.fg } else { t.muted },
             );
             if a.active {
-                b.icon(x + 274., 226., '\u{e73e}', 17., tint);
+                b.icon(x + 204., 226., '\u{e73e}', 17., tint);
             }
             if hit.clicked() && enabled {
-                let mut ask = a.clone();
-                ask.confirm = format!("{}  ·  {}", c.label(9), a.label);
-                self.confirm = Some(ask);
+                self.trigger(c, &a.op);
             }
         }
     }
     fn progress(&self, b: &Board, c: &Console) {
         let t = b.t;
-        if c.progress.is_empty() {
+        if c.progress.is_empty() || (self.page == "power" && c.elapsed == 0) {
             return;
         }
         let elapsed = c.elapsed;
@@ -546,52 +607,26 @@ impl Tools {
         let t = b.t;
         let s = b.s;
         let revision = c.layout.map(|l| l.revision);
-        if revision != self.revision || c.prompt.is_some() {
+        if revision != self.revision {
             self.offset = None;
             self.revision = revision;
         }
         b.panel(b.r(251., 91., 996., 676.));
-        if let Some(p) = &c.prompt {
+        if !live || self.page != c.page || !c.progress.is_empty() || c.prompt.is_some() {
             self.confirm = None;
-            b.center_fit_raw(b.r(292., 286., 914., 58.), &p.title, 26., true, t.fg);
-            if c.question == "exit" {
-                b.center_fit(
-                    b.r(292., 348., 914., 39.),
-                    "最小化后，控制中心将在后台继续运行。",
-                    18.,
-                    false,
-                    t.muted,
-                );
-                b.center_fit_raw(b.r(292., 387., 914., 42.), &p.body, 18., false, t.muted);
-                let cancel = b.act("decline", b.r(425., 477., 176., 51.), &p.no, false);
-                let minimize = b.act(
-                    "minimize",
-                    b.r(618., 477., 262., 51.),
-                    "最小化到任务栏",
-                    true,
-                );
-                let exit = b.act("accept", b.r(897., 477., 176., 51.), &p.yes, false);
-                if live && (cancel || minimize || exit) {
-                    // Reject the exit request before parking the native window.
-                    // This also restores any pending consent prompt on return.
-                    self.trigger(c, if exit { "yes" } else { "no" });
-                    if minimize {
-                        b.ui.ctx()
-                            .send_viewport_cmd(ViewportCommand::Minimized(true));
-                    }
-                }
-                return;
-            }
-            b.center_fit_raw(b.r(292., 361., 914., 76.), &p.body, 18., false, t.muted);
-            let no = b.act("decline", b.r(498., 490., 235., 51.), &p.no, false);
-            let yes = b.act("accept", b.r(750., 490., 235., 51.), &p.yes, true);
-            if (yes || no) && live {
-                self.trigger(c, if yes { "yes" } else { "no" });
-            }
-            return;
         }
-        if !live || self.page != c.page || !c.progress.is_empty() {
-            self.confirm = None;
+        if self.page == "power"
+            && (!live
+                || self.page != c.page
+                || c.min <= 0.
+                || c.max < c.min
+                || self.watts.is_some_and(|w| !(c.min..=c.max).contains(&w))
+                || !c
+                    .actions
+                    .iter()
+                    .any(|a| a.op == "power-custom" && a.enabled))
+        {
+            self.watts = None;
         }
         let control = matches!(self.page.as_str(), "power" | "fan");
         if !control
@@ -620,6 +655,45 @@ impl Tools {
             );
             return;
         }
+        if control && c.monitor_only {
+            self.pending = None;
+            self.confirm = None;
+            self.watts = None;
+            b.fit(
+                b.r(283., 120., 560., 44.),
+                if self.page == "fan" {
+                    "风扇监控"
+                } else {
+                    "功率监控"
+                },
+                25.,
+                true,
+                t.fg,
+            );
+            b.rect(
+                b.r(943., 120., 270., 43.),
+                21.,
+                t.accent.gamma_multiply(0.12),
+            );
+            b.center_fit_raw(b.r(957., 120., 242., 43.), &c.title, 16., true, t.accent);
+            b.fit_raw(b.r(283., 168., 920., 36.), &c.status, 17., false, t.muted);
+            for (i, (label, value)) in signals.iter().take(4).enumerate() {
+                let x = 283. + (i % 2) as f32 * 476.;
+                let y = 222. + (i / 2) as f32 * 216.;
+                b.rect(b.r(x, y, 455., 195.), 16., t.subtle);
+                let tint = [t.accent, t.violet, t.blue, t.fg][i];
+                b.fit(b.r(x + 28., y + 22., 401., 45.), label, 19., false, t.muted);
+                b.fit_raw(b.r(x + 28., y + 74., 401., 90.), value, 42., true, tint);
+            }
+            b.center_fit(
+                b.r(284., 668., 930., 57.),
+                "此配置仅监控参数，不调整功耗或风扇。",
+                16.,
+                false,
+                t.muted,
+            );
+            return;
+        }
         let chart = self.page == "fan" && self.fan_panel(b, c, signals);
         if !chart {
             let title_rect = if control {
@@ -634,88 +708,71 @@ impl Tools {
                 self.controls(b, c, signals);
             }
             let top = if self.page == "power" { 287. } else { 184. };
-            let bottom = if self.confirm.is_none() && c.status.is_empty() && c.progress.is_empty() {
+            let bottom = if c.status.is_empty() && c.progress.is_empty() {
                 740.
             } else {
                 670.
             };
             let content = b.r(279., top, 940., bottom - top);
-            fields.scope_builder(
-                UiBuilder::new()
-                    .id_salt(("detail", &self.page))
-                    .max_rect(content),
-                |ui| {
-                    ui.set_clip_rect(content);
-                    if self.confirm.is_some() || (!c.progress.is_empty() && control) {
-                        ui.disable();
-                    }
-                    ui.set_min_width(content.width());
-                    *ui.visuals_mut() = if t.bg.r() < 128 {
-                        Visuals::dark()
-                    } else {
-                        Visuals::light()
-                    };
-                    ui.visuals_mut().override_text_color = Some(t.fg);
-                    ui.visuals_mut().widgets.inactive.weak_bg_fill = t.subtle;
-                    ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(s, t.line);
-                    ui.visuals_mut().widgets.hovered.weak_bg_fill = t.accent.gamma_multiply(0.25);
-                    ui.visuals_mut().widgets.hovered.bg_fill = t.subtle;
-                    ui.visuals_mut().widgets.hovered.fg_stroke.color = t.fg;
-                    ui.visuals_mut().widgets.active.weak_bg_fill = t.subtle;
-                    ui.visuals_mut().widgets.active.fg_stroke.color = t.fg;
-                    ui.visuals_mut().widgets.noninteractive.bg_fill = t.panel;
-                    ui.visuals_mut().slider_trailing_fill = true;
-                    ui.visuals_mut().extreme_bg_color = t.subtle;
-                    ui.visuals_mut().widgets.inactive.bg_fill = t.subtle;
-                    ui.visuals_mut().widgets.inactive.fg_stroke.color = t.accent;
-                    ui.visuals_mut().selection.bg_fill = t.accent.gamma_multiply(0.55);
-                    ui.style_mut().override_font_id = Some(FontId::proportional(16. * s));
-                    ui.spacing_mut().item_spacing = vec2(9. * s, 9. * s);
-                    ui.spacing_mut().button_padding = vec2(16. * s, 8. * s);
-                    ui.spacing_mut().interact_size.y = 36. * s;
-                    ScrollArea::vertical()
-                        .auto_shrink([false, false])
-                        .max_height(content.height())
-                        .show(ui, |ui| self.contents(ui, b, c));
-                },
-            );
-        }
-        if let Some(a) = self.confirm.clone() {
-            let enabled = c
-                .actions
-                .iter()
-                .any(|current| current.op == a.op && current.enabled);
-            b.rect(b.r(279., 685., 940., 66.), 10., t.subtle);
-            b.fit_raw(b.r(298., 690., 577., 55.), &a.confirm, 17., true, t.fg);
-            let no = b.act(
-                "cancel-draft",
-                b.r(899., 695., 141., 46.),
-                c.label(2),
-                false,
-            );
-            let yes = enabled
-                && b.act(
-                    "commit-draft",
-                    b.r(1054., 695., 146., 46.),
-                    c.label(1),
-                    true,
+            if self.page == "account" {
+                self.account_form(b, fields, c);
+            } else {
+                fields.scope_builder(
+                    UiBuilder::new()
+                        .id_salt(("detail", &self.page))
+                        .max_rect(content),
+                    |ui| {
+                        ui.set_clip_rect(content);
+                        if !c.progress.is_empty() && control {
+                            ui.disable();
+                        }
+                        ui.set_min_width(content.width());
+                        *ui.visuals_mut() = if t.bg.r() < 128 {
+                            Visuals::dark()
+                        } else {
+                            Visuals::light()
+                        };
+                        ui.visuals_mut().override_text_color = Some(t.fg);
+                        ui.visuals_mut().widgets.inactive.weak_bg_fill = t.subtle;
+                        ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(s, t.line);
+                        ui.visuals_mut().widgets.hovered.weak_bg_fill =
+                            t.accent.gamma_multiply(0.25);
+                        ui.visuals_mut().widgets.hovered.bg_fill = t.subtle;
+                        ui.visuals_mut().widgets.hovered.fg_stroke.color = t.fg;
+                        ui.visuals_mut().widgets.active.weak_bg_fill = t.subtle;
+                        ui.visuals_mut().widgets.active.fg_stroke.color = t.fg;
+                        ui.visuals_mut().widgets.noninteractive.bg_fill = t.panel;
+                        ui.visuals_mut().slider_trailing_fill = true;
+                        ui.visuals_mut().extreme_bg_color = t.subtle;
+                        ui.visuals_mut().widgets.inactive.bg_fill = t.subtle;
+                        ui.visuals_mut().widgets.inactive.fg_stroke.color = t.accent;
+                        ui.visuals_mut().selection.bg_fill = t.accent.gamma_multiply(0.55);
+                        ui.style_mut().override_font_id = Some(FontId::proportional(16. * s));
+                        ui.spacing_mut().item_spacing = vec2(9. * s, 9. * s);
+                        ui.spacing_mut().button_padding = vec2(16. * s, 8. * s);
+                        ui.spacing_mut().interact_size.y = 36. * s;
+                        ScrollArea::vertical()
+                            .auto_shrink([false, false])
+                            .max_height(content.height())
+                            .show(ui, |ui| self.contents(ui, b, c));
+                    },
                 );
-            if yes || no || b.ui.input(|i| i.key_pressed(Key::Escape)) {
-                self.confirm = None;
-                if yes {
-                    self.trigger(c, &a.op);
-                }
             }
-        } else if !c.progress.is_empty() {
+        }
+        if !c.progress.is_empty() {
             self.progress(b, c);
         } else if !chart && !c.status.is_empty() {
             b.rect(b.r(278., 693., 942., 50.), 10., t.subtle);
             b.dot(298., 718., 4., t.accent);
-            b.fit_raw(b.r(317., 694., 883., 48.), &c.status, 16., false, t.fg);
+            if c.fan_protected && matches!(self.page.as_str(), "fan" | "power") {
+                Self::protection_text(b, &c.status, b.r(317., 694., 883., 48.));
+            } else {
+                b.fit_raw(b.r(317., 694., 883., 48.), &c.status, 16., false, t.fg);
+            }
         }
     }
     pub fn promotion(&mut self, b: &Board, c: &Console) {
-        if c.offer.is_empty() || self.rendering(c) {
+        if c.offer.is_empty() || self.active() || c.has_prompt() {
             return;
         }
         let t = b.t;
@@ -729,40 +786,216 @@ impl Tools {
             self.trigger(c, "dismiss");
         }
     }
-
-    pub fn rendering(&self, c: &Console) -> bool {
-        self.active() || c.prompt.is_some()
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn click_at(ctx: &Context, tools: &mut Tools, c: &Console, x: f32, y: f32) {
+        let pos = pos2(x, y);
+        let click = |pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        SENT.with_borrow_mut(Vec::clear);
+        for events in [
+            vec![Event::PointerMoved(pos)],
+            vec![click(true)],
+            vec![click(false)],
+            vec![],
+        ] {
+            let _ = ctx.run(
+                RawInput {
+                    events,
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
+                    ..Default::default()
+                },
+                |ctx| {
+                    CentralPanel::default()
+                        .frame(egui::Frame::NONE)
+                        .show(ctx, |ui| {
+                            let mut fields = ui.new_child(UiBuilder::new());
+                            let b = Board::new(ui, palette(false), 1280., 800.);
+                            tools.show(&b, &mut fields, c, true, &[]);
+                        });
+                },
+            );
+        }
+    }
+
     #[test]
-    fn close_prompt_can_park_only_the_desktop_and_declines_exit() {
+    fn startup_switch_sends_the_requested_state_in_both_directions() {
         let ctx = Context::default();
         fonts(&ctx);
         let mut tools = Tools::default();
-        let mut click = |question: &str, x: f32, live: bool| {
-            let c = Console {
-                question: question.to_owned(),
-                prompt: Some(Prompt {
-                    title: "Title".into(),
-                    body: "Body".into(),
-                    yes: "Yes".into(),
-                    no: "No".into(),
-                }),
-                ..Default::default()
-            };
-            let pos = pos2(x, 505.);
-            let button = |pressed| Event::PointerButton {
+        tools.open("power");
+        for (active, enabled) in [(true, true), (false, true), (false, false)] {
+            let c:Console = serde_json::from_value(json!({
+                "page":"power",
+                "rows":[
+                    {"label":"Mode","value":"Balanced","op":"","index":0,"active":false},
+                    {"label":"Restore at startup","value":"Setting","op":"","index":0,"active":false,"controls":["boot"]}
+                ],
+                "actions":[{"op":"boot","label":"Restore","enabled":enabled,"active":active,"confirm":""}]
+            })).unwrap();
+            click_at(&ctx, &mut tools, &c, 1170., 386.);
+            SENT.with_borrow(|sent| {
+                assert_eq!(sent.len(), usize::from(enabled));
+                if let Some(msg) = sent.first() {
+                    let cmd: serde_json::Value =
+                        serde_json::from_str(msg.strip_prefix("ui:").unwrap()).unwrap();
+                    assert_eq!(cmd["op"], "boot");
+                    assert_eq!(cmd["enabled"], !active);
+                }
+            });
+        }
+    }
+
+    #[test]
+    fn custom_card_only_edits_and_presets_discard_the_draft() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        let mut tools = Tools::default();
+        tools.open("power");
+        let mut c = Console {
+            page: "power".into(),
+            min: 30.,
+            max: 70.,
+            watts: 45.,
+            actions: [
+                "power-silent",
+                "power-balanced",
+                "power-performance",
+                "power-custom",
+                "watts",
+            ]
+            .into_iter()
+            .map(|op| Action {
+                op: op.into(),
+                label: op.into(),
+                enabled: true,
+                active: op == "power-balanced",
+                confirm: String::new(),
+            })
+            .collect(),
+            ..Default::default()
+        };
+        for (x, op) in [
+            (390., "power-silent"),
+            (632., "power-balanced"),
+            (868., "power-performance"),
+        ] {
+            tools.pending = None;
+            click_at(&ctx, &mut tools, &c, 1104., 225.);
+            assert_eq!(tools.watts, Some(45.));
+            SENT.with_borrow(|sent| assert!(sent.is_empty()));
+            tools.watts = Some(52.);
+            click_at(&ctx, &mut tools, &c, x, 225.);
+            assert!(tools.watts.is_none());
+            tools.trigger(&c, "watts");
+            SENT.with_borrow(|sent| {
+                assert_eq!(sent.len(), 1);
+                assert!(sent[0].contains(op));
+            });
+        }
+        tools.pending = None;
+        click_at(&ctx, &mut tools, &c, 1104., 225.);
+        tools.watts = Some(70.);
+        click_at(&ctx, &mut tools, &c, 1130., 351.);
+        SENT.with_borrow(|sent| {
+            assert_eq!(sent.len(), 1);
+            let cmd: serde_json::Value =
+                serde_json::from_str(sent[0].strip_prefix("ui:").unwrap()).unwrap();
+            assert_eq!(cmd["op"], "watts");
+            assert_eq!(cmd["x"], 70);
+        });
+        assert!(tools.watts.is_none());
+        tools.pending = None;
+        click_at(&ctx, &mut tools, &c, 1104., 225.);
+        c.max = 40.;
+        click_at(&ctx, &mut tools, &c, 1130., 351.);
+        assert!(tools.watts.is_none());
+        SENT.with_borrow(|sent| assert!(sent.is_empty()));
+    }
+
+    #[test]
+    fn control_clicks_send_once_without_confirmation() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        for (page, op, x, y) in [
+            ("fan", "fan-silent", 328., 194.),
+            ("fan", "unlock", 1100., 194.),
+            ("fan", "return", 1100., 194.),
+            ("power", "power-balanced", 358., 219.),
+        ] {
+            for (enabled, busy, monitor_only) in [
+                (true, false, false),
+                (false, false, false),
+                (true, true, false),
+                (true, false, true),
+            ] {
+                let mut tools = Tools::default();
+                tools.open(page);
+                let c: Console = serde_json::from_value(json!({
+                    "page":page, "busy":busy, "monitor_only": monitor_only, "manual":op=="return",
+                    "actions":[{"op":op,"label":op,"active":false,"enabled":enabled,"confirm":""}]
+                }))
+                .unwrap();
+                click_at(&ctx, &mut tools, &c, x, y);
+                assert!(tools.confirm.is_none());
+                let sent = SENT.with_borrow_mut(std::mem::take);
+                assert_eq!(
+                    sent.len(),
+                    usize::from(enabled && !busy && !monitor_only),
+                    "{op} {sent:?}"
+                );
+                if let Some(message) = sent.first() {
+                    let data: serde_json::Value =
+                        serde_json::from_str(message.strip_prefix("ui:").unwrap()).unwrap();
+                    assert_eq!(data["op"], op);
+                }
+            }
+        }
+    }
+    #[test]
+    fn template_and_report_buttons_never_submit_device_writes_or_credentials() {
+        let ctx = Context::default();
+        fonts(&ctx);
+        for (page, op, x, y) in [
+            ("fan", "template-performance", 1100., 705.),
+            ("account", "report", 785., 602.),
+            ("account", "folder", 1037., 602.),
+            ("account", "email", 945., 327.),
+            ("account", "issues", 945., 268.),
+        ] {
+            let mut tools = Tools::default();
+            tools.open(page);
+            tools.secret = "test-only".into();
+            let c: Console = serde_json::from_value(json!({
+                "page":page, "manual":true, "editable":true, "template":"performance",
+                "points":[{"x":30,"y":35},{"x":65,"y":75},{"x":100,"y":100}],
+                "issue_url":"example.org/issues","feedback_email":"mail@example.org",
+                "actions":[{"op":op,"label":op,"active":false,"enabled":true,"confirm":""},
+                    {"op":"curve","label":"curve","active":false,"enabled":true,"confirm":""}]
+            }))
+            .unwrap();
+            let pos = pos2(x, y);
+            let click = |pressed| Event::PointerButton {
                 pos,
                 button: PointerButton::Primary,
                 pressed,
                 modifiers: Modifiers::NONE,
             };
-            let mut draw = |events| {
-                ctx.run(
+            SENT.with_borrow_mut(Vec::clear);
+            for events in [
+                vec![Event::PointerMoved(pos)],
+                vec![click(true)],
+                vec![click(false)],
+                vec![],
+            ] {
+                let _ = ctx.run(
                     RawInput {
                         events,
                         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 800.))),
@@ -774,50 +1007,20 @@ mod tests {
                             .show(ctx, |ui| {
                                 let mut fields = ui.new_child(UiBuilder::new());
                                 let b = Board::new(ui, palette(false), 1280., 800.);
-                                tools.show(&b, &mut fields, &c, live, &[]);
+                                tools.show(&b, &mut fields, &c, true, &[]);
                             });
                     },
-                )
-                .viewport_output
-                .remove(&ViewportId::ROOT)
-                .unwrap()
-                .commands
-            };
-            SENT.with_borrow_mut(Vec::clear);
-            draw(vec![Event::PointerMoved(pos)]);
-            draw(vec![button(true)]);
-            let commands = draw(vec![button(false)]);
-            let minimized = commands
-                .iter()
-                .any(|cmd| matches!(cmd, ViewportCommand::Minimized(true)));
-            assert!(
-                !commands
-                    .iter()
-                    .any(|cmd| matches!(cmd, ViewportCommand::Close))
-            );
+                );
+            }
             let sent = SENT.with_borrow_mut(std::mem::take);
-            assert!(sent.len() <= 1);
-            let op = sent
-                .first()
-                .map(|message| {
-                    let data: serde_json::Value =
-                        serde_json::from_str(message.strip_prefix("ui:").unwrap()).unwrap();
-                    assert_eq!(data["question"], question);
-                    data["op"].as_str().unwrap().to_owned()
-                })
-                .unwrap_or_default();
-            (minimized, op)
-        };
-        assert_eq!(click("exit", 749., true), (true, "no".into()));
-        assert_eq!(click("exit", 510., true), (false, "no".into()));
-        assert_eq!(click("exit", 975., true), (false, "yes".into()));
-        assert_eq!(click("exit", 749., false), (false, String::new()));
-        for question in ["fan", "keep"] {
-            assert_eq!(click(question, 740., true), (false, String::new()));
-            assert_eq!(click(question, 850., true), (false, "yes".into()));
+            assert_eq!(sent.len(), 1, "{op}");
+            let msg: serde_json::Value =
+                serde_json::from_str(sent[0].strip_prefix("ui:").unwrap()).unwrap();
+            assert_eq!(msg["op"], op);
+            assert_eq!(msg["secret"], "");
+            assert!(msg.get("points").is_none());
         }
     }
-
     #[test]
     fn nex_keeps_both_rpm_labels_on_one_control() {
         let mut frame = crate::metrics::Frame {

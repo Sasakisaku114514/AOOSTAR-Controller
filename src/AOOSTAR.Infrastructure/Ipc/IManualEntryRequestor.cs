@@ -63,6 +63,9 @@ public sealed record ManualEntryResult(ErrorCode Code, int? Channel, string Reas
 /// </remarks>
 public interface IManualEntryRequestor
 {
+    bool CanUnlock { get; }
+    bool CanResumeLease => false;
+
     /// <summary>请求进入手动控制，并等待状态机真正转到 Manual。</summary>
     /// <param name="channel">
     /// 调用方要求受控的通道；<c>null</c> = 由服务端自己挑一个可写通道
@@ -72,7 +75,7 @@ public interface IManualEntryRequestor
     /// </param>
     /// <param name="ct">取消（请求结束 / 连接断开）。</param>
     /// <returns>成功带通道；失败带原因，不抛业务异常。</returns>
-    ValueTask<ManualEntryResult> EnterAsync(int? channel, CancellationToken ct);
+    ValueTask<ManualEntryResult> EnterAsync(int? channel, bool unlock, CancellationToken ct);
 }
 
 /// <summary>控制类 op 失败响应 <c>data.reason</c> 的<b>固定词表</b>。</summary>

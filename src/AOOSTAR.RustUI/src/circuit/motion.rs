@@ -200,6 +200,8 @@ mod tests {
         assert!(mid.1 && !end.1 && mid.0 != a.0 && mid.0 != end.0);
         assert!(draw(2.2, "balanced").1);
         assert_eq!(draw(3.2, "balanced"), (rgb(0xb99aff), false));
+        assert!(draw(3.3, "custom").1);
+        assert_eq!(draw(4.3, "custom"), (rgb(0xffc35c), false));
     }
     #[test]
     fn needle_is_time_based_interruptible_and_stops_at_the_reading() {

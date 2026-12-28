@@ -69,7 +69,14 @@ impl Desktop {
             }
         }
     }
-    fn page_name(&self, page: Page) -> &'static str {
+    pub(super) fn page_name(&self, page: Page) -> &'static str {
+        if self.frame.actions.as_ref().is_some_and(|a| a.monitor_only) {
+            match page {
+                Page::Cooling => return "风扇监控",
+                Page::Power => return "功率监控",
+                _ => {}
+            }
+        }
         if page == Page::Display && !self.frame.touch_mapping() {
             "屏幕管理"
         } else {
@@ -369,7 +376,7 @@ impl Desktop {
                         if self.online() {
                             &self.frame.power
                         } else {
-                            "查看功率管理"
+                            self.page_name(Page::Power)
                         },
                         15.,
                         true,
@@ -520,7 +527,7 @@ impl Desktop {
             _ => (
                 ("处理器功率", self.reading("cpu.power.package", "W")),
                 ("处理器温度", self.reading("cpu.temperature.package", "°C")),
-                "功率上限由机型和温控状态决定。当前读数过期时停止显示。",
+                "",
                 "当前功耗模式",
             ),
         };

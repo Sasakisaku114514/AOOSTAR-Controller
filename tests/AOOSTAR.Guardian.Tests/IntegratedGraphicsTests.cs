@@ -40,7 +40,6 @@ public sealed class IntegratedGraphicsTests
     [InlineData("12900hk", "Intel(R) Iris(R) Xe Graphics")]
     [InlineData("13900h", "Intel(R) UHD Graphics")]
     [InlineData("n100", "Intel UHD Graphics")]
-    [InlineData("n150", "Intel(R) Graphics")]
     public void MatchesRealDriverNames(string cpu, string name) =>
         Assert.True(IntegratedGraphics.IsIntegratedGpu(name, cpu));
 

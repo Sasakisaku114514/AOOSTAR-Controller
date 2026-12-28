@@ -35,7 +35,10 @@ public sealed record EnterManualRequest(bool UserConfirmed, DateTimeOffset At) :
 }
 
 /// <summary>用户在 Locked 态请求解锁回 Manual。</summary>
-public sealed record UnlockRequest(bool UserConfirmed, DateTimeOffset At) : ControlEvent(At);
+public sealed record UnlockRequest(bool UserConfirmed, DateTimeOffset At) : ControlEvent(At)
+{
+    public int? Channel { get; init; }
+}
 
 /// <summary>
 /// 系统关机 / 会话结束。M1 裁决 2：必须有此事件，否则 <see cref="FallbackTrigger.Shutdown"/>

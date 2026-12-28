@@ -103,10 +103,9 @@
     <sys:String x:Key="S.Fan.Preset.Strong.Desc">全力散热优先</sys:String>
     <sys:String x:Key="S.Fan.CurveTitle">风扇曲线</sys:String>
     <sys:String x:Key="S.Fan.CurvePointsFmt">个点</sys:String>
-    <sys:String x:Key="S.Fan.Profiles">曲线配置</sys:String>
+    <sys:String x:Key="S.Fan.Profiles">新建配置</sys:String>
     <sys:String x:Key="S.Fan.EditCurve">编辑风扇曲线</sys:String>
     <sys:String x:Key="S.Fan.ReturnFirmware">交还控制权</sys:String>
-    <sys:String x:Key="S.Fan.ReturnConfirm">交还后，固件将控制风扇转速，AOOSTAR Controller 将停止调速。</sys:String>
 
     <sys:String x:Key="S.Fan.EditorTitle">曲线编辑</sys:String>
     <sys:String x:Key="S.Fan.Back">返回</sys:String>
@@ -134,8 +133,7 @@
     <sys:String x:Key="S.Fan.Save">保存</sys:String>
     <sys:String x:Key="S.Fan.SaveAs">另存为</sys:String>
     <sys:String x:Key="S.Fan.Revert">还原</sys:String>
-    <sys:String x:Key="S.Fan.ProfileName">名称</sys:String>
-    <sys:String x:Key="S.Fan.EmptyProfiles">暂无已保存的配置</sys:String>
+    <sys:String x:Key="S.Fan.ProfileName">配置名称</sys:String>
     <sys:String x:Key="S.Fan.Dirty">未保存</sys:String>
 
     <!-- GPU 页刷新显卡列表（gpu.rescan）：热插的卡不在服务端 LHM 硬件树里，需主动重开枚举。
@@ -350,9 +348,9 @@
     <sys:String x:Key="S.Power.Applying">正在写入功率，请稍候…</sys:String>
     <sys:String x:Key="S.Power.Range.NotWritable">本机暂不支持功率区间</sys:String>
     <sys:String x:Key="S.Power.Range.ProbeFailed">探测失败，暂不可自定义</sys:String>
-    <sys:String x:Key="S.Power.Range.Value">可设 {min}–{max} W</sys:String>
-    <sys:String x:Key="S.Power.AutoRestore.Check">重启后自动恢复上次生效的功率设置</sys:String>
-    <sys:String x:Key="S.Power.RestoreRule">超过出厂设定需手动确认</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Check">开机恢复功耗设置</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.On">开启</sys:String>
+    <sys:String x:Key="S.Power.AutoRestore.Off">关闭</sys:String>
 
     <!-- CPU 页逐核折叠区（B4-1，U-22…U-26，D2 全 GHz）：标题、折叠开关互斥文案、
          缺拍「保留」小标（行尾与主卡同款）、无逐核数据的空态说明。 -->
@@ -385,8 +383,8 @@
 
     <!-- 退出确认层：正文两行是分开的键，断行位置由 XAML 的 LineBreak 决定（不交给自动换行）。 -->
     <sys:String x:Key="S.Exit.Title">退出 AOOSTAR Controller？</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line1">退出后监控服务继续运行，</sys:String>
-    <sys:String x:Key="S.Exit.Body.Line2">风扇控制将交还固件。</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line1">退出将关闭控制中心和托盘图标。</sys:String>
+    <sys:String x:Key="S.Exit.Body.Line2">设备服务将继续运行。</sys:String>
     <sys:String x:Key="S.Exit.DontAskAgain">以后不再提示</sys:String>
     <sys:String x:Key="S.Exit.Exit">退出</sys:String>
 
@@ -439,7 +437,7 @@
     <sys:String x:Key="S.Settings.FanTakeover.Hint">启动时 AOOSTAR Controller 是否接管风扇控制。</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Ask">启动时询问</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Always">总是接管</sys:String>
-    <sys:String x:Key="S.Settings.FanTakeover.Never">从不接管</sys:String>
+    <sys:String x:Key="S.Settings.FanTakeover.Never">按需接管</sys:String>
     <sys:String x:Key="S.Settings.FanTakeover.Note">改动立即保存，下次启动生效（本次不改变风扇控制）。</sys:String>
     <sys:String x:Key="S.Settings.CloseConfirm.Title">关闭窗口时提示确认</sys:String>
     <sys:String x:Key="S.Settings.Diagnostics.Title">诊断报告</sys:String>
@@ -541,7 +539,10 @@
     <sys:String x:Key="S.Fan.Status.NotConnected">风扇控制未接入（服务未连接）</sys:String>
     <sys:String x:Key="S.Fan.Status.NoWritableChannel">本机型没有可写的风扇通道，不能手动控制</sys:String>
     <sys:String x:Key="S.Fan.Status.SafeMode">服务处于只读安全模式，暂不能手动控制风扇</sys:String>
-    <sys:String x:Key="S.Fan.Status.Locked">风扇保护已触发，暂停手动控制。请检查传感器和服务状态。</sys:String>
+    <sys:String x:Key="S.Fan.Status.RestoreUnverified">风扇自动控制未确认，禁止调速和提高功耗。请停止高负载任务，保存工作并重启电脑后复查。</sys:String>
+    <sys:String x:Key="S.Fan.Status.Recovering">正在等待温度读数稳定，随后将尝试恢复原风扇策略。</sys:String>
+    <sys:String x:Key="S.Fan.Status.Locked">风扇保护中。请检查温度和转速，温度读数需连续有效 30 秒才能重新接管。</sys:String>
+    <sys:String x:Key="S.Fan.Status.UnlockReady">风扇已交还固件，温度读数已稳定。可点击接管恢复手动控制。</sys:String>
     <sys:String x:Key="S.Fan.Status.Unavailable">风扇控制暂不可用：{reason}</sys:String>
     <sys:String x:Key="S.Fan.Status.UnavailableRetrying">风扇控制暂不可用，正在重试</sys:String>
 
@@ -648,19 +649,14 @@
     <!-- 功耗页状态槽 / 回执 / 撤销（M11-C1）：档名复用既有 S.Power.Tier.*，不另建一套。 -->
     <sys:String x:Key="S.Power.Tier.Custom">自定义</sys:String>
     <sys:String x:Key="S.Power.Current.Unknown">当前：—</sys:String>
-    <sys:String x:Key="S.Power.Current.Value">当前：{watts} W · {tier}档</sys:String>
-    <sys:String x:Key="S.Power.Current.CustomValue">当前：{watts} W · {tier}</sys:String>
+    <sys:String x:Key="S.Power.Current.Value">{tier}档</sys:String>
+    <sys:String x:Key="S.Power.Current.CustomValue">{tier} · {watts} W</sys:String>
     <sys:String x:Key="S.Power.Applied.Value">已应用{tier} {watts} W</sys:String>
     <sys:String x:Key="S.Power.Applied.NoValue">已应用{tier}</sys:String>
     <sys:String x:Key="S.Power.Custom.Applying">正在应用 {watts} W…</sys:String>
     <sys:String x:Key="S.Power.Custom.Applied">已应用 {watts} W</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOn">{base}（开机恢复已开启：不高于出厂设定时会自动恢复）</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAutoOff">{base}（开机恢复已关闭）</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeak">{base}（高于出厂设定，下次开机需手动确认）</sys:String>
-    <sys:String x:Key="S.Power.Custom.PeakNotice">该值为瞬时峰值上限，无法长时间维持</sys:String>
-    <sys:String x:Key="S.Power.Custom.AppliedAtPeakWithNotice">{applied}。{notice}</sys:String>
     <sys:String x:Key="S.Power.Auto.Unknown">当前值未知（尚未读到偏好）</sys:String>
-    <sys:String x:Key="S.Power.Auto.NotSaved">开关未保存：{reason}</sys:String>
+    <sys:String x:Key="S.Power.Auto.NotSaved">未能保存开机恢复设置，请重试。</sys:String>
     <sys:String x:Key="S.Curve.Axis">风扇占空比</sys:String>
     <sys:String x:Key="S.Curve.Target">曲线目标</sys:String>
     <sys:String x:Key="S.Curve.Undo">撤销</sys:String>
@@ -670,11 +666,13 @@
     <sys:String x:Key="S.Curve.Draft">草稿未应用 · 虚线为修改前的曲线</sys:String>
     <sys:String x:Key="S.Curve.Drag">拖动控制点，或用方向键微调</sys:String>
     <sys:String x:Key="S.Power.Confirming">正在写入功率…</sys:String>
-    <sys:String x:Key="S.Power.Range.Burst">快速 {min}–{max} W · 持续上限 {cap} W</sys:String>
-    <sys:String x:Key="S.Power.Written">功率已写入</sys:String>
+    <sys:String x:Key="S.Power.ModeResult">{tier} · {result}</sys:String>
+    <sys:String x:Key="S.Power.Verifying">功耗限制已提交，正在回读核对，约需 1 分钟。</sys:String>
+    <sys:String x:Key="S.Power.Verified">功耗限制已通过三次回读核对。</sys:String>
+    <sys:String x:Key="S.Power.Reduction">散热保护中，暂不能提高功耗。</sys:String>
     <sys:String x:Key="S.Power.Drift">{field} 读数与设置不符。设置 {expected} W，读回 {actual} W。</sys:String>
     <sys:String x:Key="S.Power.InvalidLimits">功率限制值异常，已暂停写入。请检查设备。</sys:String>
-    <sys:String x:Key="S.Power.Unverified">功率已写入，暂时无法核对读数。请稍后查看功率页。</sys:String>
+    <sys:String x:Key="S.Power.Unverified">暂时无法确认设置是否生效，请稍后查看。</sys:String>
     <sys:String x:Key="S.Power.Notice.Unconfirmed">功率设置结果未确认，请核对读回值。{reason}</sys:String>
     <sys:String x:Key="S.Power.Notice.NotConnected">服务未连接，设置未生效</sys:String>
     <sys:String x:Key="S.Power.Notice.Rejected">设置未生效，请稍后重试</sys:String>
@@ -772,4 +770,66 @@
     <sys:String x:Key="S.Platform.Service">服务暂不可用，请检查网络</sys:String>
     <sys:String x:Key="S.Platform.NoticeTitle">版本说明与使用须知</sys:String>
     <sys:String x:Key="S.Platform.NoticeError">无法打开或保存使用须知，请检查安装文件及当前账户权限。</sys:String>
+    <sys:String x:Key="S.Fan.LowerHint">功耗保持不变，较低的风扇档位可能使温度升高。</sys:String>
+    <sys:String x:Key="S.Fan.LowerAccept">仅调整风扇</sys:String>
+    <sys:String x:Key="S.Fan.LinkFanFailed">风扇设置未确认，已取消功耗切换。</sys:String>
+    <sys:String x:Key="S.Fan.LinkRaisedOnly">风扇设置已生效，功耗切换未成功。</sys:String>
+    <sys:String x:Key="S.Fan.LinkPowerOnly">功耗已切换，风扇未能同步。请检查风扇控制。</sys:String>
+    <sys:String x:Key="S.Fan.ReadOnlyPreset">预设曲线只读。如需调整，请先创建副本。</sys:String>
+    <sys:String x:Key="S.Fan.CopyTemplate">基于预设新建</sys:String>
+    <sys:String x:Key="S.Fan.TemplateHint">选择一个预设作为起点。修改和保存副本不会改变原预设。</sys:String>
+    <sys:String x:Key="S.Fan.NameHint">输入配置名称，例如「夜间办公」</sys:String>
+    <sys:String x:Key="S.Fan.SavedProfiles">已保存的配置</sys:String>
+    <sys:String x:Key="S.Fan.EmptyProfiles">暂无配置。选择上方预设，编辑副本后即可保存。</sys:String>
+    <sys:String x:Key="S.Platform.AccountTitle">账号与版本</sys:String>
+    <sys:String x:Key="S.Platform.ReportTitle">软件问题反馈</sys:String>
+    <sys:String x:Key="S.Platform.ReportSteps">请注明机型、处理器、软件版本、发生时间及复现步骤。</sys:String>
+    <sys:String x:Key="S.Platform.ReportLogs">请在问题发生后生成诊断报告，附上相关日志片段和截图。</sys:String>
+    <sys:String x:Key="S.Platform.ReportPrivacy">GitHub 内容公开可见。请先遮盖用户名、序列号和其他隐私信息，切勿提交密码或令牌。</sys:String>
+    <sys:String x:Key="S.Platform.OfflineFeedback">当前版本未启用云端账号服务。您仍可提交问题反馈。</sys:String>
+    <sys:String x:Key="S.Fan.DraftLabel">自定义草稿</sys:String>
+    <sys:String x:Key="S.Platform.ReportDetails">请说明预期结果、实际表现及错误提示。</sys:String>
+    <sys:String x:Key="S.Platform.NoLogin">无需登录本软件，报告仅保存在本机。</sys:String>
+    <sys:String x:Key="S.Fan.NameLimit">最多 24 个字符</sys:String>
+    <sys:String x:Key="S.Fan.TemplateUnchanged">曲线与内置预设相同，请修改后再应用。</sys:String>
+    <sys:String x:Key="S.Platform.Issues">GitHub Issues</sys:String>
+    <sys:String x:Key="S.Platform.LogFolder">打开报告目录</sys:String>
+    <sys:String x:Key="S.Platform.EmailHint">请输入账号邮箱</sys:String>
+    <sys:String x:Key="S.Platform.PasswordHint">请输入密码</sys:String>
+    <sys:String x:Key="S.Fan.Status.PendingFan">等待风扇接管，请选择一个风扇档位。</sys:String>
+    <sys:String x:Key="S.Fan.Status.CoolingOverride">正在请求满速散热，等待温度和风扇回读恢复。</sys:String>
+    <sys:String x:Key="S.Usb.Gif">GIF 动图</sys:String>
+    <sys:String x:Key="S.Usb.Import">导入 GIF</sys:String>
+    <sys:String x:Key="S.Usb.Replace">更换 GIF</sys:String>
+    <sys:String x:Key="S.Usb.Pause">暂停</sys:String>
+    <sys:String x:Key="S.Usb.Play">播放</sys:String>
+    <sys:String x:Key="S.Usb.Remove">移除</sys:String>
+    <sys:String x:Key="S.Usb.Saved">已保存</sys:String>
+    <sys:String x:Key="S.Usb.Scale">画面大小</sys:String>
+    <sys:String x:Key="S.Usb.Fit">等比适应</sys:String>
+    <sys:String x:Key="S.Usb.Fill">铺满裁切</sys:String>
+    <sys:String x:Key="S.Usb.Original">原始大小</sys:String>
+    <sys:String x:Key="S.Usb.Power">小屏电源</sys:String>
+    <sys:String x:Key="S.Usb.TooLarge">动图过大，请选择 16 MB 以内的较短动图，或降低分辨率。</sys:String>
+    <sys:String x:Key="S.Usb.Invalid">无法读取 GIF，请检查文件格式和访问权限。</sys:String>
+    <sys:String x:Key="S.Usb.RemoveFailed">无法移除本地副本，请稍后重试。</sys:String>
+    <sys:String x:Key="S.Usb.Title">USB 小屏</sys:String>
+    <sys:String x:Key="S.Usb.Theme">显示主题</sys:String>
+    <sys:String x:Key="S.Usb.Spring">春季</sys:String>
+    <sys:String x:Key="S.Usb.Summer">夏季</sys:String>
+    <sys:String x:Key="S.Usb.Autumn">秋季</sys:String>
+    <sys:String x:Key="S.Usb.Winter">冬季</sys:String>
+    <sys:String x:Key="S.Usb.Gaming">电竞联动</sys:String>
+    <sys:String x:Key="S.Usb.Scan">重新检测</sys:String>
+    <sys:String x:Key="S.Usb.Connect">连接小屏</sys:String>
+    <sys:String x:Key="S.Usb.Stop">断开连接</sys:String>
+    <sys:String x:Key="S.Usb.Idle">小屏未连接</sys:String>
+    <sys:String x:Key="S.Usb.Scanning">正在检测小屏…</sys:String>
+    <sys:String x:Key="S.Usb.Missing">未检测到小屏</sys:String>
+    <sys:String x:Key="S.Usb.Choose">请选择要连接的小屏</sys:String>
+    <sys:String x:Key="S.Usb.Opening">正在连接小屏…</sys:String>
+    <sys:String x:Key="S.Usb.Live">小屏已连接</sys:String>
+    <sys:String x:Key="S.Usb.Stopping">正在断开小屏连接…</sys:String>
+    <sys:String x:Key="S.Usb.Occupied">小屏正被其他程序使用</sys:String>
+    <sys:String x:Key="S.Usb.Failed">小屏连接失败，请重试</sys:String>
 </ResourceDictionary>

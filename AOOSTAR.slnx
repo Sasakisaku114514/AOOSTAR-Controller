@@ -4,6 +4,7 @@
     <Project Path="src/AOOSTAR.Adapters.Mock/AOOSTAR.Adapters.Mock.csproj" />
     <Project Path="src/AOOSTAR.Adapters.Smu/AOOSTAR.Adapters.Smu.csproj" />
     <Project Path="src/AOOSTAR.Adapters.SuperIO/AOOSTAR.Adapters.SuperIO.csproj" />
+    <Project Path="src/AOOSTAR.Adapters.UsbPanel/AOOSTAR.Adapters.UsbPanel.csproj" />
     <Project Path="src/AOOSTAR.AgentService/AOOSTAR.AgentService.csproj" />
     <Project Path="src/AOOSTAR.Application/AOOSTAR.Application.csproj" />
     <Project Path="src/AOOSTAR.Cloud/AOOSTAR.Cloud.csproj" />
@@ -20,8 +21,10 @@
     <Project Path="tests/AOOSTAR.Domain.Tests/AOOSTAR.Domain.Tests.csproj" />
     <Project Path="tests/AOOSTAR.Guardian.Tests/AOOSTAR.Guardian.Tests.csproj" />
     <Project Path="tests/AOOSTAR.UI.Tests/AOOSTAR.UI.Tests.csproj" />
+    <Project Path="tests/AOOSTAR.UsbPanel.Tests/AOOSTAR.UsbPanel.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/AOOSTAR.PanelProbe/AOOSTAR.PanelProbe.csproj" />
     <Project Path="tools/AOOSTAR.PowerGate/AOOSTAR.PowerGate.csproj" />
   </Folder>
 </Solution>

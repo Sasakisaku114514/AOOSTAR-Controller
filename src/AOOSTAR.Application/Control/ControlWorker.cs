@@ -82,7 +82,7 @@ public enum ControlPostResult
 /// 直接返回 <see cref="ErrorCode.ControlUnavailable"/> 让 UI 立刻重取状态。
 /// </para>
 /// </remarks>
-public sealed class ControlWorker : IAsyncDisposable
+public sealed partial class ControlWorker : IAsyncDisposable
 {
     /// <summary>用户请求队列容量（M4-A 约束 1 的 64）。</summary>
     public const int EventQueueCapacity = 64;
@@ -153,9 +153,15 @@ public sealed class ControlWorker : IAsyncDisposable
     {
         var now = _time.GetUtcNow();
         if (Volatile.Read(ref _suspended) != 0 || Volatile.Read(ref _stalePosted) != 0) return false;
-        if (_temps.IsCurrentlyValid(now)) return true;
+        if (_temps.IsCurrentlyValid(now))
+        {
+            RetryProtectiveCooling(now);
+            return true;
+        }
         if (State == ControlState.Manual && Interlocked.CompareExchange(ref _stalePosted, 1, 0) == 0)
         {
+            if (_stateStore.Snapshot.DegradedReason != ControlSnapshot.CoolingOverride)
+                Audit("critical-temps-invalid:source=host-check");
             if (Enqueue(new TempInvalidatedEvent(_temps.Critical, now)) != ControlPostResult.Accepted)
                 Volatile.Write(ref _stalePosted, 0);
         }
@@ -261,6 +267,22 @@ public sealed class ControlWorker : IAsyncDisposable
 
     /// <summary>是否正在执行回退（此期间写命令快速失败，见类型注释）。</summary>
     public bool IsFallingBack => Volatile.Read(ref _fallingBack);
+
+    // The UI can offer a deliberate retry. The worker still checks the lease,
+    // temperature window, latch and capability again when handling the request.
+    public bool CanResumeLease => (CanRunSavedCurve && _leases.Current is null) ||
+        State == ControlState.Auto && !IsFallingBack &&
+        _stateStore.Snapshot is { SafeMode: false, ManualEntryBlocked: false, ControlState: ControlState.Auto,
+            LastTrigger: FallbackTrigger.LeaseLost } &&
+        TemperaturesReady(ControlState.Auto, _time.GetUtcNow()) && _capabilitySupported();
+
+    public bool CanRequestUnlock => State == ControlState.Locked && !IsFallingBack &&
+        _stateStore.Snapshot is { SafeMode: false, ManualEntryBlocked: false, ControlState: ControlState.Locked } &&
+        TemperaturesReady(ControlState.Locked, _time.GetUtcNow()) && _capabilitySupported();
+
+    private bool TemperaturesReady(ControlState state, DateTimeOffset now, bool initialEntry = false) =>
+        Volatile.Read(ref _suspended) == 0 && Volatile.Read(ref _stalePosted) == 0 &&
+        _temps.IsSatisfied(state, now, initialEntry);
 
     /// <summary>当前手动通道（LHM <c>ControlIndex</c>）；不在 Manual 时为 <c>null</c>。</summary>
     public int? ManualChannel
@@ -455,32 +477,26 @@ public sealed class ControlWorker : IAsyncDisposable
     /// <param name="callerSessionId">调用方会话号（来自 <c>auth</c> 建立的连接上下文）。</param>
     /// <param name="percent">目标占空比（1–100，非有限值一律拒绝）。</param>
     /// <param name="ct">取消。</param>
-    public async Task<ManualTargetResult> SetManualTargetAsync(
+    public Task<ManualTargetResult> SetManualTargetAsync(
         int callerSessionId,
         double percent,
-        CancellationToken ct = default)
+        CancellationToken ct = default) => ApplyTargetAsync(callerSessionId, percent, ct);
+
+    private async Task<ManualTargetResult> ApplyTargetAsync(int? callerSessionId, double percent, CancellationToken ct)
     {
-        if (Volatile.Read(ref _fallingBack))
-        {
+        await _output.WaitAsync(ct).ConfigureAwait(false);
+        try { return await WriteTargetAsync(callerSessionId, percent, ct).ConfigureAwait(false); }
+        finally { _output.Release(); }
+    }
+
+    private async Task<ManualTargetResult> WriteTargetAsync(int? callerSessionId, double percent, CancellationToken ct)
+    {
+        if (IsFallingBack || State != ControlState.Manual || _returnPending)
             return Fail(ErrorCode.ControlUnavailable, percent);
-        }
-
-        if (State != ControlState.Manual)
-        {
-            return Fail(ErrorCode.ControlUnavailable, percent);
-        }
-
-        // 一次读取同时回答"有没有人持有"和"是不是你"：分两次读会有一个窗口，
-        // 让"读到时是 A、比对时已经是 B"这种交错发生。
-        if (_leases.Current is not { } lease)
-        {
+        if (callerSessionId.HasValue
+            ? _leases.Current?.HolderSessionId != callerSessionId
+            : !CanRunSavedCurve)
             return Fail(ErrorCode.LeaseNotHeld, percent);
-        }
-
-        if (lease.HolderSessionId != callerSessionId)
-        {
-            return Fail(ErrorCode.LeaseNotHeld, percent);
-        }
 
         var channel = Volatile.Read(ref _manualChannel);
         if (channel == NoChannel)
@@ -499,7 +515,8 @@ public sealed class ControlWorker : IAsyncDisposable
         DutyWriteResult result;
         try
         {
-            if (!CheckTemperature() || State != ControlState.Manual || IsFallingBack)
+            if (!CheckTemperature() || State != ControlState.Manual || IsFallingBack ||
+                (MaintainCooling && (!_capabilitySupported() || _stateStore.Snapshot.SafeMode)))
                 return Fail(ErrorCode.ControlUnavailable, percent);
             result = await _fan.SetDutyAsync(channel, percent, ct).ConfigureAwait(false);
         }
@@ -517,15 +534,27 @@ public sealed class ControlWorker : IAsyncDisposable
             result = new DutyWriteResult(ErrorCode.WriteVerifyFailed, percent, null);
         }
 
-        // F-4 联合证据（SDS #107）：把"我们最后下发了什么"记成可读事实。位置在 result 得到之后、
-        // 写失败计数之前：AppliedPercent 无论成功失败都是"实际尝试下发的值"，而接管检测要对比的正是它。
-        // 失败的那次写会进滑窗并（可能）触发回退，状态离开 Manual 后由检测器的状态闸兜住。
-        Interlocked.Exchange(ref _lastAppliedBits, BitConverter.DoubleToInt64Bits(result.AppliedPercent));
+        if (MaintainCooling && result.Code == ErrorCode.Ok &&
+            !SafetyPolicy.IsWithinTolerance(result.AppliedPercent, result.ReadbackPercent, SafetyPolicy.DefaultReadbackTolerancePercent))
+            result = new DutyWriteResult(ErrorCode.WriteVerifyFailed, result.AppliedPercent, result.ReadbackPercent);
+
+        if (result.Code == ErrorCode.Ok)
+        {
+            Interlocked.Exchange(ref _lastAppliedBits, BitConverter.DoubleToInt64Bits(result.AppliedPercent));
+            if (MaintainCooling && result.ReadbackPercent is { } actual && double.IsFinite(actual))
+            {
+                Volatile.Write(ref _verifiedOutput, true);
+                ClearFanRestriction();
+            }
+        }
 
         var now = _time.GetUtcNow();
-        if (_writeFailures.Record(now, result.Code))
+        if (MaintainCooling && result.Code is ErrorCode.ReadbackMismatch or ErrorCode.WriteVerifyFailed)
+            Enqueue(new WriteFailedEvent(now));
+        else if (_writeFailures.Record(now, result.Code))
         {
             // 契约：Record 返回 true 的那一次必须投一次 WriteFailedEvent（不得重复投递）。
+            Audit($"write-failure-threshold:channel={channel}:code={result.Code}");
             Enqueue(new WriteFailedEvent(now));
         }
 
@@ -541,6 +570,7 @@ public sealed class ControlWorker : IAsyncDisposable
     {
         await StopAsync().ConfigureAwait(false);
         _signal.Dispose();
+        _output.Dispose();
     }
 
     private static TaskCompletionSource CompletedSource()
@@ -560,8 +590,10 @@ public sealed class ControlWorker : IAsyncDisposable
     {
         var isSafety = IsSafetyEvent(e);
         var writer = isSafety ? _safetyEvents.Writer : _userEvents.Writer;
+        MarkQueued();
         if (!writer.TryWrite(e))
         {
+            CompleteOne();
             // 两种失败形态必须分开（B1）：
             //  - 已停止：`_accepting == 0`（Writer 已 Complete，或 StopAsync 刚关闸）；
             //  - 队满：只有用户通道会满（安全通道无界）。
@@ -571,7 +603,6 @@ public sealed class ControlWorker : IAsyncDisposable
                 : ControlPostResult.QueueFull;
         }
 
-        MarkQueued();
         _signal.Release();
         return ControlPostResult.Accepted;
     }
@@ -699,11 +730,19 @@ public sealed class ControlWorker : IAsyncDisposable
             // 那会把"温度是否有效""有没有租约""能力是否支持"三条准入全部短路，
             // 于是温度坏了也能进手动（SDS §3.6 I1 的直接违反）。
             var ctx = new ControlContext(
-                CriticalTempsValid: Volatile.Read(ref _suspended) == 0 && Volatile.Read(ref _stalePosted) == 0 && _temps.IsSatisfied(_coordinator.State, now),
+                CriticalTempsValid: TemperaturesReady(_coordinator.State, now,
+                    initialEntry: e is EnterManualRequest && _coordinator is { Version: 0, LastTrigger: null }),
                 LeaseHeld: _leases.Current is not null,
                 CapabilitySupported: _capabilitySupported());
 
+            if (await KeepCoolingAsync(e, ct).ConfigureAwait(false)) return;
             var change = _coordinator.Handle(e, ctx);
+            if (change.RequiresFallback) Volatile.Write(ref _fallingBack, true);
+            if (change.From == ControlState.Manual && change.To != ControlState.Manual)
+            {
+                Volatile.Write(ref _verifiedOutput, false);
+                if (e is FirmwareTakeoverEvent && ManualChannel.HasValue) ClearFanRestriction();
+            }
 
             // 只读暴露（见 LastAdmissionRejection 的注释）：把准入拒绝串存下来供协议层回传。
             // 判据用前缀而不是"事件是 EnterManualRequest"：Locked 态的 EnterManualRequest 走
@@ -724,13 +763,11 @@ public sealed class ControlWorker : IAsyncDisposable
                 // RequiresAudit 也是 false —— 而"固件把控制权抢回去了"恰恰是最需要追溯的一件事
                 // （它意味着有人在 AOOSTARController 之外改了硬件，或者我们的写根本没生效）。
                 // 不写审计的话，现场只能看到"手动莫名其妙变回自动了"，没有任何线索指向固件。
-                Audit($"state-transition:from={change.From}:to={change.To}:reason={change.Reason}");
+                Audit($"state-transition:from={change.From}:to={change.To}:reason={change.Reason}:trigger={change.Trigger}:event={e.GetType().Name}");
             }
             else if (change.RequiresAudit)
             {
-                // 状态未变但必须留痕（例如 Auto 态收到回退失败：状态机什么都没做，
-                // 但"硬件侧有人失败了"这件事必须能被追溯）。
-                Audit("state-audit:reason=" + change.Reason + ":state=" + change.To);
+                Audit("state-audit:reason=" + change.Reason + ":state=" + change.To + ":event=" + e.GetType().Name);
             }
 
             if (change.RequiresFallback)
@@ -740,7 +777,8 @@ public sealed class ControlWorker : IAsyncDisposable
 
             if (change.To == ControlState.Manual && change.From != ControlState.Manual)
             {
-                await EnterManualAsync((e as EnterManualRequest)?.Channel, ct).ConfigureAwait(false);
+                var channel = e is UnlockRequest unlock ? unlock.Channel : (e as EnterManualRequest)?.Channel;
+                await EnterManualAsync(channel, ct).ConfigureAwait(false);
             }
             else if (change.To != ControlState.Manual)
             {
@@ -763,13 +801,10 @@ public sealed class ControlWorker : IAsyncDisposable
     }
 
     /// <summary>
-    /// 执行回退：成功<b>不投事件</b>（状态机已经迁移到 Locked/Auto），
-    /// 失败投一次 <see cref="FallbackFailedEvent"/>，由下一次 <c>Handle</c> 把
-    /// <c>ManualEntryBlocked</c> 置位（Locked 行的唯一入口，SDS §3.6 矩阵）。
+    /// Latch failed handoffs on the consumer before another queued request can enter Manual.
     /// </summary>
     private async Task RunFallbackAsync(CancellationToken ct)
     {
-        Volatile.Write(ref _fallingBack, true);
         try
         {
             FallbackOutcome outcome;
@@ -800,7 +835,12 @@ public sealed class ControlWorker : IAsyncDisposable
             if (!(outcome.Written && outcome.Verified))
             {
                 Audit("fallback-unverified:code=" + outcome.Error + ":written=" + outcome.Written);
-                Enqueue(new FallbackFailedEvent(_time.GetUtcNow()));
+                var failed = new FallbackFailedEvent(_time.GetUtcNow());
+                var locked = _coordinator.Handle(failed, default);
+                Volatile.Write(ref _state, (int)locked.To);
+                SyncStateStore();
+                AfterHandle?.Invoke(failed, locked);
+                Audit($"state-audit:reason={locked.Reason}:state={locked.To}:event={nameof(FallbackFailedEvent)}");
                 return;
             }
 
@@ -859,6 +899,7 @@ public sealed class ControlWorker : IAsyncDisposable
 
         // A previous fan's last target cannot serve as drift evidence for this channel.
         Interlocked.Exchange(ref _lastAppliedBits, NoAppliedBits);
+        Volatile.Write(ref _returnPending, false);
         Volatile.Write(ref _manualChannel, channel.Value);
 
         double? baseline = null;

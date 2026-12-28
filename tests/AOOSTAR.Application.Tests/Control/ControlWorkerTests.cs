@@ -30,6 +30,34 @@ public sealed class ControlWorkerTests
         Assert.Equal(ControlState.Locked, harness.Worker.State);
     }
 
+    [Theory]
+    [InlineData("healthy", true)]
+    [InlineData("cached", false)]
+    [InlineData("invalid", false)]
+    [InlineData("suspend", false)]
+    [InlineData("gap", false)]
+    public async Task OnlyCleanFirstEntryCanUseTwoFreshSamples(string scenario, bool permitted)
+    {
+        await using var h = new WorkerHarness(SafetyPolicy.Default);
+        await h.StartAsync();
+        if (scenario == "invalid") h.TickInvalid();
+        if (scenario == "suspend") { h.Worker.SetSuspended(true); h.Worker.SetSuspended(false); }
+        if (scenario == "gap") { h.TickValid(); h.Time.Advance(TimeSpan.FromSeconds(7)); }
+        h.TickValid();
+        if (scenario == "cached")
+        {
+            var cached = TestData.Frame(h.Time.GetUtcNow(), 52);
+            h.Time.Advance(TimeSpan.FromSeconds(1));
+            h.Temps.Record(h.Time.GetUtcNow(), cached);
+        }
+        else h.TickValid();
+        await h.Leases.AcquireAsync(h.SessionId, false, false, CancellationToken.None);
+        await h.PostAsync(new EnterManualRequest(true, h.Time.GetUtcNow()));
+        await h.DrainAsync();
+        Assert.Equal(permitted ? ControlState.Manual : ControlState.Auto, h.Worker.State);
+        Assert.False(h.Temps.IsSatisfied(ControlState.Locked, h.Time.GetUtcNow()));
+    }
+
     [Fact]
     public async Task SilenceBreaksAdmissionWindow()
     {
@@ -233,6 +261,69 @@ public sealed class ControlWorkerTests
         Assert.DoesNotContain(harness.Handled, handled => handled.Event is FallbackFailedEvent);
         Assert.False(harness.Coordinator.ManualEntryBlocked);
         Assert.Contains("fallback-verified", harness.AuditMessages);
+    }
+
+    [Fact]
+    public async Task FailedHandoffOnLeaseLossBlocksQueuedManualEntry()
+    {
+        var harness = new WorkerHarness();
+        harness.Fallback.Outcome = new FallbackOutcome(false, false, null, ErrorCode.WriteVerifyFailed);
+        await harness.StartAsync();
+        await harness.EnterManualAsync();
+        await harness.PostAsync(new LeaseLostEvent(harness.Time.GetUtcNow()));
+        await harness.PostAsync(new EnterManualRequest(true, harness.Time.GetUtcNow()));
+        await harness.DrainAsync();
+
+        Assert.Equal(ControlState.Locked, harness.Store.Snapshot.ControlState);
+        Assert.True(harness.Store.Snapshot.ManualEntryBlocked);
+        Assert.Contains(harness.AuditMessages, entry => entry.Contains("trigger=LeaseLost", StringComparison.Ordinal));
+        Assert.Single(harness.Handled, handled => handled.Event is FallbackFailedEvent);
+    }
+
+    [Fact]
+    public async Task VerifiedFallbackUnlockRequiresContinuousReadingsAndKeepsTheChosenChannel()
+    {
+        await using var h = new WorkerHarness(TestData.FastPolicy() with
+            { ManualUnlockValidDuration = TimeSpan.FromSeconds(30) });
+        await h.StartAsync();
+        await h.EnterManualAsync();
+        h.TickInvalid();
+        await h.PostAsync(new TempInvalidatedEvent([TestData.Cpu], h.Time.GetUtcNow()));
+        await h.DrainAsync();
+        Assert.False(h.Worker.CanRequestUnlock);
+        for (var i = 0; i < 30; i++) h.TickValid();
+        Assert.False(h.Worker.CanRequestUnlock);
+        h.TickValid();
+        Assert.True(h.Worker.CanRequestUnlock);
+        h.Capability = false;
+        Assert.False(h.Worker.CanRequestUnlock);
+        h.Capability = true;
+        h.Fan.Channels.Add(new FanChannel(2, "Second", 2, "Fan", 1, 100));
+        await h.Leases.AcquireAsync(h.SessionId, false, false, CancellationToken.None);
+        await h.PostAsync(new EnterManualRequest(true, h.Time.GetUtcNow()));
+        await h.DrainAsync();
+        Assert.Equal(ControlState.Locked, h.Worker.State);
+        await h.PostAsync(new UnlockRequest(true, h.Time.GetUtcNow()) { Channel = 2 });
+        await h.DrainAsync();
+        Assert.Equal(ControlState.Manual, h.Worker.State);
+        Assert.Equal(2, h.Worker.ManualChannel);
+        Assert.False(h.Worker.CanRequestUnlock);
+    }
+
+    [Fact]
+    public async Task StartupFailureLocksBeforeManualControl()
+    {
+        var harness = new WorkerHarness();
+        await harness.StartAsync();
+        await harness.PostAsync(new FallbackFailedEvent(harness.Time.GetUtcNow()));
+        await harness.DrainAsync();
+        harness.MakeTempsReady();
+        await harness.Leases.AcquireAsync(harness.SessionId, false, false, CancellationToken.None);
+        Assert.False(harness.Worker.CanRequestUnlock);
+        await harness.PostAsync(new UnlockRequest(true, harness.Time.GetUtcNow()));
+        await harness.DrainAsync();
+        Assert.Equal(ControlState.Locked, harness.Store.Snapshot.ControlState);
+        Assert.True(harness.Store.Snapshot.ManualEntryBlocked);
     }
 
     [Fact]
@@ -729,7 +820,7 @@ public sealed class ControlWorkerTests
     }
 
     [Fact]
-    public async Task Auto态收到回退失败会留痕但不改状态()
+    public async Task Auto态收到回退失败会留痕并锁定()
     {
         var harness = new WorkerHarness();
         await harness.StartAsync();
@@ -737,8 +828,8 @@ public sealed class ControlWorkerTests
         await harness.PostAsync(new FallbackFailedEvent(harness.Time.GetUtcNow()));
         await harness.DrainAsync();
 
-        Assert.Equal(ControlState.Auto, harness.Worker.State);
-        Assert.Contains(harness.AuditMessages, entry => entry.Contains("unexpected-fallback-failed", StringComparison.Ordinal));
+        Assert.Equal(ControlState.Locked, harness.Worker.State);
+        Assert.Contains(harness.AuditMessages, entry => entry.Contains("trigger=FallbackFailed", StringComparison.Ordinal));
     }
 
     [Fact]

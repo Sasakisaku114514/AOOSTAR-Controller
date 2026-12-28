@@ -122,6 +122,11 @@ internal static class Program
             // 静默安装从没写过注册表时，之前会直接落 zh-Hans，日文/法文用户第一次看到的就是中文。
             LoadStartupLanguage(uninstall);
         }
+        else
+        {
+            // The dry run also constructs the model and CPU menus.
+            InstallerText.Load(InstallerText.DefaultLang);
+        }
 
         int code;
         try
@@ -323,7 +328,7 @@ internal static class Program
             });
 
             return InstallWithUi(
-                "preview-install.cmd", "1.0.6", previewRoot, previewDecision, null, false);
+                "preview-install.cmd", "1.1.0", previewRoot, previewDecision, null, false);
         }
 
         string extractDir = Path.Combine(
@@ -2098,7 +2103,9 @@ internal static class Program
                 using var cpu = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
                 foreach (var key in new[] { "SystemProductName", "BaseBoardProduct", "SystemFamily" })
                 {
-                    var model = MachineCatalog.Devices.Detect((bios?.GetValue(key) as string) + " " + cpu?.GetValue("ProcessorNameString"));
+                    var processor = cpu?.GetValue("ProcessorNameString") as string;
+                    var product = FieldMachines.DisplayProduct(bios?.GetValue(key) as string, processor);
+                    var model = MachineCatalog.Devices.Detect(product + " " + processor);
                     if (model != MachineCatalog.TokenAuto) return model;
                 }
             }
@@ -2114,7 +2121,13 @@ internal static class Program
             items[0] = (MachineCatalog.TokenAuto, InstallerText.T("setup.field.model.auto"));
             int i = 1;
             foreach (var machine in MachineCatalog.ForPicker(DetectedModel.Value))
-                items[i++] = (machine.Token, machine.DisplayName);
+            {
+                var monitor = InstallerText.T("setup.field.model.viewOnly");
+                var status = machine.ViewOnly ? monitor : InstallerText.T("setup.field.model.supported");
+                if (machine.MonitorOnlyCpus is { Length: > 0 } exceptions)
+                    status = $"{status} · {string.Join(", ", exceptions)} {monitor}";
+                items[i++] = (machine.Token, $"{machine.DisplayName} · {status}");
+            }
             return items;
         }
 
@@ -2122,7 +2135,6 @@ internal static class Program
         // 其后 = MachineCatalog.CpusFor(当前机型)（auto = 全集聚合，具体机型 = 它自己的清单，other 恒末位）。
         // **静态初值是 auto 全集**：创建控件时按 CLI 预选机型重灌一次，此后每次机型变更重灌（RebuildCpuItems）。
         // 置灰项（FitState=Unavailable）照常入表——弹窗要画出灰字；可点性在 DropRowEnabled 里判。
-        // other 的 Label 直接用清单 DisplayName——安装器没有 UI 字典，中文兜底可接受（SDS v1.0 §5.1 明示）。
         // 置灰理由（NoteKey）不显示：本安装器文案全中文常量、无字典可查，灰字本身已传达"不可选"。
         private static (string Code, string Label)[] _cpuItems = BuildCpuItems(MachineModel.Auto);
 
@@ -2135,7 +2147,8 @@ internal static class Program
             for (int i = 0; i < cpus.Count; i++)
             {
                 // CPU 产品名（Ryzen AI 9 HX 370…）同理不翻译：型号即标识。
-                items[i + 1] = (cpus[i].Token, cpus[i].HardwareLabel); // i18n:ignore 产品名
+                items[i + 1] = (cpus[i].Token, cpus[i].Token == MachineCatalog.TokenOther
+                    ? InstallerText.T("setup.field.cpu.other") : cpus[i].HardwareLabel);
             }
             return items;
         }

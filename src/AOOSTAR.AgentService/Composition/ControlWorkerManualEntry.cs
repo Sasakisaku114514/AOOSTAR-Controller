@@ -18,6 +18,8 @@ internal interface IManualEntryControl
 {
     /// <summary>当前控制状态。</summary>
     ControlState State { get; }
+    bool CanUnlock { get; }
+    bool CanResumeLease => false;
 
     /// <summary>当前受手动控制的通道；不在 Manual 时为 <c>null</c>。</summary>
     int? ManualChannel { get; }
@@ -43,6 +45,8 @@ internal sealed class ControlWorkerEntryControl : IManualEntryControl
     }
 
     public ControlState State => _worker.State;
+    public bool CanUnlock => _worker.CanRequestUnlock;
+    public bool CanResumeLease => _worker.CanResumeLease;
 
     public int? ManualChannel => _worker.ManualChannel;
 
@@ -111,8 +115,13 @@ internal sealed class ControlWorkerManualEntry : IManualEntryRequestor
     }
 
     /// <inheritdoc />
-    public async ValueTask<ManualEntryResult> EnterAsync(int? channel, CancellationToken ct)
+    public bool CanUnlock => _control.CanUnlock;
+    public bool CanResumeLease => _control.CanResumeLease;
+
+    public async ValueTask<ManualEntryResult> EnterAsync(int? channel, bool unlock, CancellationToken ct)
     {
+        if (unlock ? !CanUnlock : _control.State == ControlState.Locked)
+            return ManualEntryResult.Rejected(ErrorCode.ControlUnavailable, "locked");
         // 已在该通道上：不投事件（状态机也只会回 already-manual），直接确认。
         if (_control.State == ControlState.Manual &&
             _control.ManualChannel is { } already &&
@@ -126,9 +135,11 @@ internal sealed class ControlWorkerManualEntry : IManualEntryRequestor
         // ——此时把上一次接管的遗留原因当成这一次的原因，是编造事实（宁可只回 timeout）。
         var rejectionBeforePost = _control.LastAdmissionRejection;
 
-        var posted = await _control
-            .PostAsync(new EnterManualRequest(UserConfirmed: true, _time.GetUtcNow()) { Channel = channel }, ct)
-            .ConfigureAwait(false);
+        var now = _time.GetUtcNow();
+        ControlEvent request = unlock
+            ? new UnlockRequest(UserConfirmed: true, now) { Channel = channel }
+            : new EnterManualRequest(UserConfirmed: true, now) { Channel = channel };
+        var posted = await _control.PostAsync(request, ct).ConfigureAwait(false);
 
         if (posted != ControlPostResult.Accepted)
         {

@@ -1,3 +1,4 @@
+using AOOSTAR.Application.State;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
@@ -17,7 +18,7 @@ using AOOSTAR.UI.Services.Localization;
 namespace AOOSTAR.UI.ViewModels;
 
 /// <summary>接管成功后才可应用曲线。拖动限制用于辅助输入，服务端仍独立检查温度、租约和曲线。</summary>
-public sealed class FanControlViewModel : ObservableObject, IDisposable
+public sealed partial class FanControlViewModel : ObservableObject, IDisposable
 {
     /// <summary>曲线点可拖动的最小温度间隔（℃）：小于它两点会落在同一像素上，无法用手指分开。</summary>
     /// <remarks>
@@ -102,13 +103,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     // 页脚反馈端口（可空：单测与无壳层场景不注入）。所有写入都从 BusyText/FeedbackText
     // 的 setter 走这里，页面不必逐处记得"这句也要上页脚"。
     private readonly IPageFooter? _footer;
-    /// <summary>待处理的租约丢失文案（<b>boxed <see cref="L10n"/></b>）。</summary>
-    /// <remarks>
-    /// 装箱不是随手：这条通道跨线程（续租循环 → UI 节拍），要用 <c>Interlocked</c>/<c>Volatile</c>
-    /// 才能保证可见性，而它们的泛型重载约束是 <c>class</c>——<c>L10n</c> 是 <c>readonly record struct</c>，
-    /// 不装箱就用不了这两个原语。每次租约丢失只发生一次装箱，代价可以忽略。
-    /// </remarks>
-    private object? _pendingLeaseLost;
 
     /// <summary>是否已释放（N35：关窗后不再响应租约事件）。</summary>
     private bool _disposed;
@@ -312,9 +306,9 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         _profileStore = profileStore ?? new JsonFileFanCurveProfileStore();
         _footer = footer;
 
-        TakeoverCommand = new DelegateCommand(() => TakeoverAsync(), () => CanTakeover);
+        TakeoverCommand = new DelegateCommand(() => SetPresetOrTakeoverAsync("balanced"), () => CanTakeover);
         ReturnCommand = new DelegateCommand(() => ReturnToFirmwareAsync(), () => CanReturn);
-        ApplyCurveCommand = new DelegateCommand(() => ApplyCurveAsync(), () => CanAdjust);
+        ApplyCurveCommand = new DelegateCommand(() => ApplyCurveAsync(), () => CanEditPoints);
         AddPointCommand = new DelegateCommand(() => { AddPoint(); return Task.CompletedTask; }, () => CanAddPoint);
         RemovePointCommand = new DelegateCommand(() => { RemovePoint(); return Task.CompletedTask; }, () => CanRemovePoint);
         // 快捷档位是"入口"而不是"接管之后的内部操作"：未接管时点它，先接管再应用该档。
@@ -369,6 +363,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         var saved = ReadSavedCurve();
         if (saved is not null)
         {
+            TemplateLevel = MatchingPreset(saved) ?? "";
             _savedCurve = saved;
             _replayPending = true;
             ApplyPointsToEditor(saved);
@@ -510,6 +505,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             }
 
             // 先写名称再载入点集：脏标记同时比较名称，顺序反了会出现一次"刚载入就变脏"的闪动。
+            TemplateLevel = "";
+            EditorRevision++;
             ProfileName = value.Name;
             ApplyPointsToEditor(value.Points);
             CaptureEditorBaseline();
@@ -1071,7 +1068,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>接管是否可点。</summary>
-    public bool CanTakeover => !App.ReadOnly && IsAvailable && !IsManual && !_busy;
+    internal bool CanUnlockFan { get; private set; }
+    public bool CanTakeover => !App.ReadOnly && (IsAvailable || CanUnlockFan) && !IsManual && !_busy;
 
     /// <summary>调档/应用/交还是否可点。</summary>
     public bool CanAdjust => IsAvailable && CanReturn;
@@ -1108,10 +1106,42 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
     /// <summary>快捷档位是否可点：只要风扇可写、没有正在跑的操作。</summary>
     /// <remarks>不要求已接管——未接管时点档位会先接管（见 <see cref="SetPresetOrTakeoverAsync"/>）。</remarks>
-    public bool CanPickPreset => !App.ReadOnly && IsAvailable && !_busy;
+    public bool CanPickPreset => !App.ReadOnly && !_busy && (IsAvailable || CanUnlockFan);
+    internal long PresetGeneration { get; private set; }
+    internal bool ControlBusy => _busy || Recovering;
+    private bool _awaitingFan;
+    private bool _protectiveCooling;
+    internal bool PowerRestricted => _awaitingFan || _protectiveCooling ||
+        IsProtected && !(CanUnlockFan && _lockedForSensorLoss);
+    internal bool CanRetestCooling => _protectiveCooling && !IsProtected && CanAdjust && _fan.IsLeaseHeld;
+    internal bool CanPreparePower => CanRetestCooling || (!_protectiveCooling && CanPickPreset &&
+        (CanUnlockFan || (_awaitingFan && !IsProtected)));
+    private bool _lockedForSensorLoss;
 
     /// <summary>曲线点是否可编辑（只在手动态：自动态下服务端会拒绝一切写）。</summary>
-    public bool CanEditPoints => CanAdjust;
+    public bool CanEditPoints => CanAdjust && TemplateLevel.Length == 0;
+    internal string TemplateLevel { get; private set; } = "balanced";
+    internal long EditorRevision { get; private set; }
+    internal bool ShowsAppliedCustom => IsManual && ActivePreset.Length == 0 && !_replayPending &&
+        _savedCurve is { } curve && PointsEqual(curve, CurrentCurvePoints());
+
+    internal bool CopyTemplate(string level)
+    {
+        if (!CanAdjust || TemplateFor(level) is not { } template) return false;
+        LoadTemplate(template, "");
+        return true;
+    }
+
+    private void LoadTemplate(FanCurvePreset template, string level)
+    {
+        SelectedProfile = null;
+        ProfileName = "";
+        TemplateLevel = level;
+        EditorRevision++;
+        ApplyPointsToEditor(template.Points);
+        CaptureEditorBaseline();
+        SetProfileStatus(L10n.Of("S.Fan.Profile.CapacityHint", ("max", FanCurveProfileLibrary.MaxProfiles)));
+    }
 
     /// <summary>加点是否可点：手动态且未到点数上限。</summary>
     /// <remarks>
@@ -1148,8 +1178,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
     internal Task ReadForTrayAsync(CancellationToken ct) => RefreshCoreAsync(ct, allowReplay: false);
     internal ControlState? ReportedOwner { get; private set; }
-    internal bool TrayReady => !_refreshing && _freshWritable && ReportedOwner.HasValue &&
-        (ReportedOwner == ControlState.Auto || IsManual && _fan.IsLeaseHeld);
+    internal bool TrayReady => !_refreshing && (CanUnlockFan ||
+        _freshWritable && (_awaitingFan && CanTakeover || ReportedOwner == ControlState.Auto || IsManual && _fan.IsLeaseHeld));
     private bool _freshWritable;
 
     private async Task RefreshCoreAsync(CancellationToken ct, bool allowReplay)
@@ -1168,16 +1198,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             // 让"过期"与"新消息"在同一拍里按先后顺序落地。
             ExpireReceiptFeedback(_clock());
 
-            // 先消费租约丢失：它可能来自后台续租循环，必须在读状态之前落到界面上，
-            // 否则一次"控制权已丢"会被后面（可能失败的）状态读取吞掉。
-            var pendingLeaseLost = Interlocked.Exchange(ref _pendingLeaseLost, null);
-            if (pendingLeaseLost is L10n leaseLostMessage)
-            {
-                // 租约被收走 ≠ 服务端回到 Auto：它可能被另一个实例接手。策略只能说"不知道"。
-                ExitManualUnknownStrategy(leaseLostMessage);
-            }
-
             var state = await _states.ReadAsync(ct).ConfigureAwait(true);
+            CanUnlockFan = false;
             if (state.Status == UiReadStatus.NotConnected)
             {
                 ApplyNotConnected();
@@ -1194,11 +1216,25 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
             // 读到状态 = 连接在（后续任何一个分支都不再改这一格，只有 NotConnected 会把它置假）。
             IsConnected = true;
-            ReportedOwner = dto.ControlState;
-            IsProtected = dto.SafeMode || dto.ControlState == ControlState.Locked;
+            var awaitingFan = _awaitingFan = dto.DegradedReason == ControlSnapshot.PendingFan;
+            var protectiveCooling = _protectiveCooling = dto.DegradedReason == ControlSnapshot.CoolingOverride;
+            ReportedOwner = awaitingFan ? null : dto.ControlState;
+            var wasProtected = IsProtected;
+            _lockedForSensorLoss = dto.LastTrigger == FallbackTrigger.TemperatureInvalid;
+            IsProtected = dto.SafeMode || dto.ManualEntryBlocked || dto.ControlState == ControlState.Locked;
             if (IsProtected)
             {
-                var reason = L10n.Of(dto.SafeMode ? "S.Fan.Status.SafeMode" : "S.Fan.Status.Locked");
+                if (await TryResumeTemperatureAsync(dto, allowReplay, ct).ConfigureAwait(true))
+                {
+                    await RefreshRpmAsync(ct).ConfigureAwait(true);
+                    return;
+                }
+                ForgetChoice();
+                CanUnlockFan = dto is { ControlState: ControlState.Locked, SafeMode: false, ManualEntryBlocked: false, CanUnlockFan: true }
+                    && (dto.Lease is null || (dto.Lease.Holder == "self" && _fan.IsLeaseHeld));
+                var reason = L10n.Of(dto.ManualEntryBlocked ? "S.Fan.Status.RestoreUnverified" :
+                    dto.SafeMode ? "S.Fan.Status.SafeMode" :
+                    CanUnlockFan ? "S.Fan.Status.UnlockReady" : "S.Fan.Status.Locked");
                 IsAvailable = false;
                 _transientFailureStreak = 0;
                 _capabilityChecked = false;
@@ -1208,12 +1244,15 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
                 ActivePreset = string.Empty;
                 SetStrategy(null);
                 SetMode(L10n.Of(dto.SafeMode ? "S.Error.SafeMode" : "S.Fan.Mode.Locked"));
+                SetFeedback(reason, armReceipt: false);
                 SetStatus(reason);
                 // 锁定只禁止控制。温度和转速仍来自只读采样，不保留保护前的旧值。
                 await RefreshRpmAsync(ct).ConfigureAwait(true);
                 return;
             }
 
+            if (_temperaturePause is not null) ForgetChoice();
+            if (wasProtected) ClearFeedback();
             SetMode(ModeMessage(dto.ControlState));
             await EnsureCapabilityAsync(ct).ConfigureAwait(true);
             if (!_capabilitySupported)
@@ -1246,6 +1285,12 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             // 服务端已 Manual 且租约在本连接手上：认领为手动态。
             // 这条专门服务"重启后重放"——重放的前提是"服务端确实还在软件控制下"，
             // 只凭界面自己的 IsManual 会把"别人在手动控制"也当成自己的状态。
+            if (NeedsRecoveryCheck && await TryResumeAsync(dto, allowReplay, ct).ConfigureAwait(true))
+            {
+                await RefreshRpmAsync(ct).ConfigureAwait(true);
+                return;
+            }
+
             if (!IsManual && dto.ControlState == ControlState.Manual && _fan.IsLeaseHeld)
             {
                 IsManual = true;
@@ -1278,8 +1323,16 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
             // 这一拍读到了服务端状态 = 瞬态失败链断了：计数清零，并把上一拍可能降级的「—」补回来。
             // 放在状态协调之后：只有这一拍最终的"谁在管"已经确定，才知道该补成哪句话。
+            if (awaitingFan || protectiveCooling)
+            {
+                var mode = L10n.Of(awaitingFan ? "S.Fan.Status.PendingFan" : "S.Fan.Status.CoolingOverride");
+                SetMode(mode);
+                if (_writable) SetStatus(mode);
+                if (awaitingFan) SetStrategy(null);
+            }
+
             _transientFailureStreak = 0;
-            if (_strategyMessage is null)
+            if (!awaitingFan && _strategyMessage is null)
             {
                 SetStrategy(ResolveStrategyAfterSuccessfulRead(dto.ControlState));
             }
@@ -1287,10 +1340,20 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             await RefreshRpmAsync(ct).ConfigureAwait(true);
 
             // 重启后重放：只在 Manual 时做（Auto 下服务端必拒，重放只会制造一条假失败）。
-            if (allowReplay && IsManual && _replayPending && _savedCurve is { } saved)
+            if (allowReplay && !_busy && IsManual && _replayPending && _savedCurve is { } saved)
             {
                 _replayPending = false;
-                await ApplyCurveCoreAsync(saved, fromReplay: true, ct).ConfigureAwait(true);
+                // Older versions could persist an unmodified preset through the custom Apply button.
+                if (MatchingPreset(saved) is { } level)
+                {
+                    await ApplyPresetCoreAsync(level, ct);
+                }
+                else
+                {
+                    SetBusy(L10n.Of("S.Fan.Busy.ApplyingCurve"));
+                    try { await ApplyCurveCoreAsync(saved, fromReplay: true, ct).ConfigureAwait(true); }
+                    finally { ClearBusy(); }
+                }
             }
         }
         catch (OperationCanceledException)
@@ -1317,6 +1380,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var unlock = CanUnlockFan;
+        ForgetChoice();
         SetBusy(L10n.Of("S.Fan.Busy.TakingOver"));
         try
         {
@@ -1347,7 +1412,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            var takeover = await _fan.TakeoverAsync(channel: null, ct).ConfigureAwait(true);
+            var takeover = await _fan.TakeoverAsync(channel: null, ct, unlock).ConfigureAwait(true);
             if (takeover.Status == UiReadStatus.NotConnected)
             {
                 ApplyNotConnected();
@@ -1363,11 +1428,18 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             }
 
             var result = takeover.Value!;
+            if (unlock)
+            {
+                CanUnlockFan = false;
+                IsProtected = false;
+                IsAvailable = true;
+                SetStatus(null);
+            }
             _channel = result.Channel;
             ApplyRange(result.MinPercent, result.MaxPercent);
 
             IsManual = true;
-            ActivePreset = "balanced"; // 服务端 takeover 固定落平衡档（U8），芯片高亮如实跟随
+            ActivePreset = string.Empty;
             SetMode(L10n.Of("S.Fan.Mode.Manual"));
 
             // 接过控制权但还没下发过任何曲线：这时服务端仍按上一份策略在跑，
@@ -1401,27 +1473,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         await ApplyCurveCoreAsync(CurrentCurvePoints(), fromReplay: false, ct).ConfigureAwait(true);
     }
 
-    /// <summary>下发三档快捷模板（<c>fan.preset</c>）：先把模板点集套进编辑器，再交给服务端。</summary>
-    /// <remarks>
-    /// <para>
-    /// 先套点集是为了"模板只是起点"——用户点完模板可以继续拖改，再按"应用曲线"变成自定义曲线。
-    /// 服务端那一步仍走 <c>fan.preset</c>（出厂六点表在服务端，避免两套点集口径）。
-    /// </para>
-    /// <para>
-    /// <b>失败要把编辑器还回原样</b>（B4）：点模板是一次"先改界面、再写硬件"的两段动作，
-    /// 请求被拒时如果编辑器停留在模板上，屏幕会显示一条服务端从未接受的曲线——用户以为已经切过去了。
-    /// 因此套模板之前先快照点集，失败就套回并重画（只回滚点集，名称与库选中项不属于这次动作）。
-    /// </para>
-    /// </remarks>
-    /// <param name="level">档位（<c>silent</c> / <c>balanced</c> / <c>performance</c>）。</param>
-    /// <param name="ct">取消。</param>
-    /// <summary>快捷档位入口：未接管时先接管，再应用该档。</summary>
-    /// <param name="level">协议档位词（<c>silent</c> / <c>balanced</c> / <c>performance</c>）。</param>
-    /// <remarks>
-    /// <b>为什么合成一个入口</b>：用户点"性能"的意图是"现在就给我性能"，不是"先去别处接管"。
-    /// 旧实现把这两步拆成两颗按钮，固件态下档位灰掉，用户只能先按「接管风扇」——而它固定落平衡档，
-    /// 于是想用性能档的人要多点一次并看到中间态。这里把"接管 + 应用"连成一次动作。
-    /// </remarks>
+    /// <summary>点选档位即授权本次接管，失败时交还新取得的控制权。</summary>
     public async Task SetPresetOrTakeoverAsync(string level, CancellationToken ct = default)
     {
         if (!CanPickPreset)
@@ -1429,7 +1481,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var newlyAcquired = !IsManual;
         if (!IsManual)
         {
             await TakeoverAsync(ct).ConfigureAwait(true);
@@ -1441,26 +1492,20 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             }
         }
 
-        await ApplyPresetCoreAsync(level, rollbackOnFailure: newlyAcquired, ct).ConfigureAwait(true);
+        await ApplyPresetCoreAsync(level, ct).ConfigureAwait(true);
     }
 
     public Task SetPresetAsync(string level, CancellationToken ct = default) =>
-        ApplyPresetCoreAsync(level, false, ct);
+        ApplyPresetCoreAsync(level, ct);
 
-    private async Task ApplyPresetCoreAsync(string level, bool rollbackOnFailure, CancellationToken ct)
+    private async Task ApplyPresetCoreAsync(string level, CancellationToken ct)
     {
         if (!CanAdjust)
         {
             return;
         }
 
-        // 快照必须早于 ApplyPointsToEditor：晚一行就拍到模板自己了，回滚等于没回滚。
-        var snapshot = SnapshotPoints();
-
-        if (TemplateFor(level) is { } template)
-        {
-            ApplyPointsToEditor(template.Points);
-        }
+        if (TemplateFor(level) is not { } template) return;
 
         SetBusy(L10n.Of("S.Fan.Busy.SwitchingPreset", ("preset", PresetNameL10n(level))));
         try
@@ -1468,7 +1513,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             var result = await _fan.SetPresetAsync(level, ct).ConfigureAwait(true);
             if (result.Status == UiReadStatus.NotConnected)
             {
-                RestoreEditorPoints(snapshot);
 
                 // 顺序不能反：ApplyNotConnected 会把状态行清空（它描述的是"整页没接线"），
                 // 先写文案再调它等于刚说一句就自己擦掉——"曲线未改动"这句必须留在屏幕上。
@@ -1479,15 +1523,14 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
             if (!result.IsOk)
             {
-                RestoreEditorPoints(snapshot);
                 SetFeedback(
                     L10n.Of("S.Fan.Feedback.PresetFailedUnsaved", ("reason", PresetFailureMessage(result.Failure))),
                     armReceipt: false);
                 return;
             }
 
-            rollbackOnFailure = false;
             var preset = result.Value!;
+            _awaitingFan = false;
             ApplyPercentPair(preset.Applied, preset.Effective);
 
             // 预设也是一条"已下发"的曲线：映射行不能因为用户按的是档位而不是「应用曲线」
@@ -1506,7 +1549,11 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             _savedCurve = null;
             _replayPending = false;
             _curveStore.Clear();
+            LoadTemplate(template, level);
             ActivePreset = level;
+            UiLog.Write("fan.preset", "applied level=" + level);
+            ConfirmChoice(level, null);
+            PresetGeneration++;
 
             ShowReceipt(L10n.Of(
                 "S.Fan.Feedback.PresetSwitched",
@@ -1515,44 +1562,15 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            // 切页中断 = 请求没写完：编辑器同样不能停在一条"看起来已生效"的模板上。
-            RestoreEditorPoints(snapshot);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            RestoreEditorPoints(snapshot);
             SetFeedback(
                 L10n.Of("S.Fan.Feedback.PresetFailedUnsaved", ("reason", UiText.Sanitize(ex.Message))),
                 armReceipt: false);
         }
         finally
         {
-            if (rollbackOnFailure && IsManual)
-            {
-                try
-                {
-                    var undo = await _fan.ReturnToFirmwareAsync(_channel, CancellationToken.None).ConfigureAwait(true);
-                    if (undo.IsOk && undo.Value!.Changed)
-                    {
-                        IsManual = false;
-                        ActivePreset = string.Empty;
-                        _channel = null;
-                        SetMode(L10n.Of("S.Fan.Mode.AutoFirmware"));
-                        SetStrategy(FirmwareStrategy);
-                    }
-                    else
-                    {
-                        await _fan.ReleaseLeaseAsync(CancellationToken.None).ConfigureAwait(true);
-                        ApplyNotConnected();
-                        SetFeedback(L10n.Of("S.Fan.Feedback.ReturnFailedNoConnection"), false);
-                    }
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    ApplyNotConnected();
-                    SetFeedback(RawReasonFailed("S.Fan.Feedback.ReturnFailed", ex.Message), false);
-                }
-            }
             ClearBusy();
         }
     }
@@ -2635,6 +2653,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             return;
         }
 
+        EditorRevision++;
         ProfileName = target.Name;
         ApplyPointsToEditor(target.Points);
 
@@ -2693,6 +2712,16 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
     private async Task ApplyCurveCoreAsync(IReadOnlyList<FanCurvePoint> points, bool fromReplay, CancellationToken ct)
     {
+        if (!fromReplay)
+        {
+            if (!CanEditPoints) return;
+            if (MatchingPreset(points) is not null)
+            {
+                SetFeedback(L10n.Of("S.Fan.TemplateUnchanged"), armReceipt: false);
+                return;
+            }
+        }
+
         // 前端也过一遍服务端同一入口的校验：不合法的曲线不必发出去（省一次必然被拒的往返）。
         if (!FanCurve.TryCreate(
                 FanCurvePresets.ProductionLimits,
@@ -2756,6 +2785,8 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             // 只有真正被服务端接受的点集才落盘：存下一份"未生效"的曲线会让下次启动
             // 自动重放一条服务端从未接受过的配置。
             _savedCurve = curve.Points;
+            ActivePreset = string.Empty;
+            ConfirmChoice(string.Empty, curve.Points);
             if (!fromReplay && !PointsEqual(CurrentCurvePoints(), curve.Points))
                 ApplyPointsToEditor(curve.Points);
             _curveStore.Write(curve.Points);
@@ -2767,7 +2798,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
             UiLog.Write(
                 "fan.curve",
-                "成功 count=" + (applied.Applied?.ToString("F0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")
+                (fromReplay ? "restored duty=" : "applied duty=") + (applied.Applied?.ToString("F0", System.Globalization.CultureInfo.InvariantCulture) ?? "-")
                 + "% readback=" + (applied.Effective?.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) ?? "-"));
 
             // 用户可见文案只回答"成没成"；百分比与读回是排障数据，进诊断报告。
@@ -2800,6 +2831,11 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>协议词的档位 → 出厂预设（点集来源只有 <see cref="FanCurvePresets"/> 一处）。</summary>
+    private static string? MatchingPreset(IReadOnlyList<FanCurvePoint> points) =>
+        PointsEqual(points, FanCurvePresets.Aggressive.Points) ? "performance" :
+        PointsEqual(points, FanCurvePresets.Standard.Points) ? "balanced" :
+        PointsEqual(points, FanCurvePresets.Quiet.Points) ? "silent" : null;
+
     private static FanCurvePreset? TemplateFor(string level) => level switch
     {
         "silent" => FanCurvePresets.Quiet,
@@ -2966,10 +3002,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
         if (failureReason is not null)
         {
-            // 「未完成」而不是「失败」：最终失败路径已把租约还回去，服务端会因 LeaseLost
-            // 自动回固件，但回到 Auto 有先后——文案不承诺时点，只说结果没达成。
-            // reason 为空时 `FanReasonText.Describe(null)` 给空串，直接嵌进去会渲染成
-            // "自动接管未完成：（可在上方手动接管）"——括号前什么都没有。用既有的兜底键补一句话。
             SetFeedback(
                 L10n.Of("S.Fan.Feedback.AutoTakeoverFailed",
                     ("reason", string.IsNullOrEmpty(failureReason)
@@ -2983,6 +3015,9 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         // 此刻真正在跑的就是那一档，写"固件控制"是在说反话。
         // 名字走档位映射而不是硬写中文：同一条 balanced 只能有一个名字，否则预设按钮与
         // 自动接管会给出两个互不相干的策略名（风扇侧词表是 安静/平衡/性能，见 FanCurvePresets）。
+        ActivePreset = FanAutoTakeover.PresetLevel;
+        if (!_replayPending && TemplateFor(ActivePreset) is { } template) LoadTemplate(template, ActivePreset);
+        ConfirmChoice(ActivePreset, null);
         SetStrategy(StrategyForPreset(FanAutoTakeover.PresetLevel) ?? ManualNoCurveStrategy);
 
         // 2026-11-30 用户裁决：接管成功不再弹一行提示——它是后台动作，
@@ -3009,6 +3044,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
             return;
         }
 
+        ForgetChoice();
         SetBusy(L10n.Of("S.Fan.Busy.ReturningToFirmware"));
         try
         {
@@ -3274,6 +3310,7 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
     {
         // 记下退出原因：若此刻正在编辑，OnLeftManual 要在它后面接"改动未保存"合成一句
         // （IsManual 的 setter 在 true→false 时调用 OnLeftManual，拿不到这里的实参）。
+        ForgetChoice();
         _lastExitFeedback = feedback;
 
         // 主动交还（用户在页面上点的）= 成功回执，5 s 自消；被动丢权（租约被别人接走 /
@@ -3314,13 +3351,13 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
 
     internal async Task ApplyDraftAsync(IReadOnlyList<FanCurvePoint> points, CancellationToken ct)
     {
-        if (!CanAdjust || !AcceptsDraft(points)) return;
+        if (!CanEditPoints || !AcceptsDraft(points)) return;
         await ApplyCurveCoreAsync(points, fromReplay: false, ct);
     }
 
     internal bool SetProfileDraft(IReadOnlyList<FanCurvePoint> points)
     {
-        if (!CanAdjust || !AcceptsDraft(points)) return false;
+        if (!CanEditPoints || !AcceptsDraft(points)) return false;
         ApplyPointsToEditor(points);
         return true;
     }
@@ -3340,13 +3377,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         RefreshCurveVisuals();
         RefreshCommands();
     }
-
-    /// <summary>把编辑器点集还原到快照（B4：预设请求失败时，屏幕不能停在一条没被接受的曲线上）。</summary>
-    /// <remarks>
-    /// 重画与脏标记都在 <see cref="ApplyPointsToEditor"/> 末尾的 <see cref="RefreshCurveVisuals"/> 里，
-    /// 这里不再单独调一次——两次换 <c>CurvePolyline</c> 实例只会让绑定白算一遍。
-    /// </remarks>
-    private void RestoreEditorPoints(IReadOnlyList<FanCurvePoint> snapshot) => ApplyPointsToEditor(snapshot);
 
     /// <summary>编辑器当前点集（交给服务端的唯一形态）。</summary>
     public IReadOnlyList<FanCurvePoint> CurrentCurvePoints() =>
@@ -3516,20 +3546,6 @@ public sealed class FanControlViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    /// <summary>
-    /// 租约丢失（<b>可能来自续租循环的后台线程</b>）。
-    /// </summary>
-    /// <remarks>
-    /// 这里只记下原因，不碰任何绑定属性：改属性会触发 <c>PropertyChanged</c>，而 WPF 要求它发生在
-    /// UI 线程。把"记录"与"上屏"分开之后，真正的界面更新统一落在 1 s 节拍的
-    /// <see cref="RefreshAsync"/> 里——那里天然在 UI 线程，也不需要在视图模型里持有调度器。
-    /// </remarks>
-    private void OnLeaseLost(object? sender, LeaseLostEventArgs e) =>
-        // reason 仍是服务层给的渲染快照（A2 才把它变成 code+参数），这里只保证**外层**可翻译：
-        // 外层留在代码里，切到英文后这一句就永远是中文，而它恰恰是"控制权丢了"的唯一提示。
-        Volatile.Write(
-            ref _pendingLeaseLost,
-            (object?)L10n.Of("S.Fan.Feedback.LeaseLostWithReason", ("reason", e.Reason)));
 
     /// <summary>
     /// 解除对风扇数据源的全部订阅（N35）。

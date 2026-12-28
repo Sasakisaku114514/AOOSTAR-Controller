@@ -57,6 +57,9 @@ public sealed record MachineCpu(string Token, string DisplayName, CpuFitState Fi
 /// <param name="Cpus">该机型的 CPU 清单（顺序即界面顺序，<c>other</c> 恒在末位）。</param>
 public sealed record MachineOption(string Token, string DisplayName, IReadOnlyList<MachineCpu> Cpus)
 {
+    public bool ViewOnly => MachineCatalog.ViewOnly(Token);
+    public string[] MonitorOnlyCpus => ViewOnly ? [] : Cpus
+        .Where(c => MachineCatalog.ViewOnly(Token, c.Token)).Select(c => c.DisplayName).ToArray();
     public string[] Aliases { get; init; } = [];
     public string CpuList => string.Join(" / ", Cpus.Where(c => c.Token != MachineCatalog.TokenOther).Select(c => c.DisplayName));
     public string HardwareList => string.Join("\n", Cpus.Where(c => c.Token != MachineCatalog.TokenOther).Select(c => c.HardwareLabel));
@@ -84,7 +87,12 @@ public static class MachineCatalog
 
     /// <summary>目录注册顺序固定，选择界面优先显示本机。</summary>
     public static DeviceRegistry Devices { get; } = new(new GemBranch(), new MacoBranch(), new GFlipBranch(),
-        new ProductBranch("mini"), new ProductBranch("ai"), new ProductBranch("gaming"));
+        new ProductBranch("mini"), new ProductBranch("ai"), new ProductBranch("gaming"), new ProductBranch("inventory"));
+    public static bool ViewOnly(string token, string? cpuToken = null) =>
+        token is "gody" or "godz" or "aoostarintel" or "gem12intel" ||
+        Devices.BranchFor(token)?.Id == "inventory" ||
+        cpuToken is "n100" or "n150" or "1235u" or "5825u" or "125h" or "155h" or "12900hk" or "13900h" or "7435hs" or "7940hx";
+
     public static IReadOnlyList<MachineOption> All => Devices.Models;
 
     public static IEnumerable<MachineOption> ForPicker(string? detected) =>
@@ -328,6 +336,8 @@ internal sealed class GemBranch : IDeviceBranch
             new MachineCpu("6900hx", "6900HX", CpuFitState.Available, null),
             new MachineCpu("8745hs", "8745HS", CpuFitState.Available, null),
             new MachineCpu("8945hs", "8945HS", CpuFitState.Available, null),
+            new MachineCpu("pro8845hs", "PRO 8845HS", CpuFitState.Available, null),
+            new MachineCpu("5825u", "5825U", CpuFitState.Available, null),
             new MachineCpu(MachineCatalog.TokenOther, "其他", CpuFitState.Available, null),
         ]),
         new("gem12max", "GEM12 Max",
@@ -339,6 +349,7 @@ internal sealed class GemBranch : IDeviceBranch
         ]),
         new("gem12plus", "GEM12+",
         [
+            new MachineCpu("8845hs", "8845HS", CpuFitState.Available, null),
             new MachineCpu("pro8845hs", "Pro8845HS", CpuFitState.Available, null),
             new MachineCpu("pro8945hs", "Pro8945HS", CpuFitState.Available, null),
             new MachineCpu(MachineCatalog.TokenOther, "其他", CpuFitState.Available, null),
@@ -368,6 +379,7 @@ internal sealed class MacoBranch : IDeviceBranch
         ]),
         new("maco", "MACO",
         [
+            new MachineCpu("7735u", "7735U", CpuFitState.Available, null),
             new MachineCpu("h255", "H255", CpuFitState.Available, null),
             new MachineCpu("pro8845hs", "Pro8845HS", CpuFitState.Available, null),
             new MachineCpu("pro8945hs", "Pro8945HS", CpuFitState.Available, null),
@@ -422,7 +434,8 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
 
     private static MachineOption Item(string token, string name, string[] processors, params string[] aliases) =>
         new(token, name, processors.Select(c => new MachineCpu(c.Replace("+", "").ToLowerInvariant(),
-            c, CpuFitState.Available, null)).Append(new(MachineCatalog.TokenOther, "其他", CpuFitState.Available, null)).ToArray())
+            c == "Pro8845HS" ? "PRO 8845HS" : c, CpuFitState.Available, null))
+            .Append(new(MachineCatalog.TokenOther, "其他", CpuFitState.Available, null)).ToArray())
         { Aliases = aliases };
 
     public IReadOnlyList<MachineOption> Models { get; } = id switch
@@ -430,22 +443,36 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
         "mini" =>
         [
             Item("gem12intel", "GEM12 Intel", ["12900HK", "13900H"], "GEM12+ Intel", "GEM12 Plus Intel"),
+            Item("gem12pro", "GEM12 Pro", ["8845HS", "Pro8845HS"]),
             Item("gem12promax", "GEM12 Pro Max", ["8845HS"], "GEM12 ProMax"),
-            Item("gem12pluspro", "GEM12+ Pro", ["Pro8845HS"], "GEM12 Plus Pro"),
-            Item("gem10", "GEM10", ["6800H", "7735HS", "7840HS", "7940HS", "N100"]),
-            Item("n1pro", "N1 Pro", ["N150"]),
+            Item("gem12pluspro", "GEM12+ Pro", ["8845HS", "Pro8845HS"], "GEM12 Plus Pro"),
+            Item("gem10", "GEM10", ["6800H", "7735H", "7735HS", "7840HS", "7940HS", "N100"]),
         ],
         "ai" =>
         [
             Item("gt37", "GT37", ["HX370"], "GT37 AI370"),
             Item("nex395", "NEX 395", ["Max+395"], "NEX AI 395"),
             Item("nex395s", "NEX 395S", ["Max+395S"], "NEX AI 395S"),
-            Item("work", "WORK AI PC", ["H255", "HX470"], "WORK"),
+            Item("work", "WORK AI PC", ["H255", "HX470", "7735U"], "WORK"),
         ],
         "gaming" =>
         [
             Item("gody", "GOD Y", ["7940HX"], "游刃Y"),
-            Item("godz", "GOD Z", ["7435HS"]),
+            Item("godz", "GOD Z", ["7435HS"], "GODZ 7435H"),
+        ],
+        "inventory" =>
+        [
+            Item("god77", "GOD77", ["7735HS"]),
+            Item("god78", "GOD78", ["7840HS"]),
+            Item("god88", "GOD88", ["8845HS"]),
+            Item("r1", "R1", ["N100", "N150"]),
+            Item("r7", "R7", ["5700U", "5825U"]),
+            Item("wtrpro", "WTR Pro", ["N100", "N150", "5825U"]),
+            Item("wtrmaxamd", "WTR Max AMD", ["8845HS", "Pro8845HS"]),
+            Item("wtrmaxintel", "WTR Max Intel", ["1235U"]),
+            Item("mn58", "MN58", ["5800U"]),
+            Item("g5", "G5", ["5825U"]),
+            Item("ta95x3d", "TA95X3D", ["9955HX3D"]),
         ],
         _ => throw new ArgumentException(nameof(id))
     };
@@ -471,18 +498,37 @@ internal sealed class ProductBranch(string id) : IDeviceBranch
     public string? Detect(string product)
     {
         var keys = ProductKeys(product);
+        if (Id == "inventory")
+        {
+            if (keys.Contains("wtrpro")) return "wtrpro";
+            if (keys.Contains("wtrmax"))
+            {
+                if (keys.Contains("1235u") || keys.Contains("intel")) return "wtrmaxintel";
+                if (keys.Contains("8845hs") || keys.Contains("pro8845hs") || keys.Contains("amd")) return "wtrmaxamd";
+                return null;
+            }
+            // R7 is also processor shorthand. Only use these short names in the product position.
+            var leading = product.TrimStart();
+            foreach (var brand in new[] { "AOOSTAR ", "TianBei ", "天钡 ", "NAS " })
+                if (leading.StartsWith(brand, StringComparison.OrdinalIgnoreCase)) leading = leading[brand.Length..].TrimStart();
+            var first = leading.Split([' ', '-', '\t'], 2)[0].ToLowerInvariant();
+            if (first == "r7")
+                return leading.Length == 2 || keys.Contains("5825u") || keys.Contains("5700u") ? first : null;
+            if (first is "r1" or "g5") return first;
+        }
         if (Id == "ai" && keys.Contains("nex") && !keys.Contains("nex395") && !keys.Contains("nex395s"))
         {
             if (keys.Contains("maxplus395s") || keys.Contains("max395s")) return "nex395s";
             if (keys.Contains("maxplus395") || keys.Contains("max395")) return "nex395";
         }
-        if (Id == "mini" && keys.Contains("gem12") &&
+        if (Id == "mini" && (keys.Contains("gem12") || keys.Contains("gem12plus")) &&
             (keys.Contains("12900hk") || keys.Contains("13900h"))) return "gem12intel";
         string? result = null;
         int best = 0;
         foreach (var model in Models)
         foreach (var name in model.Aliases.Prepend(model.DisplayName))
         {
+            if (model.Token is "r1" or "r7" or "g5") continue;
             string key = DetectionText.Normalize(name.Replace("+", "plus"));
             if (key.Length > best && keys.Contains(key))
             {

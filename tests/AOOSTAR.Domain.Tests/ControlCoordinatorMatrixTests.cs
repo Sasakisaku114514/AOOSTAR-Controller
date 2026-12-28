@@ -21,7 +21,7 @@ public sealed class ControlCoordinatorMatrixTests
     [InlineData(ControlState.Auto, EventKind.SuspendResume, ControlState.Auto, false, 0, false, false, "auto-suspend-resume-provider-rebuild")]
     [InlineData(ControlState.Auto, EventKind.LeaseLost, ControlState.Auto, false, 0, false, false, "auto-lease-lost-ignored")]
     [InlineData(ControlState.Auto, EventKind.FirmwareTakeover, ControlState.Auto, false, 0, false, false, "auto-already-firmware-controlled")]
-    [InlineData(ControlState.Auto, EventKind.FallbackFailed, ControlState.Auto, false, 0, false, true, "auto-unexpected-fallback-failed")]
+    [InlineData(ControlState.Auto, EventKind.FallbackFailed, ControlState.Locked, false, 1, true, true, "manual-entry-blocked")]
     [InlineData(ControlState.Auto, EventKind.EnterManualRequest, ControlState.Manual, false, 1, false, false, "manual-entry-granted")]
     [InlineData(ControlState.Auto, EventKind.UnlockRequest, ControlState.Auto, false, 0, false, false, "not-locked")]
     [InlineData(ControlState.Auto, EventKind.Shutdown, ControlState.Auto, false, 0, false, false, "auto-shutdown-no-change")]
@@ -267,7 +267,6 @@ internal static class ReasonWhitelist
         "auto-suspend-resume-provider-rebuild",
         "auto-lease-lost-ignored",
         "auto-already-firmware-controlled",
-        "auto-unexpected-fallback-failed",
         "auto-shutdown-no-change",
         "manual-entry-granted",
         "not-locked",

@@ -51,17 +51,8 @@ public interface IFanCurveLoop
 /// 实际响应用两倍时间才到位，且「评估值」与「硬件值」会长期不一致。
 /// </para>
 /// <para>
-/// <b>四道门的次序即 §7.3 原文</b>：Enabled ∧ capability Supported ∧ lease 有效 ∧ 非固件接管。
-/// 每道门不通过都留一行固定原因（诊断钩子，非审计——曲线每拍都在跑，逐拍落审计链会把
-/// 哈希链灌成心跳，SDS §3.6 同款教训）。第 4 道门用 <see cref="ControlWorker.State"/>：
-/// 固件接管的全部收敛路径（<c>FirmwareTakeoverEvent</c> 等）都会把状态迁出 Manual，
-/// 「State == Manual」就是「未检测到固件接管且处于软件控制」的现有事实源。
-/// </para>
-/// <para>
-/// <b>永不投递 ControlEvent</b>：本类对控制环的全部影响就是那一次
-/// <c>SetManualTargetAsync</c> 调用。温度失效 / 租约丢失等安全事件的投递义务
-/// 属于 <c>SamplingBridge</c> 与 <c>HostTick</c>（既有链路），本类绝不重复投递——
-/// 否则同一事实会有两个投递者，边沿语义（「只在变化那一拍投一次」）被破坏。
+/// A client can change a curve only with a lease. On a supported machine the
+/// service can continue the verified curve while the user interface reconnects.
 /// </para>
 /// </remarks>
 public sealed class FanCurvePump : IFanCurveLoop, IAsyncDisposable
@@ -333,7 +324,7 @@ public sealed class FanCurvePump : IFanCurveLoop, IAsyncDisposable
     /// </summary>
     /// <remarks>
     /// 单拍流水线（顺序即 §7.3）：复位挂起 → 取最新帧 → 取温 →
-    /// 门1 Enabled（Tick 返回 null）→ 门2 capability → 门3 lease → 门4 非固件接管 → 写。
+    /// A detached client cannot issue a new command through this loop.
     /// 每个不 下发 的出口都留一行固定原因。
     /// </remarks>
     public async Task TickOnceAsync(CancellationToken ct)
@@ -373,7 +364,7 @@ public sealed class FanCurvePump : IFanCurveLoop, IAsyncDisposable
         {
             // 温度无效不下发：拿一个不存在的读数做决策（哪怕求值器会把 NaN 折成满速）
             // 也会在审计里留下「曲线要求 100%」的假事实。失效事实由 SamplingBridge 投
-            // TempInvalidatedEvent 走既有安全链路（状态机会离开 Manual → 门 4 收口）。
+            // The worker handles missing temperatures independently of the curve pump.
             Trace("curve-skip:temp-invalid");
             return;
         }
@@ -395,10 +386,8 @@ public sealed class FanCurvePump : IFanCurveLoop, IAsyncDisposable
             return;
         }
 
-        // 门 3（lease 有效）：EvaluateExpiry 已把到期租约清场（M4-A 移交项 1），
-        // 「Current 非 null」就是「有效」。下发用持有者的会话号——
-        // SetManualTargetAsync 会校验 callerSessionId == lease.holderSessionId（M4 修订 A5）。
-        if (_currentLease() is not { } lease)
+        var lease = _currentLease();
+        if (lease is null && !_worker.CanRunSavedCurve)
         {
             Trace("curve-skip:gate-lease");
             return;
@@ -412,11 +401,10 @@ public sealed class FanCurvePump : IFanCurveLoop, IAsyncDisposable
             return;
         }
 
-        // 唯一写入口（评审护栏）：lease/会话/回退中校验 + 写失败滑窗 + 适配器限斜率全部由它提供。
-        // 这里不做任何应用层限速（SDS §7.1：限速归适配器，双重限速是评审点名的防回退项）。
-        var result = await _worker
-            .SetManualTargetAsync(lease.HolderSessionId, decision.DutyPercent, ct)
-            .ConfigureAwait(false);
+        if (!ReferenceEquals(curve, Volatile.Read(ref _curve))) return;
+        var result = lease is null
+            ? await _worker.ContinueCurveAsync(decision.DutyPercent, ct).ConfigureAwait(false)
+            : await _worker.SetManualTargetAsync(lease.HolderSessionId, decision.DutyPercent, ct).ConfigureAwait(false);
 
         Trace(FormattableString.Invariant(
             $"curve-write:code={result.Code}:duty={decision.DutyPercent:0.#}:applied={result.AppliedPercent:0.#}"));

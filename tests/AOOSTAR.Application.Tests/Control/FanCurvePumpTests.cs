@@ -1,3 +1,4 @@
+using AOOSTAR.Domain.Power;
 using AOOSTAR.Application.Control;
 using AOOSTAR.Application.Lease;
 using AOOSTAR.Application.State;
@@ -48,9 +49,9 @@ public sealed class FanCurvePumpTests
     /// <summary>创建夹具并启动控制循环（EnterManualAsync 依赖消费循环在线）。</summary>
     private static async Task<PumpFixture> Create(
         FanCurveProfile? profile = null,
-        Func<string, bool>? audit = null)
+        Func<string, bool>? audit = null, bool maintainCooling = false)
     {
-        var harness = new WorkerHarness();
+        var harness = new WorkerHarness(maintainCooling: maintainCooling);
         await harness.StartAsync();
         var lines = new List<string>();
         var pump = new FanCurvePump(
@@ -63,6 +64,111 @@ public sealed class FanCurvePumpTests
             trace: lines.Add,
             audit: audit);
         return new PumpFixture(harness, pump, lines);
+    }
+
+    [Fact]
+    public async Task VerifiedCurveContinuesWithoutUiButDetachedClientsCannotWrite()
+    {
+        await using var f = await Create(maintainCooling: true);
+        var h = f.Harness;
+        await h.EnterManualAsync();
+        f.Pump.OnFrame(Frame(61));
+        await f.Pump.TickOnceAsync(default);
+        Assert.Single(h.Fan.Writes);
+
+        await h.Leases.ReleaseAsync(h.Leases.CurrentToken!, ReleaseReason.PipeBroken, default);
+        await h.PostAsync(new LeaseLostEvent(h.Time.GetUtcNow()));
+        await h.DrainAsync();
+        Assert.True(h.Worker.CanResumeLease);
+        Assert.Equal(ErrorCode.LeaseNotHeld, (await h.Worker.SetManualTargetAsync(h.SessionId, 30)).Code);
+        f.Pump.OnFrame(Frame(82));
+        await f.Pump.TickOnceAsync(default);
+        Assert.Equal(2, h.Fan.Writes.Count);
+        Assert.True(h.Fan.Writes.Last().Percent > h.Fan.Writes.First().Percent);
+        Assert.Equal(0, h.Fallback.Calls);
+        h.Capability = false;
+        f.Pump.OnFrame(Frame(70));
+        await f.Pump.TickOnceAsync(default);
+        Assert.Equal(2, h.Fan.Writes.Count);
+    }
+
+    [Fact]
+    public async Task MissingTemperatureRequestsFullSpeedUntilFreshFrameWithoutDroppingManual()
+    {
+        await using var f = await Create(maintainCooling: true);
+        var h = f.Harness;
+        await h.EnterManualAsync();
+        h.Store.UpdateDegradedReason(ControlSnapshot.PendingFan);
+        Assert.Equal(PowerWriteCondition.ReductionOnly, h.Store.Snapshot.PowerCondition(false, false));
+        f.Pump.OnFrame(Frame(65));
+        await f.Pump.TickOnceAsync(default);
+        Assert.Null(h.Store.Snapshot.DegradedReason);
+        h.TickInvalid();
+        Assert.False(h.Worker.CheckTemperature());
+        await h.DrainAsync();
+        Assert.Equal(100, h.Fan.Writes.Last().Percent);
+        Assert.Equal(ControlState.Manual, h.Worker.State);
+        Assert.Equal(ControlSnapshot.CoolingOverride, h.Store.Snapshot.DegradedReason);
+        Assert.Equal(ErrorCode.ControlUnavailable, (await h.Worker.SetManualTargetAsync(h.SessionId, 30)).Code);
+        await h.DrainAsync();
+        h.TickValid();
+        f.Pump.OnFrame(Frame(61));
+        await f.Pump.TickOnceAsync(default);
+        Assert.True(h.Fan.Writes.Last().Percent < 100);
+        Assert.Equal(ControlState.Manual, h.Worker.State);
+        Assert.Null(h.Store.Snapshot.DegradedReason);
+        Assert.Equal(0, h.Fallback.Calls);
+    }
+
+    [Fact]
+    public async Task UnverifiedProtectiveWriteRetriesOnNextTickWithoutUiOrFirmwareHandoff()
+    {
+        await using var f = await Create(maintainCooling: true);
+        var h = f.Harness;
+        await h.EnterManualAsync();
+        h.Fan.OnWrite = (_, target) => new DutyWriteResult(ErrorCode.Ok, target, null);
+        var result = await h.Worker.SetManualTargetAsync(h.SessionId, 45);
+        Assert.Equal(ErrorCode.WriteVerifyFailed, result.Code);
+        await h.DrainAsync();
+        Assert.Equal(ControlSnapshot.CoolingOverride, h.Store.Snapshot.DegradedReason);
+        Assert.Equal(2, h.Fan.Writes.Count);
+        h.Fan.OnWrite = null;
+        h.TickValid();
+        Assert.True(h.Worker.CheckTemperature());
+        await h.DrainAsync();
+        Assert.Equal(3, h.Fan.Writes.Count);
+        Assert.Equal(100, h.Fan.Writes.Last().Percent);
+        Assert.Equal(0, h.Fallback.Calls);
+        Assert.Equal(ControlState.Manual, h.Worker.State);
+    }
+
+    [Fact]
+    public async Task FailedWriteRequestsVerifiedCoolingAndStopsOnlyOnExplicitHandoff()
+    {
+        await using var f = await Create(maintainCooling: true);
+        var h = f.Harness;
+        await h.EnterManualAsync();
+        h.Fan.OnWrite = (_, target) => target < 100
+            ? new DutyWriteResult(ErrorCode.ReadbackMismatch, target, 35)
+            : new DutyWriteResult(ErrorCode.Ok, 100, 100);
+        f.Pump.OnFrame(Frame(65));
+        await f.Pump.TickOnceAsync(default);
+        await h.DrainAsync();
+        Assert.Equal(100, h.Fan.Writes.Last().Percent);
+        Assert.Equal(0, h.Fallback.Calls);
+        Assert.Equal(ControlState.Manual, h.Worker.State);
+        h.Fan.OnWrite = null;
+        f.Pump.OnFrame(Frame(60));
+        await f.Pump.TickOnceAsync(default);
+        Assert.Null(h.Store.Snapshot.DegradedReason);
+        var total = h.Fan.Writes.Count;
+        Assert.Equal(ErrorCode.Ok, await h.Worker.ReturnByUserAsync(h.Worker.ManualChannel, default));
+        f.Pump.OnFrame(Frame(60));
+        await f.Pump.TickOnceAsync(default);
+        await h.PostAsync(new FirmwareTakeoverEvent(h.Time.GetUtcNow()));
+        await h.DrainAsync();
+        Assert.Equal(ControlState.Auto, h.Worker.State);
+        Assert.Equal(total, h.Fan.Writes.Count);
     }
 
     private static TelemetryFrame Frame(double? cpuTemp) => new(

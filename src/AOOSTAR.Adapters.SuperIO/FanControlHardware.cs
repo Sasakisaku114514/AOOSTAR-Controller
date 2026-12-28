@@ -2,6 +2,8 @@ using AOOSTAR.Infrastructure.Devices;
 
 namespace AOOSTAR.Adapters.SuperIO;
 
+public enum StartupFanState { Automatic, InheritedDuty, Unavailable }
+
 /// <summary>
 /// 一个风扇控制通道当前的寄存器模式。
 /// </summary>

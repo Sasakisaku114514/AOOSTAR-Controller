@@ -140,6 +140,12 @@ public static class ProtocolJson
 /// <summary>从 <c>args</c> 里按<b>严格类型</b>取字段。</summary>
 public static class ArgsReader
 {
+    public static bool IsPowerPreferenceOnly(string op, JsonElement? args) =>
+        op == ProtocolOps.PowerPreset &&
+        TryGetOptionalString(args, "preset", out var preset) && preset is null &&
+        TryGetOptionalBoolean(args, "autoApplyOnBoot", out var boot) && boot.HasValue &&
+        TryGetOptionalBoolean(args, "reductionOnly", out var temporary) && temporary != true;
+
     /// <summary>取 <see cref="int"/>；缺失、类型不符或超范围 → <see langword="false"/>。</summary>
     public static bool TryGetInt32(JsonElement? args, string name, out int value)
     {

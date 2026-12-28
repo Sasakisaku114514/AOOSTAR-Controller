@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>AOOSTAR.PanelProbe</AssemblyName>
+    <Version>1.1.0-preview.1</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <InformationalVersion>1.1.0-preview.1</InformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/AOOSTAR.Adapters.UsbPanel/AOOSTAR.Adapters.UsbPanel.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,11 @@
+支持	支援	Supported	対応	Unterstützt	Поддерживается
+仅监控	僅監控	Monitor only	監視のみ	Nur Überwachung	Только мониторинг
+风扇监控	風扇監控	Fan monitoring	ファンの監視	Lüfterüberwachung	Мониторинг вентиляторов
+功率监控	功率監控	Power monitoring	電力の監視	Leistungsüberwachung	Мониторинг мощности
+此配置仅监控参数，不调整功耗或风扇。	此配置僅監控參數，不調整功耗或風扇。	This configuration supports monitoring only. Power and fan controls are unavailable.	この構成では監視のみ可能です。電力とファンは調整できません。	Bei dieser Konfiguration können Sie Leistung und Lüfter nur überwachen.	В этой конфигурации доступен только мониторинг мощности и вентиляторов.
 安静	安靜	Quiet	静音	Leise	Тихий
-平衡	平衡	Balanced	バランス	Ausbalanciert	Сбалансированный
-性能	效能	Performance	パフォーマンス	Leistung	Производительность
+平衡	平衡	Balanced	バランス	Balance	Баланс
+性能	效能	Performance	高性能	Leistung	Максимум
 未接入	未連接	Offline	未接続	Offline	Нет связи
 CPU 温度	CPU 溫度	CPU temp	CPU 温度	CPU-Temp.	Темп. CPU
 CPU 功率	CPU 功率	CPU power	CPU 電力	CPU-Leistung	Питание CPU
@@ -99,6 +104,7 @@ GPU 温度	GPU 溫度	GPU temp	GPU 温度	GPU-Temp.	Темп. GPU
 自动布局 · 点选位置更换	自動配置 · 點選位置更換	Tap a slot to edit	項目をタップして変更	Feld zum Ändern antippen	Нажмите для замены
 选中已有项可互换位置	選取已有項目可交換位置	Pick an active item to swap	使用中の項目で入替	Aktives Feld tauschen	Выберите для обмена
 恢复默认	還原預設	Reset	初期化	Standard	Сброс
+自定义	自訂	Custom	カスタム	Individuell	Свой
 返回	返回	Back	戻る	Zurück	Назад
 位置 0{}	位置 0{}	Slot 0{}	位置 0{}	Feld 0{}	Поле 0{}
 隐藏	隱藏	Hide	隠す	Aus	Скрыть
@@ -180,13 +186,9 @@ GPU 温度	GPU 溫度	GPU temp	GPU 温度	GPU-Temp.	Темп. GPU
 更多功能	更多功能	More	その他	Mehr	Ещё
 添加读数	新增讀數	Add metrics	項目を追加	Werte wählen	Добавить
 本机读数    ·    已运行 {}	本機讀數 · 已運作 {}	Local · Up {}	ローカル · 稼働 {}	Lokal · Laufzeit {}	Локально · В работе {}
-接管风扇	接管風扇	Take control	制御開始	Übernehmen	Управлять
-调整功率	調整功率	Adjust power	電力を変更	Leistung	Мощность
-取消	取消	Cancel	取消	Abbruch	Отмена
-确认应用	確認套用	Apply	適用	Anwenden	Применить
 设备服务未连接	裝置服務未連接	Service offline	サービス未接続	Dienst offline	Служба офлайн
 等待有效读数或授权	等待有效讀數或授權	Waiting for data or access	データまたは許可待ち	Warte auf Daten oder Zugriff	Ожидание данных или доступа
-选择档位，确认后应用	選擇模式，確認後套用	Choose a mode, then apply	モードを選択して適用	Modus wählen und bestätigen	Выберите режим и примените
+点选档位即可应用	點選檔位即可套用	Select a mode to apply it	モードを選ぶと適用されます	Zum Anwenden Modus wählen	Выберите режим для применения
 交还固件	交還韌體	Auto fan	自動に戻す	Automatik	Авто
 处理器	處理器	CPU	CPU	CPU	CPU
 显卡	顯示卡	GPU	GPU	GPU	GPU
@@ -214,7 +216,6 @@ CPU 占用	CPU 使用率	CPU usage	CPU 使用率	CPU-Auslastung	Загрузка
 处理器功率	處理器功率	CPU power	CPU 電力	CPU-Leistung	Мощность CPU
 {} GB 可用	{} GB 可用	{} GB free	空き {} GB	{} GB frei	Свободно {} ГБ
 当前功耗模式	目前功耗模式	Power mode	電力モード	Energiemodus	Режим питания
-查看功率管理	檢視功率管理	Manage power	電力管理へ	Energie verwalten	Питание
 处理器与内存	處理器與記憶體	CPU and memory	CPU とメモリ	CPU und RAM	Процессор и память
 实时占用与最近 60 次采样	即時使用率與最近 60 次取樣	Live usage · last 60 samples	使用率と直近 60 回の測定値	Live-Auslastung · letzte 60 Messungen	Загрузка за последние 60 замеров
 处理器详情	處理器詳細資料	CPU details	CPU 詳細	CPU-Details	Подробнее о CPU
@@ -237,7 +238,6 @@ GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
 选择安静、平衡或性能档位，也可以编辑风扇曲线。	在風扇控制頁選擇模式或編輯自訂曲線。	Choose Quiet, Balanced or Performance, or edit the fan curve.	静音、バランス、パフォーマンスを選ぶか、ファンカーブを編集できます。	Lüfterprofil auswählen oder eigene Kurve bearbeiten.	Выберите профиль или настройте кривую вентилятора.
 风扇控制权	風扇控制權	Fan control	ファン制御	Lüftersteuerung	Управление кулером
 处理器温度	處理器溫度	CPU temperature	CPU 温度	CPU-Temperatur	Температура CPU
-功率上限由机型和温控状态决定。当前读数过期时停止显示。	功率上限依機型與溫度而定，過期讀數會隱藏。	Limits depend on temperature and model. Stale values are hidden.	温度と機種により上限が決まります。古い値は非表示。	Grenzen sind modell- und temperaturabhängig. Alte Werte werden ausgeblendet.	Лимиты зависят от модели и температуры. Устаревшие данные скрыты.
 查看 SMART 与分区	檢視 SMART 與分割區	SMART & partitions	SMART とパーティション	SMART & Partitionen	SMART и разделы
 显卡来源	顯示卡來源	GPU source	GPU の選択	GPU-Auswahl	Выбор GPU
 显卡未连接	顯示卡未連接	GPU disconnected	GPU 未接続	GPU getrennt	GPU отключён
@@ -273,3 +273,6 @@ NEX 395 的两把风扇现在共用一套预设和曲线。可分别查看两路
 小窗样式	小窗樣式	Mini window	小窓の種類	Mini-Fenster	Вид мини-окна
 小屏看板	小螢幕看板	Panel	パネル	Display	Панель
 悬浮胶囊	浮動膠囊	Floating strip	フローティング	Schwebende Leiste	Мини-индикатор
+自定义功耗	自訂功耗	Custom power	カスタム電力	Eigene Leistung	Настройка мощности
+目标功耗	目標功耗	Target power	目標電力	Zielleistung	Целевая мощность
+USB 小屏	USB 小螢幕	USB panel	USB パネル	USB-Display	USB-экран

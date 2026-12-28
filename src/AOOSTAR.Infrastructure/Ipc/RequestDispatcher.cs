@@ -424,6 +424,33 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
                 connection, request.Id, request.Op, RequestRejection.ElevationRequired, disconnect: false, "elevation-required");
         }
 
+        if ((contract.WritesHardware || request.Op == ProtocolOps.FanTakeover) && request.Op != ProtocolOps.FanDefault)
+        {
+            var state = _state.Snapshot;
+            var preferenceOnly = ArgsReader.IsPowerPreferenceOnly(request.Op, request.Args);
+            var reduction = request.Op is ProtocolOps.PowerApply or ProtocolOps.PowerPreset &&
+                ArgsReader.TryGetOptionalBoolean(request.Args, "reductionOnly", out var reduce) && reduce == true &&
+                ArgsReader.TryGetOptionalBoolean(request.Args, "userConfirmed", out var confirmed) && confirmed == true &&
+                ArgsReader.TryGetOptionalBoolean(request.Args, "autoApplyOnBoot", out var pref) && pref is null &&
+                (request.Op == ProtocolOps.PowerApply ||
+                 ArgsReader.TryGetOptionalString(request.Args, "preset", out var tier) && tier is not null) &&
+                _power is PowerLimitService;
+            bool denied;
+            if (request.Op is ProtocolOps.PowerApply or ProtocolOps.PowerPreset)
+            {
+                var condition = state.PowerCondition(_manual.IsFallingBack, _manualEntry.CanUnlock);
+                denied = state.SafeMode || (!preferenceOnly &&
+                    (condition == PowerWriteCondition.Blocked || (condition == PowerWriteCondition.ReductionOnly && !reduction)));
+            }
+            else
+            {
+                denied = state.SafeMode || _manual.IsFallingBack || state.ManualEntryBlocked ||
+                    (state.ControlState == ControlState.Locked && request.Op != ProtocolOps.FanTakeover);
+            }
+            if (denied)
+                return Reject(connection, request.Id, request.Op, RequestRejection.ControlStopped, disconnect: false, "fan-protection");
+        }
+
         return contract.Op switch
         {
             ProtocolOps.Hello => await HandleHelloAsync(connection, request, ct).ConfigureAwait(false),
@@ -846,7 +873,8 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         new(
             ProtocolResponse.Success(
                 request.Id,
-                StateDto.ToDto(_state.ProjectFor(connection.SessionId), _facts.GuardianPresent),
+                StateDto.ToDto(_state.ProjectFor(connection.SessionId), _facts.GuardianPresent)
+                    with { CanUnlockFan = _manualEntry.CanUnlock, CanResumeLease = _manualEntry.CanResumeLease },
                 _time.GetUtcNow()),
             Disconnect: false);
 
@@ -1029,7 +1057,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         try
         {
             result = await _writeQueue
-                .EnqueueAsync(token => _fan.SetDefaultAsync(channel, token), ct)
+                .EnqueueAsync(token => _firmwareTakeover.ReturnByUserAsync(_fan, channel, token), ct)
                 .ConfigureAwait(false);
         }
         catch (ControlWriteRejectedException ex)
@@ -1048,10 +1076,15 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         var postNote = string.Empty;
         if (ok)
         {
-            var posted = await _firmwareTakeover.PostFirmwareTakeoverAsync(ct).ConfigureAwait(false);
+            var posted = await _firmwareTakeover.PostFirmwareTakeoverAsync(CancellationToken.None).ConfigureAwait(false);
             postNote = posted == ControlPostResult.Accepted
                 ? ":firmware-takeover-posted"
                 : ":takeover-post-denied:" + posted;
+        }
+        else if (result is ErrorCode.WriteVerifyFailed or ErrorCode.ReadbackMismatch)
+        {
+            var posted = await _firmwareTakeover.PostHandoffFailureAsync(CancellationToken.None).ConfigureAwait(false);
+            postNote = ":handoff-failure:" + posted;
         }
 
         // A8：后置审计失败时 hardware 已经交还固件了，所以 effective=true、ok=false。
@@ -1103,12 +1136,23 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
     private async Task<DispatchOutcome> HandleFanTakeoverAsync(IpcConnection connection, ProtocolRequest request, CancellationToken ct)
     {
         // 缺省使用第一个可写通道，显式编号必须匹配。联动风扇只暴露一个通道。
-        if (!ArgsReader.TryGetOptionalInt32(request.Args, "channel", out var requested))
+        if (!ArgsReader.TryGetOptionalInt32(request.Args, "channel", out var requested) ||
+            !ArgsReader.TryGetOptionalBoolean(request.Args, "unlock", out var unlock) ||
+            !ArgsReader.TryGetOptionalBoolean(request.Args, "resumeTemperature", out var resumeTemperature))
         {
             return Reject(connection, request.Id, request.Op, RequestRejection.Malformed, disconnect: false, "fan.takeover-args");
         }
 
-        if (!TryAudit(ProtocolOps.FanTakeover, "attempt", ErrorCode.Ok, Args(("channel", requested))))
+        if (resumeTemperature == true &&
+            (unlock != true || !ArgsReader.TryGetInt64(request.Args, "expectedStateVersion", out var version) ||
+             _state.Snapshot is not { LastTrigger: FallbackTrigger.TemperatureInvalid, StateVersion: var currentVersion } ||
+             version != currentVersion))
+            return Reject(connection, request.Id, request.Op, RequestRejection.ControlStopped, disconnect: false, "recovery-changed");
+
+        if (unlock == true ? !_manualEntry.CanUnlock : _state.Snapshot.ControlState == ControlState.Locked)
+            return Reject(connection, request.Id, request.Op, RequestRejection.ControlStopped, disconnect: false, "fan-locked");
+
+        if (!TryAudit(ProtocolOps.FanTakeover, resumeTemperature == true ? "temperature-resume" : unlock == true ? "unlock-attempt" : "attempt", ErrorCode.Ok, Args(("channel", requested))))
         {
             // fail-closed：连"谁请求接管"都记不下来，就不去改控制状态。
             return new DispatchOutcome(
@@ -1128,7 +1172,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         }
         else
         {
-            entry = await _manualEntry.EnterAsync(requested, ct).ConfigureAwait(false);
+            entry = await _manualEntry.EnterAsync(requested, unlock == true, ct).ConfigureAwait(false);
         }
 
         if (!entry.Succeeded || entry.Channel is not { } channel)
@@ -1295,46 +1339,44 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         // 首拍：当前关键温度代入预设曲线；没有可信温度就不写（绝不编默认值，SDS §3.5）。
         var firstDuty = _presetApplier.EvaluateFirstDuty(presetKey);
 
-        double? applied = null;
-        double? readback = null;
-        var firstWriteOk = false;
-        if (firstDuty is { } duty)
+        if (firstDuty is not { } duty)
         {
-            ManualTargetResult write;
-            try
-            {
-                write = await _writeQueue
-                    .EnqueueAsync(token => _curveManual.SetManualTargetAsync(connection.SessionId, duty, token), ct)
-                    .ConfigureAwait(false);
-            }
-            catch (ControlWriteRejectedException ex)
-            {
-                var code = ProtocolErrors.Map(ex.Rejection);
-                TryAudit(ProtocolOps.FanPreset, "denied:" + ex.Rejection, code, Args(("level", level)));
-                return new DispatchOutcome(ProtocolResponse.Failure(request.Id, code, _time.GetUtcNow()), Disconnect: false);
-            }
+            TryAudit(ProtocolOps.FanPreset, "deferred:temperature-unavailable", ErrorCode.ControlUnavailable, null);
+            return new DispatchOutcome(
+                ProtocolResponse.Failure(request.Id, ErrorCode.ControlUnavailable, _time.GetUtcNow()), Disconnect: false);
+        }
 
-            applied = write.AppliedPercent;
-            readback = write.ReadbackPercent;
-            firstWriteOk = write.Code == ErrorCode.Ok;
+        ManualTargetResult write;
+        try
+        {
+            write = await _writeQueue
+                .EnqueueAsync(token => _curveManual.SetManualTargetAsync(connection.SessionId, duty, token), ct)
+                .ConfigureAwait(false);
+        }
+        catch (ControlWriteRejectedException ex)
+        {
+            var code = ProtocolErrors.Map(ex.Rejection);
+            TryAudit(ProtocolOps.FanPreset, "denied:" + ex.Rejection, code, Args(("level", level)));
+            return new DispatchOutcome(ProtocolResponse.Failure(request.Id, code, _time.GetUtcNow()), Disconnect: false);
+        }
 
-            if (!firstWriteOk)
-            {
-                // 首拍写失败：不装入 1 Hz 路径，如实回失败——"写不进去还宣称已启用"会让
-                // UI 把预设当成生效状态展示，而硬件上无人写字。
-                TryAudit(
-                    ProtocolOps.FanPreset,
-                    "failed:first-write:" + write.Code,
+        var applied = write.AppliedPercent;
+        var readback = write.ReadbackPercent;
+
+        if (write.Code != ErrorCode.Ok)
+        {
+            TryAudit(
+                ProtocolOps.FanPreset,
+                "failed:first-write:" + write.Code,
+                write.Code,
+                Args(("level", level), ("applied", write.AppliedPercent)));
+            return new DispatchOutcome(
+                ProtocolResponse.Failure(
+                    request.Id,
                     write.Code,
-                    Args(("level", level), ("applied", write.AppliedPercent)));
-                return new DispatchOutcome(
-                    ProtocolResponse.Failure(
-                        request.Id,
-                        write.Code,
-                        new FanPresetDto(level, write.AppliedPercent, write.ReadbackPercent),
-                        _time.GetUtcNow()),
-                    Disconnect: false);
-            }
+                    new FanPresetDto(level, write.AppliedPercent, write.ReadbackPercent),
+                    _time.GetUtcNow()),
+                Disconnect: false);
         }
 
         try
@@ -1357,7 +1399,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         // ok=false + data 表达"已生效"。
         if (!TryAudit(
                 ProtocolOps.FanPreset,
-                firstWriteOk ? "ok" : "ok:first-write-skipped:temp-invalid",
+                "ok",
                 ErrorCode.Ok,
                 Args(("level", level), ("applied", applied), ("readback", readback))))
         {
@@ -1462,46 +1504,46 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         // ⑤ 首拍：当前关键温度代入用户曲线；没有可信温度就不写（绝不编默认值，SDS §3.5）。
         var firstDuty = _curveApplier.EvaluateFirstDuty(curve.Points);
 
-        double? applied = null;
-        double? readback = null;
-        var firstWriteOk = false;
-        if (firstDuty is { } duty)
+        if (firstDuty is not { } duty)
         {
-            ManualTargetResult write;
-            try
-            {
-                write = await _writeQueue
-                    .EnqueueAsync(token => _curveManual.SetManualTargetAsync(connection.SessionId, duty, token), ct)
-                    .ConfigureAwait(false);
-            }
-            catch (ControlWriteRejectedException ex)
-            {
-                var code = ProtocolErrors.Map(ex.Rejection);
-                TryAudit(ProtocolOps.FanCurve, "denied:" + ex.Rejection, code, null);
-                return new DispatchOutcome(ProtocolResponse.Failure(request.Id, code, _time.GetUtcNow()), Disconnect: false);
-            }
+            TryAudit(ProtocolOps.FanCurve, "deferred:temperature-unavailable", ErrorCode.ControlUnavailable, null);
+            return new DispatchOutcome(
+                ProtocolResponse.Failure(request.Id, ErrorCode.ControlUnavailable, _time.GetUtcNow()), Disconnect: false);
+        }
 
-            applied = write.AppliedPercent;
-            readback = write.ReadbackPercent;
-            firstWriteOk = write.Code == ErrorCode.Ok;
+        ManualTargetResult write;
+        try
+        {
+            write = await _writeQueue
+                .EnqueueAsync(token => _curveManual.SetManualTargetAsync(connection.SessionId, duty, token), ct)
+                .ConfigureAwait(false);
+        }
+        catch (ControlWriteRejectedException ex)
+        {
+            var code = ProtocolErrors.Map(ex.Rejection);
+            TryAudit(ProtocolOps.FanCurve, "denied:" + ex.Rejection, code, null);
+            return new DispatchOutcome(ProtocolResponse.Failure(request.Id, code, _time.GetUtcNow()), Disconnect: false);
+        }
 
-            if (!firstWriteOk)
-            {
-                // 首拍写失败：不装入 1 Hz 路径，如实回失败——否则 UI 会显示"曲线已应用"而硬件无人在写。
-                TryAudit(
-                    ProtocolOps.FanCurve,
-                    "failed:first-write:" + write.Code,
+        var applied = write.AppliedPercent;
+        var readback = write.ReadbackPercent;
+
+        if (write.Code != ErrorCode.Ok)
+        {
+            // 首拍写失败：不装入 1 Hz 路径，如实回失败——否则 UI 会显示"曲线已应用"而硬件无人在写。
+            TryAudit(
+                ProtocolOps.FanCurve,
+                "failed:first-write:" + write.Code,
+                write.Code,
+                Args(("count", curve.Points.Count), ("applied", write.AppliedPercent)));
+
+            return new DispatchOutcome(
+                ProtocolResponse.Failure(
+                    request.Id,
                     write.Code,
-                    Args(("count", curve.Points.Count), ("applied", write.AppliedPercent)));
-
-                return new DispatchOutcome(
-                    ProtocolResponse.Failure(
-                        request.Id,
-                        write.Code,
-                        new FanCurveDto(write.AppliedPercent, write.ReadbackPercent),
-                        _time.GetUtcNow()),
-                    Disconnect: false);
-            }
+                    new FanCurveDto(write.AppliedPercent, write.ReadbackPercent),
+                    _time.GetUtcNow()),
+                Disconnect: false);
         }
 
         try
@@ -1523,7 +1565,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         // ⑥ 后置审计失败时曲线已经装入（首拍也可能已写进硬件）：A8 同款语义——ok=false + data。
         if (!TryAudit(
                 ProtocolOps.FanCurve,
-                firstWriteOk ? "ok" : "ok:first-write-skipped:temp-invalid",
+                "ok",
                 ErrorCode.Ok,
                 Args(("count", curve.Points.Count), ("applied", applied), ("readback", readback))))
         {
@@ -1807,6 +1849,12 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
             _powerRead.ChannelKind,
             _powerRead.IsSealed(),
             _powerRead.AutoApplyOnBoot?.Invoke());
+        if (_power is PowerLimitService current)
+            dto = dto with { PresetTable = current.Defaults.PresetTable };
+        var state = _state.Snapshot;
+        if (!dto.IsSealed && state.PowerCondition(_manual.IsFallingBack, _manualEntry.CanUnlock) == PowerWriteCondition.ReductionOnly &&
+            _power is PowerLimitService limits)
+            dto = dto with { Reduction = PowerReduction.Options(limits.Defaults, snapshot) };
         return new DispatchOutcome(
             ProtocolResponse.Success(request.Id, dto, _time.GetUtcNow()),
             Disconnect: false);
@@ -1991,6 +2039,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         if (!ArgsReader.TryGetOptionalDouble(request.Args, "stapmW", out var stapm) ||
             !ArgsReader.TryGetOptionalDouble(request.Args, "pptFastW", out var pptFast) ||
             !ArgsReader.TryGetOptionalDouble(request.Args, "pptSlowW", out var pptSlow) ||
+            !ArgsReader.TryGetOptionalBoolean(request.Args, "reductionOnly", out var reductionOnly) ||
             !ArgsReader.TryGetOptionalBoolean(request.Args, "userConfirmed", out var userConfirmed) ||
             !ArgsReader.TryGetInt64(request.Args, "expectedStateVersion", out var expectedVersion))
         {
@@ -2012,7 +2061,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
                 Disconnect: false);
         }
 
-        if (!TryAudit(ProtocolOps.PowerApply, "attempt", ErrorCode.Ok, Args(("stapmW", stapm), ("pptFastW", pptFast), ("pptSlowW", pptSlow), ("userConfirmed", userConfirmed))))
+        if (!TryAudit(ProtocolOps.PowerApply, reductionOnly == true ? "reduction-attempt" : "attempt", ErrorCode.Ok, Args(("stapmW", stapm), ("pptFastW", pptFast), ("pptSlowW", pptSlow), ("userConfirmed", userConfirmed))))
         {
             return new DispatchOutcome(
                 ProtocolResponse.Failure(
@@ -2035,8 +2084,8 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
             // 后续所有 fan.set 一起堵住。不可并发由 service/provider 内部单飞保证（SDS §4.3）。
             outcome = await _power.ApplyAsync(
                 new PowerLimitTarget(stapm, pptFast, pptSlow),
-                userConfirmed ?? false, persistPreference: true,
-                PowerVerifyProfile.Interactive, ct).ConfigureAwait(false);
+                userConfirmed ?? false, persistPreference: reductionOnly != true,
+                reductionOnly == true ? PowerVerifyProfile.ReductionOnly : PowerVerifyProfile.Interactive, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -2057,7 +2106,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
 
         var dto = outcome.Result is { } applied ? PowerApplyDto.ToDto(applied) : null;
         var auditResult = outcome.Code == ErrorCode.Ok
-            ? "ok"
+            ? outcome.Result?.VerificationId is { } verification ? $"submitted;readback=pending;id={verification:N}" : "ok"
             : "failed:" + outcome.Code + ":" + (outcome.Reason ?? "apply-rejected");
 
         if (!TryAudit(ProtocolOps.PowerApply, auditResult, outcome.Code, null))
@@ -2125,6 +2174,8 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         if (!ArgsReader.TryGetOptionalString(request.Args, "preset", out var presetName) ||
             !ArgsReader.TryGetOptionalBoolean(request.Args, "userConfirmed", out var userConfirmed) ||
             !ArgsReader.TryGetOptionalBoolean(request.Args, "autoApplyOnBoot", out var autoApplyOnBoot) ||
+            !ArgsReader.TryGetOptionalBoolean(request.Args, "reductionOnly", out var reductionOnly) ||
+            (reductionOnly == true && (presetName is null || autoApplyOnBoot.HasValue)) ||
             !ArgsReader.TryGetInt64(request.Args, "expectedStateVersion", out var expectedVersion))
         {
             return Reject(connection, request.Id, request.Op, RequestRejection.Malformed, disconnect: false, "power.preset-args");
@@ -2163,7 +2214,7 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
 
         // 审计只写固定串：attempt 行不得拼客户端原始串（`preset="x;confirmed=true"` 可伪造审计字段）。
         // 规范名在上面已校验并归一化；settings-only 是我们自己生成的固定值。
-        var kind = normalizedPreset is null ? "settings-only" : normalizedPreset;
+        var kind = normalizedPreset is null ? "settings-only" : (reductionOnly == true ? "reduction-" : "") + normalizedPreset;
         if (!TryAudit(
                 ProtocolOps.PowerPreset,
                 "attempt:" + kind + ";confirmed=" + (userConfirmed ?? false),
@@ -2190,7 +2241,8 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         {
             // 档位名 → 三元组的映射在服务端（单一真相）；settings-only 路径在门内只写偏好文件。
             outcome = await _power.ApplyAsync(normalizedPreset, userConfirmed ?? false, autoApplyOnBoot,
-                persistPreference: true, PowerVerifyProfile.Interactive, ct).ConfigureAwait(false);
+                persistPreference: reductionOnly != true,
+                reductionOnly == true ? PowerVerifyProfile.ReductionOnly : PowerVerifyProfile.Interactive, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -2214,7 +2266,11 @@ public sealed partial class RequestDispatcher : IAsyncDisposable
         // 结果审计（§8.9）：写入路径带读回；settings-only 成功没有读回可带；
         // 门禁拒绝以 denied:<reason> 表达（reason 是稳定契约，与 ApplyOutcome.Reason 同源）。
         string auditResult;
-        if (outcome.Result is { } result)
+        if (outcome.Result?.VerificationId is { } verification)
+        {
+            auditResult = $"submitted;readback=pending;id={verification:N}";
+        }
+        else if (outcome.Result is { } result)
         {
             auditResult = "done:" + outcome.Code + ";readback=" + (result.Readback1s is { } readback
                 ? readback.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)

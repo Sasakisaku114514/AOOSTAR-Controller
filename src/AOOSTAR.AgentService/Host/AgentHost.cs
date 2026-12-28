@@ -1,3 +1,5 @@
+using AOOSTAR.Adapters.SuperIO;
+using AOOSTAR.Application.State;
 using AOOSTAR.AgentService.Composition;
 using AOOSTAR.AgentService.ServiceControl;
 using AOOSTAR.Application.Lease;
@@ -23,7 +25,7 @@ namespace AOOSTAR.AgentService.Host;
 /// <item>读配置 + 加载 <c>capability.json</c>（验签 + 注册表锚交叉校验；锚缺失 → 能力全 Unsupported + 「未安装」）</item>
 /// <item>探测驱动可用性（不可用 → <c>ReadOnly + DriverUnavailable</c>）</item>
 /// <item>初始化 provider + <b>首次采样</b></item>
-/// <item>上次为 Manual/Locked → <c>RestoreAllAsync()</c> + 读回校验</item>
+/// <item>只读检查风扇，区分自动模式、遗留占空比和暂时不可用</item>
 /// <item>5.5 档位自动恢复（M10-2，SDS v1.2 §8.6：provider 就绪后、IPC 监听前，一次）</item>
 /// <item>建管道（<c>NamedPipeListener</c> + <c>PipeServer</c>）+ <c>ControlWorker</c> + <c>TelemetryPump</c></item>
 /// <item>写心跳 → <c>SetRunning()</c> → <b>清零熔断计数</b></item>
@@ -501,23 +503,25 @@ public sealed class AgentHost : IAgentHost
             p.Diagnostics.Warn("first-sample:empty");
         }
 
-        // ---------------------------------------------------------------- 5 恢复上次 Manual
-        p.Diagnostics.Info("host-stage=restore-previous");
-        await RestorePreviousSessionAsync(ct).ConfigureAwait(false);
+        p.Diagnostics.Info("host-stage=inspect-fan");
+        await PrepareFanSessionAsync(ct).ConfigureAwait(false);
 
-        // ---------------------------------------------------------------- 5.5 档位自动恢复（M10-2，SDS v1.2 §8.6）
-        // 插入点受三条约束共同钉死：provider 已就绪（步骤 4 之后）、safe-mode 已提前返回（步骤 1）、
-        // IPC 尚未监听（步骤 6 之前）——用户点不到，不会与写路径撞 _singleFlight。
-        // 组件契约"不抛"，这里再兜一层：宿主启动不能因为偏好恢复的意外缺陷而失败。
         p.Diagnostics.Info("host-stage=power-preset-auto-restore");
-        await RunPowerPresetAutoRestoreAsync(ct).ConfigureAwait(false);
-
-        // ---------------------------------------------------------------- 6 建管道 + 控制 + 采样
-        p.Diagnostics.Info("host-stage=ipc");
-        await p.Ipc.StartAsync(ct).ConfigureAwait(false);
+        if (p.State.Snapshot.DegradedReason != ControlSnapshot.PendingFan)
+        {
+            await RunPowerPresetAutoRestoreAsync(ct).ConfigureAwait(false);
+        }
+        else
+        {
+            Audit("power-preset-auto-restore", "skipped:fan-pending", ErrorCode.Ok);
+            p.Diagnostics.Info("power-preset-auto-restore:skipped:fan-pending");
+        }
 
         p.Diagnostics.Info("host-stage=control-loop");
         await p.Control.StartAsync(ct).ConfigureAwait(false);
+
+        p.Diagnostics.Info("host-stage=ipc");
+        await p.Ipc.StartAsync(ct).ConfigureAwait(false);
 
         p.Diagnostics.Info("host-stage=sampling");
         await p.Sampling.StartAsync(ct).ConfigureAwait(false);
@@ -624,47 +628,17 @@ public sealed class AgentHost : IAgentHost
         }
     }
 
-    /// <summary>SDS §6.1 的硬要求：上次是 Manual（或 Locked）→ <c>RestoreAllAsync()</c> + 读回校验。</summary>
-    /// <remarks>
-    /// 跳过这一步的后果是「用户上次的手动设置残留在硬件上」，而服务的状态是 Auto ——
-    /// 屏幕写「自动」，风扇却按上次的软件占空比转。这正是 §6.3 要防的「状态说谎」。
-    /// <b>未知（<c>null</c>）也执行恢复</b>：<c>SetDefault</c> 幂等，多写一次的代价远小于漏写。
-    /// </remarks>
-    private async Task RestorePreviousSessionAsync(CancellationToken ct)
+    private async Task PrepareFanSessionAsync(CancellationToken ct)
     {
         var p = _p;
+        if (p.InspectStartupFan is not { } inspect) return;
         var previous = p.SessionState.PreviousState;
-
-        if (previous is ControlState.Auto)
-        {
-            Audit("restore", "skipped:previous=Auto", ErrorCode.Ok);
-            return;
-        }
-
-        var outcome = await p.Devices.RestoreToFirmwareAsync(ct).ConfigureAwait(false);
-        var verified = outcome.Written && outcome.Verified;
-
-        Audit(
-            "restore",
-            "previous=" + (previous?.ToString() ?? "unknown") +
-            ":written=" + outcome.Written +
-            ":verified=" + outcome.Verified +
-            ":code=" + outcome.Error,
-            verified ? ErrorCode.Ok : ErrorCode.WriteVerifyFailed);
-
-        // 诊断通道也要有一条：审计不可用时（非 SYSTEM 账户）这条是「上次手动是否已交还」的唯一线索。
-        p.Diagnostics.Info(
-            "restore-previous:previous=" + (previous?.ToString() ?? "unknown") +
-            ":written=" + outcome.Written +
-            ":verified=" + outcome.Verified +
-            ":code=" + outcome.Error);
-
-        if (!verified)
-        {
-            // 不阻止启动（读数是可用的），但必须让 UI 知道「硬件可能仍停在软件占空比上」。
-            p.State.UpdateDegradedReason("restore-unverified");
-            p.Diagnostics.Error("restore-previous-unverified:" + outcome.Error, ErrorCode.WriteVerifyFailed);
-        }
+        var observed = await inspect(ct).ConfigureAwait(false);
+        var pending = observed != StartupFanState.Automatic;
+        if (pending) p.State.UpdateDegradedReason(ControlSnapshot.PendingFan);
+        var detail = $"fan-startup:previous={previous?.ToString() ?? "unknown"}:observed={observed}:pending={pending}:written=False";
+        p.Diagnostics.Info(detail);
+        Audit("restore", detail, observed == StartupFanState.Unavailable ? ErrorCode.ControlUnavailable : ErrorCode.Ok);
     }
 
     /// <summary>投一个控制事件并留痕（<b>不阻塞</b>）。</summary>

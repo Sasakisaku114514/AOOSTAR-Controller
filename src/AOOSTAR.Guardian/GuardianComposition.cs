@@ -114,9 +114,13 @@ public sealed class GuardianDeviceStack : IFallbackDeviceStack
     public GuardianDeviceStack()
     {
         _gate = new DeviceAccessGate();
-        var fanModel = new SmuFamilyGate().Evaluate().FanModel;
-        _session = new LhmDeviceSession(_gate, fanModel);
-        var fanHardware = new LhmFanControlHardwareSession(_session, SuperIoFanChannelMap.ForModel(fanModel));
+        var identity = new SmuFamilyGate().Evaluate();
+        var fanModel = identity.FanModel;
+        _session = new LhmDeviceSession(_gate, fanModel, identity.PrimaryOnly);
+        var fanHardware = new LhmFanControlHardwareSession(_session, SuperIoFanChannelMap.ForModel(fanModel, identity.PrimaryOnly))
+        {
+            GuardMacoFan = fanModel == MachineModel.Maco,
+        };
         _provider = new SuperIoFanControlProvider(fanHardware, Limits);
     }
 

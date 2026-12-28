@@ -9,4 +9,6 @@ public enum PowerVerifyProfile
     Startup = 1,
     /// <summary>Return after commit. Observe subsequent firmware drift in the background.</summary>
     Interactive = 2,
+    /// <summary>Explicit, temporary decrease of all limits which need changing. Never replay at boot.</summary>
+    ReductionOnly = 3,
 }
