@@ -24,7 +24,10 @@
 
 ## 桌面监控
 
-从「性能监控」进入处理器和显卡详情。在「存储空间」打开 SMART 与分区后，点「返回」或按 Esc 回到上一级。
+以下监控和存储截图来自 `main` 分支。已发布的 1.1.0 安装包使用早期界面。
+
+- **性能监控** · 多显卡设备可点「选择监控显卡」，固定查看一张显卡的数据或定时轮换。这项设置不影响游戏和应用使用的显卡。
+- **存储空间** · 查看本地固定分区的总容量、已用和可用空间。点「物理盘与 SMART」查看设备健康状态，点「返回」或按 Esc 回到上一级。
 
 | 系统总览 | 选择机型 |
 | :---: | :---: |
@@ -34,9 +37,9 @@
 | :---: | :---: |
 | [![性能监控](screenshots/zh-CN/monitor.png)](screenshots/zh-CN/monitor.png) | [![处理器详情](screenshots/zh-CN/cpu.png)](screenshots/zh-CN/cpu.png) |
 
-| 显卡详情 | 显卡来源 |
+| 显卡详情 | 选择监控显卡 |
 | :---: | :---: |
-| [![显卡详情](screenshots/zh-CN/gpu.png)](screenshots/zh-CN/gpu.png) | [![显卡来源](screenshots/zh-CN/graphics.png)](screenshots/zh-CN/graphics.png) |
+| [![显卡详情](screenshots/zh-CN/gpu.png)](screenshots/zh-CN/gpu.png) | [![选择监控显卡](screenshots/zh-CN/graphics.png)](screenshots/zh-CN/graphics.png) |
 
 | 存储空间 | SMART 与分区 |
 | :---: | :---: |

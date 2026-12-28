@@ -36,6 +36,8 @@ With **Ask before closing the window** enabled, clicking **×** gives you three 
 
 If you turn off the confirmation, **×** exits immediately.
 
+In builds from `main`, desktop confirmation dialogs scale up on larger windows. The main window keeps its theme and blocks input until you respond. Choose **Cancel** to resume using the window.
+
 ## Mini window
 
 Open **Mini panel** from the sidebar or the **Displays** page. G-FLIP defaults to **Panel**. To use the orb and strip instead, go to **Settings → Theme → Mini window → Floating strip**. The app reopens an active mini window in the selected style and preserves the built-in display's power and touch settings. Other models default to the floating strip.
@@ -69,7 +71,7 @@ Every 3 seconds the orb advances to the next available reading. It cycles throug
 - GPU usage follows the adapter selected in the main window. RAM shows the percentage of system memory in use.
 - MACO, MACO-L and WORK show CPU fan speed only. NEX 395 displays both speeds in fan 1, fan 2 order. A dash (**—**) indicates a missing or invalid reading.
 
-The strip is read-only. Open the main window to adjust power or cooling or select a different GPU.
+The strip is read-only. Open the main window to adjust power or cooling or choose which GPU to monitor.
 
 ## Testing power and fan control
 

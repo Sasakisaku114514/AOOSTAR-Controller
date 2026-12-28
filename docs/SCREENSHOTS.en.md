@@ -24,7 +24,10 @@ Choose **Settings → Language** to change the desktop, mini panel and tray lang
 
 ## Desktop
 
-Open **Performance** for CPU and GPU details. **Storage** opens drive health and partition details. Select **Back** or press Esc to return.
+The monitoring and storage screenshots below show the `main` branch. The published 1.1.0 installer uses an earlier layout.
+
+- **Performance** · On systems with multiple GPUs, select **Choose GPU to monitor** to view one GPU or cycle through them. This setting leaves the GPU used by games and apps unchanged.
+- **Storage** · Check total, used and free space across fixed local volumes. Select **Drives & SMART** for drive health. Select **Back** or press Esc to return.
 
 | Overview | Model selection |
 | :---: | :---: |
@@ -34,9 +37,9 @@ Open **Performance** for CPU and GPU details. **Storage** opens drive health and
 | :---: | :---: |
 | [![Performance](screenshots/en/monitor.png)](screenshots/en/monitor.png) | [![CPU details](screenshots/en/cpu.png)](screenshots/en/cpu.png) |
 
-| GPU details | GPU source |
+| GPU details | Choose GPU to monitor |
 | :---: | :---: |
-| [![GPU details](screenshots/en/gpu.png)](screenshots/en/gpu.png) | [![GPU source](screenshots/en/graphics.png)](screenshots/en/graphics.png) |
+| [![GPU details](screenshots/en/gpu.png)](screenshots/en/gpu.png) | [![Choose GPU to monitor](screenshots/en/graphics.png)](screenshots/en/graphics.png) |
 
 | Storage | SMART and partitions |
 | :---: | :---: |
