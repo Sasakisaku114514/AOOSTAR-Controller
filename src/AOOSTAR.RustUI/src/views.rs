@@ -442,7 +442,7 @@ impl Desktop {
             b.panel(b.r(251., 558., 996., 210.));
             let choose_gpu = self.hosted && self.live_pipe() && self.frame.graphics.show_picker();
             b.fit(
-                b.r(282., 585., if choose_gpu { 506. } else { 734. }, 43.),
+                b.r(282., 585., if choose_gpu { 460. } else { 734. }, 43.),
                 if self.frame.graphics.configured() {
                     self.frame.graphics.name()
                 } else {
@@ -455,7 +455,7 @@ impl Desktop {
             if choose_gpu
                 && b.act(
                     "choose-gpu",
-                    b.r(807., 585., 211., 44.),
+                    b.r(761., 585., 257., 44.),
                     "选择监控显卡",
                     true,
                 )

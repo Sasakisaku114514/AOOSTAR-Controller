@@ -261,8 +261,12 @@ impl Graphics {
             "固定显示所选显卡"
         } else if selected.starts_with("rotate") {
             "轮换有占用读数的显卡"
-        } else {
+        } else if compact {
             "自动优先核显，选秒数轮换"
+        } else if self.cards.is_empty() {
+            "显卡未连接"
+        } else {
+            "自动模式优先显示核显数据。点击列表中的显卡可固定显示。"
         };
         let width = if count > 1 { w - 142. } else { w };
         b.fit(

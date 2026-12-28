@@ -249,6 +249,7 @@ GPU 占用	GPU 使用率	GPU usage	GPU 使用率	GPU-Last	Загрузка GPU
 独显	獨顯	dGPU	単体	dGPU	dGPU
 固定显示所选显卡	固定顯示所選顯示卡	Show only the selected GPU	選択した GPU のみ表示	Nur gewählte GPU anzeigen	Только выбранный GPU
 轮换有占用读数的显卡	輪播有使用率讀數的顯示卡	Cycle GPUs with usage data	使用率を取得できる GPU を順に表示	GPUs mit Messwerten im Wechsel	Смена GPU с данными о загрузке
+自动模式优先显示核显数据。点击列表中的显卡可固定显示。	自動模式優先顯示內顯資料。點選清單中的顯示卡即可固定顯示。	Auto prefers the integrated GPU. Select a GPU in the list to keep showing its readings.	自動では内蔵 GPU を優先します。一覧から GPU を選ぶと、その GPU のデータだけを表示します。	Automatisch hat die integrierte GPU Vorrang. Wählen Sie eine GPU aus der Liste, um sie dauerhaft anzuzeigen.	Автоматически выбирается встроенный GPU. Выберите GPU в списке, чтобы видеть только его показатели.
 自动优先核显，选秒数轮换	自動優先內顯，選秒數輪播	Auto prefers the iGPU · Choose an interval to cycle	内蔵 GPU を優先・秒数を選んで切り替え	Auto bevorzugt iGPU · Intervall zum Wechseln	Авто выбирает встроенный GPU · Выберите интервал
 版本说明与使用须知	版本說明與使用須知	Release notes and terms of use	リリースノートと利用上の注意	Versionshinweise und Nutzungsbedingungen	Изменения и условия использования
 正式版	正式版	Stable release	正式版	Stabile Version	Стабильная версия
