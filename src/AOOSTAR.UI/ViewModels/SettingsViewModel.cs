@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Reflection;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -1527,16 +1526,6 @@ public sealed class SettingsViewModel : ObservableObject
         private set => SetProperty(ref _isNativeResolution, value);
     }
 
-    /// <summary>
-    /// 版本号文案（设置页末尾）。
-    /// </summary>
-    /// <remarks>
-    /// 取自 <c>AssemblyInformationalVersion</c>（由根 <c>Directory.Build.props</c> 的
-    /// <c>AOOSTARAlphaVersion</c> 生成，如 <c>V0.01</c>），<b>不读安装包 manifest</b>：
-    /// 便携版没有 manifest，安装包版本另算。截断 <c>+commit</c> 后缀，理由见 <see cref="ComposeVersionDisplay"/>。
-    /// 版本号本身语言无关，但"版本未知"是文案——所以这一格也进 <see cref="TextSlots"/>：
-    /// 否则拿不到版本号的构建上，切语言后那三个字永远是中文。
-    /// </remarks>
     public string VersionText => _version.Message is { } message ? Render(message) : string.Empty;
 
     /// <summary>自带显示器文案（存键 + 现渲染：切语言后由通知重取）。</summary>
@@ -2549,41 +2538,9 @@ public sealed class SettingsViewModel : ObservableObject
         DisplayEvidence = Compose(displayFacts, _lastDisplay);
     }
 
-    /// <summary>版本号文案：α 版本号（如 <c>V0.01</c>）。</summary>
-    /// <remarks>
-    /// <para>
-    /// 取 <see cref="AssemblyInformationalVersionAttribute"/> 而不是 <c>AssemblyVersion</c>：
-    /// α 规则（2026-11-04）要求显示 <c>V0.01</c> 这种人类可读编号，而 <c>AssemblyVersion</c> 只有
-    /// <c>0.0.1.0</c>，把 V 前缀与两位小数拼回来等于在显示层重新发明一遍版本规则。
-    /// </para>
-    /// <para>
-    /// <b>必须截断 <c>+</c> 之后的部分</b>：SDK 默认 <c>IncludeSourceRevisionInInformationalVersion=true</c>，
-    /// 编译产物是 <c>V0.01+9539f2d…</c>。直接显示会让用户看到一串哈希，并以为版本号本身很长。
-    /// 哈希仍保留在程序集属性里，诊断需要时可取。
-    /// </para>
-    /// </remarks>
-    /// <summary>版本行的待渲染文案：有版本给 <c>{version}</c> 模板，没有给"版本未知"键。</summary>
-    private static L10n VersionMessage() => ComposeVersionDisplay() is { } display
+    private static L10n VersionMessage() => UpdateInfo.Installed is { Length: > 0 } display
         ? L10n.Of("S.Settings.Version.Value", ("version", display))
         : L10n.Of("S.Settings.Version.Unknown");
-
-    /// <returns>形如 <c>V0.01</c>；拿不到版本时为 <c>null</c>（界面显示"版本未知"键）。</returns>
-    private static string? ComposeVersionDisplay()
-    {
-        var informational = typeof(SettingsViewModel).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-
-        if (string.IsNullOrWhiteSpace(informational))
-        {
-            return null;
-        }
-
-        // plus <= 0 覆盖"没有 +"与"以 + 开头"两种：后者会让 [..0] 得到空串，
-        // 界面上就变成一片空白（比"版本未知"更难解释）。
-        var plus = informational.IndexOf('+', StringComparison.Ordinal);
-        var display = plus <= 0 ? informational : informational[..plus];
-        return string.IsNullOrWhiteSpace(display) ? null : display;
-    }
 
     private static string Compose(string facts, DisplayOperationResult? result)
     {

@@ -12,9 +12,6 @@ namespace AOOSTAR.UI;
 
 internal sealed partial class MainWindow
 {
-    private static readonly string? BuildNumber = typeof(MainWindow).Assembly
-        .GetCustomAttributes(typeof(System.Reflection.AssemblyFileVersionAttribute), false)
-        .OfType<System.Reflection.AssemblyFileVersionAttribute>().FirstOrDefault()?.Version;
     private const string IssueUrl = "https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues";
     private static readonly string FeedbackEmail = string.Empty;
 
@@ -312,7 +309,7 @@ internal sealed partial class MainWindow
                 break;
             case "account":
                 title = T("Platform.Account");
-                Row(T("Platform.Installed"), BuildNumber ?? s.VersionText);
+                Row(T("Platform.Installed"), s.VersionText);
                 status = _working ? T("Common.Pending") : _cloudStatus.Length != 0 ? _cloudStatus : api.Enabled ? "" : T("Platform.OfflineFeedback");
                 Btn("issues", "Platform.Issues");
                 if (FeedbackEmail.Length > 0) Btn("email", "Platform.Email");
@@ -337,7 +334,7 @@ internal sealed partial class MainWindow
                 title = T(_page == "hardware" ? "Settings.Diagnostics.Title" : "Settings.Display.Title");
                 Row("AOOSTAR", _ad);
                 Row(T("Settings.Machine.Title"), s.MachineProfileSummary);
-                Row(T("Platform.Installed"), BuildNumber ?? s.VersionText);
+                Row(T("Platform.Installed"), s.VersionText);
                 if (_page == "hardware")
                 {
                     Row("CPU", _cpu.CpuModelText);
@@ -622,7 +619,7 @@ internal sealed partial class MainWindow
                             case "update" when api.Enabled:
                                 var info = await api.CheckUpdate(limit.Token);
                                 var key = info.Status(UpdateInfo.Installed);
-                                _cloudStatus = PlatformText.Get(key) + (key == "NewVersion" ? "  " + info.Version : ""); break;
+                                _cloudStatus = PlatformText.Get(key) + (key == "NewVersion" ? "  " + info.DisplayVersion : ""); break;
                             default: _cloudStatus = T("Platform.Invalid"); break;
                         }
                     }

@@ -105,7 +105,7 @@ impl Notice {
         b.line((229., 25.), (229., 47.), 1., t.line);
         b.fit_raw(
             b.r(249., 18., 170., 36.),
-            env!("CARGO_PKG_VERSION"),
+            env!("AOOSTAR_BUILD_VERSION"),
             17.,
             true,
             t.fg,

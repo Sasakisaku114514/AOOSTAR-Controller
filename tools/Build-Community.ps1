@@ -150,7 +150,8 @@ try {
     } else { 'source-archive' }
     $manifest = [ordered]@{
         mode='selfcontained';channel='community';head=$head;builtAt=$now.ToString('o')
-        packageVersion=$versionLabel;packageVersionNumeric=$numericVersion;versionUnknown=$false
+        packageVersion=($versionLabel -replace '^[0-9.]+', $numericVersion)
+        packageVersionNumeric=$numericVersion;versionUnknown=$false
         signerThumbprint=$pin;integrityExpiresUtc=$cert.NotAfter.ToUniversalTime().ToString('o')
         components=$components
     }

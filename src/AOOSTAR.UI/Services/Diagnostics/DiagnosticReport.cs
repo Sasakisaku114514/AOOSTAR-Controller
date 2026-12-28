@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -120,10 +119,7 @@ public static class DiagnosticReport
     private static void AppendEnvironment(StringBuilder sb)
     {
         sb.AppendLine("[1] 程序与系统");
-        var version = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-            ?? Assembly.GetEntryAssembly()?.GetName().Version?.ToString()
-            ?? "unknown";
-        AppendValue(sb, "版本", version);
+        AppendValue(sb, "版本", UpdateInfo.Installed);
         AppendValue(sb, "进程", Environment.Is64BitProcess ? "x64" : "x86");
         AppendValue(sb, "运行时长", DescribeUptime());
         AppendValue(sb, "操作系统", Environment.OSVersion.VersionString);
