@@ -8,7 +8,7 @@ namespace AOOSTAR.UI.Services;
 
 internal static class UsageNotice
 {
-    internal const string Revision = "1.0.0";
+    internal const string Revision = "1.1.1";
     internal const string Key = "UsageNotice";
     internal const string Acknowledged = "accepted:" + Revision;
 
@@ -16,6 +16,20 @@ internal static class UsageNotice
     {
         if (saved == Revision) return true;
         return prompt() == Acknowledged && persist(Revision);
+    }
+
+    internal static bool MatchesInstallation(string? revision, string? root, string? executable) =>
+        revision == Revision && !string.IsNullOrWhiteSpace(root) && Path.IsPathFullyQualified(root)
+        && string.Equals(Path.Combine(root, "ui", "AOOSTARController.UI.exe"), executable, StringComparison.OrdinalIgnoreCase);
+
+    private static bool AcceptedDuringSetup()
+    {
+        using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AOOSTARController");
+        if (key is null) return false;
+        var revision = key.GetValue("UsageAgreementRevision") as string;
+        return MatchesInstallation(revision, key.GetValue("InstallLocation") as string, Environment.ProcessPath)
+            || MatchesInstallation(revision, key.GetValue("ClientLocation") as string, Environment.ProcessPath);
     }
 
     internal static bool EnsureAccepted()
@@ -27,7 +41,8 @@ internal static class UsageNotice
             if (!first) return false;
             try
             {
-                return Decide(DesktopPreferences.Read(Key), () => ShowAsync(false).GetAwaiter().GetResult(),
+                return Decide(DesktopPreferences.Read(Key),
+                    () => AcceptedDuringSetup() ? Acknowledged : ShowAsync(false).GetAwaiter().GetResult(),
                     version => DesktopPreferences.Write(Key, version) && DesktopPreferences.Read(Key) == version
                         ? true : throw new IOException("notice-storage"));
             }

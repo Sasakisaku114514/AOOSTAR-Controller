@@ -17,10 +17,10 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.1-x64
 Compare the result with the SHA-256 value from a trusted source. A matching hash confirms the file contents but cannot identify the publisher. If the source is unclear, the hash differs or Windows blocks the installer, cancel the installation and leave your security settings in place.
 
 1. Uninstall any other edition first. The editions use the same Windows service names.
-2. Run the installer and approve the administrator prompt. Choose the installation folder, model, language and shortcuts. The confirmation dialog defaults to **No**.
+2. Run the installer and approve the administrator prompt. In builds from this branch, read the agreement and license on the first page. Select the checkbox and **Next** to review the installation options, or **Cancel** to stop. Returning to the agreement or switching its language clears the checkbox.
 3. If you confirm, the installer sets up the controller, display watchdog and the Agent and Guardian services. If PawnIO is missing, it tries to install the official driver bundled with the installer. It adds no certificates to the Windows trust store.
 4. After installation, upgrade or repair, select **Launch** to open the controller or **Close** to leave it closed. Closing the installer keeps the background services running.
-5. Read and accept the usage notice on first launch. The controller checks the detected hardware before enabling controls. Selecting a model manually cannot enable hardware writes.
+5. The installed app recognizes the agreement recorded by setup. A standalone copy without a record may still prompt on first launch. The controller checks the detected hardware before enabling controls. Selecting a model manually cannot enable hardware writes.
 
 To uninstall, open **Windows Settings → Apps → Installed apps**. You can keep your personal settings. The PawnIO driver may remain on the system after you uninstall the app or interrupt installation.
 

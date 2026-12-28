@@ -62,7 +62,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 ## 安装与构建
 
-请从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) 下载对应版本的安装包和 `SHA256SUMS.txt`。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限，首次使用须阅读并同意使用须知。
+请从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) 下载对应版本的安装包和 `SHA256SUMS.txt`。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限。当前分支构建的安装器在首页显示《软件使用协议与知情同意书》，默认不勾选。确认同意后才能继续，安装后首次启动不再重复弹窗。
 
 [安装说明与源码构建](docs/COMMUNITY.md) · [第三方声明与致谢](THIRD-PARTY-NOTICES.md) · [小屏动图借物说明](THIRD-PARTY-NOTICES.md#小屏动图借物说明) · [依赖清单](docs/DEPENDENCIES.md)
 

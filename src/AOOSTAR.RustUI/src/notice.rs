@@ -2,7 +2,7 @@ use super::*;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const REVISION: &str = "1.0.0";
+const REVISION: &str = "1.1.1";
 const W: f32 = 912.;
 const H: f32 = 660.;
 const SECTIONS: [(&str, &str, char); 3] = [

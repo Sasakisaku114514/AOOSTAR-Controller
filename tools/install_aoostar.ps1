@@ -2157,6 +2157,7 @@ if (-not $WhatIf) {
         New-AOOSTARControllerRegistryKeyIfAbsent $uninstallKey
         Set-ItemProperty -Path $uninstallKey -Name 'DisplayName' -Value ('AOOSTAR Controller ' + $versionLabel)
         Set-ItemProperty -Path $uninstallKey -Name 'DisplayVersion' -Value $version
+        Set-ItemProperty -Path $uninstallKey -Name 'UsageAgreementRevision' -Value '1.1.1'
         Set-ItemProperty -Path $uninstallKey -Name 'Publisher' -Value 'AOOSTARController'
         Set-ItemProperty -Path $uninstallKey -Name 'InstallLocation' -Value $InstallRoot
         Set-ItemProperty -Path $uninstallKey -Name 'ClientLocation' -Value $(if ($clientLocation) { $clientLocation } else { $InstallRoot })

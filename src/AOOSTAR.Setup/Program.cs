@@ -16,7 +16,7 @@ using Metrics = AOOSTAR.Setup.SetupLayout;
 
 namespace AOOSTAR.Setup;
 
-internal static class Program
+internal static partial class Program
 {
     private const int ExitOk = 0;
     private const int ExitInternalError = 1;
@@ -1204,13 +1204,13 @@ internal static class Program
             _logPath, defaultRoot, decision, cliRoot,
             root => StartInstall(ui, installCmd, root, forceVersionUnknown),
             version == "?" ? null : version);
-        ui.ShowPathPage();
+        ui.ShowAgreementPage();
         ui.MessageLoop();
 
         if (!ui.InstallStarted)
         {
             // 用户在位置页取消/关窗：既不是成功也不是失败，用 1602 让外层区分。
-            SafeLog("cancelled at path page");
+            SafeLog("cancelled before installation");
             return ui.Cancelled ? ExitUserCancelled : ExitInternalError;
         }
         if (ui.ExitCode != ExitOk)
@@ -1937,7 +1937,7 @@ internal static class Program
     //
     // 视觉与主程序 AOOSTAR.UI 同源：深色底 + 薄荷绿 Accent（#4CC2A4），按钮自绘，
     // 复选框与只读文本的滚动条走 comctl32 v6 的 DarkMode_Explorer 主题（见 app.manifest）。
-    private sealed class SetupUi
+    private sealed partial class SetupUi
     {
         // ---- 控件 id（沿用旧值：日志/验证脚本里已有认知，不为重设计改号） ----
         private const int IdStatus = 101, IdDetail = 102, IdProgress = 103, IdChkShortcut = 104, IdBtnStart = 105, IdBtnClose = 106;
@@ -2248,6 +2248,7 @@ internal static class Program
             string? rootOverride, Action<string> onConfirm, string? version = null)
         {
             _title = title;
+            _accepted = false;
             _titleVersion = version ?? string.Empty;
             _logPathForWindow = logPath;
             // 命令行给了安装根就用它（仍然要过 ValidateInstallRoot，非法值会在点安装时红字拦下）。
@@ -2297,13 +2298,12 @@ internal static class Program
         public int ExitCode => _exitCode;
         public string InstallRoot => _installRoot;
 
-        public void ShowPathPage()
+        public void ShowAgreementPage()
         {
             BuildWindow();
-
+            SetAgreementPage(true);
             BringToFront(_hwnd);
-            _ = Native.SetFocus(_rootEdit);
-            _ = Native.SendMessageW(_rootEdit, EmSetSel, IntPtr.Zero, (IntPtr)(-1)); // 全选，便于直接覆盖输入
+            _ = Native.SetFocus(_agreementCheck);
         }
 
         /// <summary>
@@ -2604,7 +2604,7 @@ internal static class Program
             // 只读多行区两模式共用，显示安装步骤或结果，以及卸载失败时的诊断。
             // 用只读多行 EDIT 而不是 STATIC：内容超出时自带滚动条，还能 Ctrl+C 复制（报障要粘日志）。
             _detail = Ctrl(IdDetail, "EDIT", "",
-                EsMultiline | EsReadOnly | EsAutoVScroll | WsVScroll,
+                EsMultiline | EsReadOnly | EsAutoVScroll | WsVScroll | WsTabstop,
                 m.ContentX, m.DetailY, contentW, m.DetailH,
                 _fontBody, visible: false);
             PadDetail();
@@ -2705,6 +2705,7 @@ internal static class Program
 
             // 勾选态是"用户意图"：默认勾选（升级用户桌面快捷方式不会悄悄消失），换页不重置
             _ = Native.SendMessageW(_chk, BmSetCheck, (IntPtr)BstChecked, IntPtr.Zero);
+            CreateAgreementControls(m);
         }
 
         /// <summary>卸载确认页的控件：一行摘要、复选框（新 id）、卸载/取消，以及完成页的两个按钮。</summary>
@@ -2803,7 +2804,7 @@ internal static class Program
             // 都不需要系统边框，关掉后由 WM_NCPAINT / WM_PAINT 自己收边。
             // 未创建的控件句柄是 Zero，这里的调用会静默失败（不是错误路径）。
             foreach (IntPtr b in new[]
-                     { _btnInstall, _btnCancel, _btnBrowse, _btnStart, _btnClose, _btnBibi, _langButton, _modelButton, _cpuButton, _btnOpenLog, _btnDone, _headerClose })
+                     { _next, _back, _btnInstall, _btnCancel, _btnBrowse, _btnStart, _btnClose, _btnBibi, _langButton, _modelButton, _cpuButton, _btnOpenLog, _btnDone, _headerClose })
             {
                 _ = Native.SetWindowTheme(b, "", "");
             }
@@ -2815,7 +2816,7 @@ internal static class Program
             // 自绘按钮：悬停/按下状态需要鼠标进入事件，父窗口收不到子控件上的 WM_MOUSEMOVE，
             // 只能子类化每个按钮（SetWindowSubclass，comctl32 v6 提供）
             foreach (IntPtr b in new[]
-                     { _btnInstall, _btnCancel, _btnBrowse, _btnStart, _btnClose, _btnBibi, _langButton, _modelButton, _cpuButton, _btnOpenLog, _btnDone, _headerClose })
+                     { _next, _back, _btnInstall, _btnCancel, _btnBrowse, _btnStart, _btnClose, _btnBibi, _langButton, _modelButton, _cpuButton, _btnOpenLog, _btnDone, _headerClose })
             {
                 _ = Native.SetWindowSubclass(b, BtnSubclassProcRef, (IntPtr)1, IntPtr.Zero);
             }
@@ -2832,7 +2833,7 @@ internal static class Program
             // 勾选状态机仍走系统 BM_GETCHECK/BM_SETCHECK（默认勾 2835、dry-run 自动勾、探针、
             // 业务读勾共 6 处依赖），不自维护。三颗各有归属：不在场的（卸载页没有 _chk/_chkAutoStart、
             // 安装页没有 _chkKeepData）是 IntPtr.Zero，SetWindowSubclass 静默失败（2924 同款先例）。
-            foreach (IntPtr c in new[] { _chk, _chkAutoStart, _chkKeepData })
+            foreach (IntPtr c in new[] { _chk, _chkAutoStart, _chkKeepData, _agreementCheck })
             {
                 _ = Native.SetWindowSubclass(c, CheckboxSubclassProcRef, (IntPtr)3, IntPtr.Zero);
             }
@@ -2972,9 +2973,9 @@ internal static class Program
                 case DmGetDefId:
                 {
                     if (_installing) return IntPtr.Zero;
-                    var (button, defId) = !_installStarted ? (_btnInstall, IdBtnInstall)
+                    var (button, defId) = AgreementPage ? (_next, IdNext) : !_installStarted ? (_btnInstall, IdBtnInstall)
                         : _uninstall ? (_btnDone, IdBtnDone) : (_btnClose, IdBtnClose);
-                    if (!Native.IsWindowVisible(button)) return IntPtr.Zero;
+                    if (!Native.IsWindowVisible(button) || !Native.IsWindowEnabled(button)) return IntPtr.Zero;
                     return (IntPtr)((DcHasDefId << 16) | defId);
                 }
 
@@ -2985,6 +2986,17 @@ internal static class Program
                     {
                         switch (id)
                         {
+                            case IdAgreementCheck:
+                                if (AgreementPage) UpdateNext();
+                                break;
+                            case IdNext:
+                                if (AgreementPage && AgreementChecked())
+                                    SetAgreementPage(false);
+                                break;
+                            case IdBack:
+                                if (!_uninstall && !_installStarted && _accepted)
+                                    SetAgreementPage(true);
+                                break;
                             case IdBtnInstall:
                                 if (_uninstall) { OnUninstallClick(); }
                                 else { OnInstallClick(); }
@@ -3151,6 +3163,11 @@ internal static class Program
             bool failed = _done && _exitCode != ExitOk;
             string[] labels = [InstallerText.T("setup.nav.options"), InstallerText.T("setup.nav.progress"),
                 InstallerText.T("setup.nav.result")];
+            if (!_uninstall)
+            {
+                labels = [InstallerText.T("setup.nav.agreement"), .. labels];
+                if (!AgreementPage) current++;
+            }
             for (int i = 0; i < labels.Length; i++)
             {
                 int y = m.DividerY + P(6 + i * 50);
@@ -3164,7 +3181,8 @@ internal static class Program
                     var stripe = new Native.RECT { left = row.left, right = row.left + P(3), top = y + P(11), bottom = y + P(31) };
                     Surface(dc, stripe, accent, accent, 2);
                 }
-                string glyph = i < current ? "\uE73E" : i == 0 ? "\uE713" : i == 1 ? "\uE895" : failed ? "\uEA39" : "\uE930";
+                int step = _uninstall ? i : i - 1;
+                string glyph = i < current ? "\uE73E" : step < 0 ? "\uE8A1" : step == 0 ? "\uE713" : step == 1 ? "\uE895" : failed ? "\uEA39" : "\uE930";
                 var icon = row;
                 icon.left += P(10);
                 icon.right = icon.left + P(28);
@@ -3186,7 +3204,7 @@ internal static class Program
             _ = Native.FrameRect(dc, ref border, _brushLine);
             var card = new Native.RECT { left = m.CardLeft, top = m.CardTop, right = m.CardRight, bottom = m.CardBottom };
             Surface(dc, card, ColorPanel, ColorLine, 15);
-            if (!_uninstall && !_progressVisible && !_done)
+            if (!_uninstall && !AgreementPage && !_progressVisible && !_done)
             {
                 var field = new Native.RECT { left = m.ContentX, top = m.EditY, right = m.BrowseX - P(10), bottom = m.EditY + m.EditH };
                 Surface(dc, field, ColorField, Native.GetFocus() == _rootEdit ? ColorAccent : ColorLine, 9);
@@ -3579,7 +3597,7 @@ internal static class Program
         }
 
         private static bool IsPrimaryButton(int ctlId) =>
-            ctlId is IdBtnInstall or IdBtnStart or IdBtnDone || (ctlId == IdBtnClose && _done && _exitCode != ExitOk);
+            ctlId is IdNext or IdBtnInstall or IdBtnStart or IdBtnDone || (ctlId == IdBtnClose && _done && _exitCode != ExitOk);
 
         /// <summary>把 b 向 a 混色（t=0 得 a，t=1 得 b）；COLORREF 分通道算，别把三个字节一起算。</summary>
         private static int Blend(int a, int b, double t)
@@ -3594,6 +3612,7 @@ internal static class Program
 
         private static void OnInstallClick()
         {
+            if (!_accepted || !AgreementChecked()) return;
             // 幂等守卫：一次点击 = 一次安装。没有它时，重复触发（连点/消息重放/键盘重复）
             // 会起两个安装线程 → 两个 install.ps1 并发 → 互相占用文件 → 安装失败
             // （2026-11-05 370 实测：install-20261105-113434 成功、113437 同一时刻
@@ -3624,11 +3643,6 @@ internal static class Program
                 return;
             }
             _ = Native.SetWindowTextW(_error, "");
-            // Yes / No, warning icon, default No. Never start the script on a missing translation.
-            if (!InstallerText.TryGet("setup.community.consent", out var warning) ||
-                string.IsNullOrWhiteSpace(warning) ||
-                Native.MessageBoxW(_hwnd, warning, InstallerText.T("setup.window.caption.install"), 0x134) != 6)
-                return;
 
             _installRoot = root;
             _installStarted = true;
@@ -4297,6 +4311,8 @@ internal static class Program
                 return;
             }
 
+            _ = Native.SetWindowTextW(_back, InstallerText.T("setup.button.back"));
+            if (AgreementPage) LoadAgreement();
             _ = Native.SetWindowTextW(_pathLabel, InstallerText.T("setup.page.install.field.root"));
             _ = Native.SetWindowTextW(_langLabel, InstallerText.T("setup.page.install.field.language"));
             _ = Native.SetWindowTextW(_profileLabel, InstallerText.T("setup.page.install.field.model"));
@@ -4336,6 +4352,7 @@ internal static class Program
         /// <summary>当前状态下状态行应显示什么（重绘入口与页面切换共用同一判据）。</summary>
         private static string StateStatusText()
         {
+            if (AgreementPage) return InstallerText.T("setup.agreement.title");
             if (_installing)
             {
                 if (_lastStageKey.Length == 0)
@@ -4451,7 +4468,7 @@ internal static class Program
             Move(_langLabel, m.LangLabelX, m.ProfileLabelY, m.LangLabelW, m.LabelH);
             // 2026-12-03：完成页切语言走 Relocalize → Reposition，不能把语言按钮搬回
             // 安装位置页右上角（否则按钮行空、按钮跑到空区）。完成页与卸载完成页同口径。
-            if (_done)
+            if (_done || AgreementPage)
                 Move(_langButton, m.LangRowButtonX, m.BtnY, m.FooterLanguageWidth, m.BtnH);
             else
                 Move(_langButton, m.LangButtonX, m.ProfileY, m.LangButtonW, m.ProfileH);
@@ -4473,12 +4490,15 @@ internal static class Program
             else
                 Move(_btnClose, m.SecondaryX, m.BtnY, m.SecondaryW, m.BtnH);
             Move(_btnBibi, m.BibiX, m.BibiY, m.BibiW, P(30));
+            Move(_next, m.PrimaryX, m.BtnY, m.PrimaryW, m.BtnH);
+            Move(_back, m.LangRowButtonX, m.BtnY, m.SecondaryW, m.BtnH);
+            Move(_agreementCheck, m.ContentX, m.DetailY + m.DetailH + P(8), contentW, m.ChkH);
         }
 
         private static void SwapToInstallPage()
         {
             foreach (IntPtr c in new[] { _pathLabel, _rootEdit, _btnBrowse, _hint, _error, _chk, _chkAutoStart,
-                                         _btnInstall, _btnCancel, _profileLabel, _modelButton, _cpuButton })
+                                         _btnInstall, _btnCancel, _back, _profileLabel, _modelButton, _cpuButton })
             {
                 _ = Native.ShowWindow(c, SwHide);
             }
