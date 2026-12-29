@@ -19,7 +19,7 @@ running() {
 }
 cleanup() {
     if [[ -S "$socket" && -O "$socket" ]]; then rm -f -- "$socket"; fi
-    rm -f -- "$pidfile"
+    rm -f -- "$pidfile" "$TRIM_PKGVAR/start.log"
 }
 stop() {
     if running; then
@@ -50,7 +50,8 @@ case "$1" in
         fi
         [[ -x "$app" && -w "$TRIM_APPDEST" ]] || fail "请检查程序执行权限及应用目录的写入权限。"
         cleanup
-        "$app" 9>&- </dev/null >/dev/null 2>&1 &
+        ulimit -c 0
+        "$app" 9>&- </dev/null >"$TRIM_PKGVAR/start.log" 2>&1 &
         child=$!
         printf '%s\n' "$child" > "$pidfile"
         for ((i=0; i<100; i++)); do
@@ -58,6 +59,7 @@ case "$1" in
             if ! kill -0 "$child" 2>/dev/null; then break; fi
             sleep 0.1
         done
+        tail -n 20 "$TRIM_PKGVAR/start.log" >&2
         stop
         fail "无法创建监测服务连接，请检查 x86-64 运行库和应用目录权限。"
         ;;
