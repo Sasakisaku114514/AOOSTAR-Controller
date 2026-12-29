@@ -4,7 +4,7 @@
 
 [![Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
-**0.1.0-preview.2 · Linux x86-64 · 只读监测**
+**0.1.0-preview.3 · Linux x86-64 · 只读监测**
 
 打开 **AOOSTAR 硬件监测**，即可查看 CPU、内存、根分区占用和系统开放的传感器读数。窗口每两秒刷新，可查看机型和 BIOS 日期、暂停采样、切换中英文或复制本地报告。运行只需普通账户，不会安装后台服务。
 

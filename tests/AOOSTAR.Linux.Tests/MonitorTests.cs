@@ -21,6 +21,31 @@ public sealed class MonitorTests
     }
 
     [Fact]
+    public void OnlyConnectedOutputsAppearAndUnreadableIsNotDisconnected()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var probe = new Probe(new LinuxFiles(root.FullName));
+            Assert.Null(probe.Sample().ConnectedDisplays);
+            void Port(string name, string status)
+            {
+                var port = root.CreateSubdirectory("sys/class/drm/" + name);
+                File.WriteAllText(Path.Combine(port.FullName, "status"), status);
+            }
+            Port("card0-DP-1", "unknown");
+            Assert.Null(probe.Sample().ConnectedDisplays);
+            Port("card0-DP-1", "disconnected");
+            Assert.Empty(probe.Sample().ConnectedDisplays!);
+            Port("card0-HDMI-A-1", "connected\n");
+            Port("card1-eDP-1", "connected");
+            Port("cardx-HDMI-A-1", "connected");
+            Assert.Equal(["card0-HDMI-A-1", "card1-eDP-1"], probe.Sample().ConnectedDisplays);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
     public async Task CoreSupportsCancellationAndBothJsonModes()
     {
         var root = Directory.CreateTempSubdirectory();
@@ -30,7 +55,7 @@ public sealed class MonitorTests
             var monitor = new LinuxMonitor(probe);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => monitor.ReadAsync(new CancellationToken(true)));
             var s = await monitor.ReadAsync();
-            Assert.Equal("0.1.0-preview.2", s.Version);
+            Assert.Equal("0.1.0-preview.3", s.Version);
             var line = s.ToJson(indented: false);
             Assert.DoesNotContain("\n", line);
             using var compact = JsonDocument.Parse(line);

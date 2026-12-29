@@ -34,25 +34,34 @@ close_window
 open_window dotnet tests/AOOSTAR.Linux.DesktopSmoke/bin/Release/net10.0/AOOSTAR.Linux.DesktopSmoke.dll
 grep -q '^Sample ' "$scratch/sample.log"
 import -window "$win" previews/desktop-en.png
-click() {
-    xdotool mousemove --window "$win" "$1" 56 click 1 mousemove 0 0
-    sleep .4
+shortcut() {
+    xdotool key --clearmodifiers "ctrl+$1"
+    sleep .35
 }
-click 710
+shortcut l
 import -window "$win" previews/desktop-zh.png
-click 924
+xdotool mousemove --window "$win" 1110 38 click 1 mousemove 0 0
+sleep .4
 xclip -selection clipboard -out > "$scratch/report"
 grep -q '处理器' "$scratch/report"
 grep -q 'GEM12+ Pro' "$scratch/report"
-click 799
+shortcut p
 before=$(wc -l <"$scratch/sample.log")
 sleep 2.4
 test "$before" = "$(wc -l <"$scratch/sample.log")"
-click 799
+shortcut p
 sleep .5
 test "$(wc -l <"$scratch/sample.log")" -gt "$before"
-xdotool windowsize "$win" 800 550
-sleep .4
+for page in {2..8}; do
+    shortcut "$page"
+    import -window "$win" "previews/page-$page.png"
+done
+shortcut d
+shortcut 1
+import -window "$win" previews/desktop-light.png
+xdotool windowsize "$win" 900 610
+sleep .5
+import -window "$win" previews/desktop-small.png
 close_window
 kill "$wm"
 echo "X11 packaged launch, language switch, clipboard, pause, resume, resize and exit passed"

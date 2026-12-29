@@ -19,7 +19,12 @@ Task<Snapshot> Next(CancellationToken token)
             new("nct", "hwmon4/fan1_input", "CPU", 1620, "RPM")
         ],
         [new("card0", "1002:15bf", 14, 3 * gib / 4, 4 * gib)], 1, 0,
-        new(960 * gib, 515 * gib, 420 * gib)));
+        new(960 * gib, 515 * gib, 420 * gib), ["card0-HDMI-A-1", "card0-DP-1"]));
 }
 
-return Desktop.Run(Next, false);
+double?[] history = [
+    16, 17, 16, 18, 28, 26, 25, 24, 21, 28, 38, 36, 37, 33, 34, 32, 27, 25, 21, 23,
+    17, 16, 15, 15, 13, 13, 18, 19, 23, 17, 15, 21, 23, 31, 36, 36, 33, 39, 44, 42,
+    43, 44, 48, 49, 47, 32, 36, 29, 31, 28, 22, 23, 26, 28, 27, 35, 33, 26, 25
+];
+return Desktop.Run(Next, false, history);

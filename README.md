@@ -4,7 +4,7 @@
 
 [![Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
-**0.1.0-preview.2 · Linux x86-64 · Read-only monitoring**
+**0.1.0-preview.3 · Linux x86-64 · Read-only monitoring**
 
 **AOOSTAR Monitor** shows CPU load, memory, root filesystem usage and the sensors your kernel exposes. Check a machine model or BIOS date, pause live readings, switch languages and copy a local report. Updates run every two seconds. The monitor uses a regular account and starts no background service.
 

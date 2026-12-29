@@ -14,7 +14,7 @@ public sealed record Snapshot(
     bool PveKernel, string Environment, string? Machine, string? BiosDate, string? Processor,
     int? Cores, int? Threads, double? CpuPercent, long? MemoryTotalKiB, long? MemoryAvailableKiB,
     IReadOnlyList<Reading> Sensors, IReadOnlyList<Graphics> Graphics, int? UsbPanelCandidates,
-    int UnavailableInputs, VolumeSpace? RootVolume = null)
+    int UnavailableInputs, VolumeSpace? RootVolume = null, IReadOnlyList<string>? ConnectedDisplays = null)
 {
     public bool HardwareWrites => false;
     private static readonly ReportJson Compact = new(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
@@ -225,6 +225,22 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
         return cards;
     }
 
+    private string[]? ConnectedDisplays()
+    {
+        var devices = files.TryNames(Drm, "card*-*");
+        if (devices is not { Length: > 0 }) return null;
+        bool known = false;
+        var connected = new List<string>();
+        foreach (var device in devices)
+        {
+            if (!Numbered(device.Split('-')[0], "card")) continue;
+            var status = files.Read($"{Drm}/{device}/status");
+            if (status == "connected") connected.Add(device);
+            if (status is "connected" or "disconnected") known = true;
+        }
+        return known ? connected.ToArray() : null;
+    }
+
     private int? PanelCandidates() => files.TryNames(Usb, "*")?.Count(d =>
         !d.Contains(':') && files.Read($"{Usb}/{d}/idVendor") == "0416" &&
         files.Read($"{Usb}/{d}/idProduct")?.Equals("90a1", StringComparison.OrdinalIgnoreCase) == true);
@@ -249,6 +265,6 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
             kernel?.EndsWith("-pve", StringComparison.OrdinalIgnoreCase) == true, environment,
             environment == "unconfirmed" ? Machine(Field(cpu, "vendor_id"), model) : null,
             environment == "unconfirmed" ? date : null, model, cores, threads, CpuUsage(), total,
-            total > 0 && available <= total ? available : null, Sensors(out int failed), DisplayCards(), PanelCandidates(), failed, rootVolume?.Invoke());
+            total > 0 && available <= total ? available : null, Sensors(out int failed), DisplayCards(), PanelCandidates(), failed, rootVolume?.Invoke(), ConnectedDisplays());
     }
 }
