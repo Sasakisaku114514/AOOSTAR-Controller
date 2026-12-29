@@ -4,7 +4,8 @@
     <AssemblyName>aoostar-fnos</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
     <EnableDiagnostics>false</EnableDiagnostics>
-    <PublishTrimmed>true</PublishTrimmed>
+    <!-- Retain Kestrel's complete runtime dependencies in the self-contained package. -->
+    <PublishTrimmed>false</PublishTrimmed>
     <Version>0.1.0-1</Version>
     <FileVersion>0.1.0.1</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
