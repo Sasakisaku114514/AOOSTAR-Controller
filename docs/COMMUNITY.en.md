@@ -6,7 +6,7 @@
 
 ## Install and uninstall
 
-This build targets **Windows 11 x64**. The main branch may have changed since an older installer was built. Use the Git tag for that installer to check the corresponding source.
+This build targets **Windows 11 x64**. The `Windows` branch may have changed since an older installer was built. Use the Git tag for that installer to check the corresponding source.
 
 **The community installer is unsigned.** In PowerShell, replace the example filename with the name of the file you downloaded and run the following command.
 

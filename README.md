@@ -1,8 +1,8 @@
 # AOOSTAR Controller
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux)
 
-[![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
+[![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3AWindows) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
 
 **[Download 1.1.1.7 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [Release notes](docs/1.1.1.7.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
 
@@ -61,7 +61,7 @@ The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection 
 
 ## What users can verify
 
-- **Source scan.** The [ClamAV workflow](.github/workflows/clamav.yml) scans the files tracked in each pushed commit. Open the badge above for the main branch results, commit ID, signature version and file counts. A pass means no detections in that scan. It does not certify an installer or hardware behavior.
+- **Source scan.** The [ClamAV workflow](.github/workflows/clamav.yml) scans the files tracked in each pushed commit. Open the badge above for the `Windows` branch results, commit ID, signature version and file counts. A pass means no detections in that scan. It does not certify an installer or hardware behavior.
 - **Installation.** The [community installer](docs/COMMUNITY.en.md) is unsigned and needs administrator privileges. It installs the Agent and Guardian services and may install PawnIO. Compare the exact download with its published SHA-256. A matching hash alone does not identify the publisher.
 - **Hardware controls.** See the [temperature checks](tests/AOOSTAR.Application.Tests/Safety/CriticalTemperatureMonitorTests.cs) and [firmware fallback tests](tests/AOOSTAR.Guardian.Tests/FallbackExecutorTests.cs). On MACO PRO 6850H, a test unit reported an unverified fan handoff (`1006`). Hardware verification is pending. If this occurs, stop the workload and collect diagnostics before attempting further changes.
 

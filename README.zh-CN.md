@@ -1,8 +1,8 @@
 # AOOSTAR Controller
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux)
 
-[![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
+[![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3AWindows) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
 
 **[下载 1.1.1.7 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [更新说明](docs/1.1.1.7.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
 
@@ -56,7 +56,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 ## 用户可以核实什么
 
-- **源码查杀**　[ClamAV 工作流](.github/workflows/clamav.yml)会扫描每次推送的提交中由 Git 跟踪的文件。点击上方徽章可核对主分支的提交、病毒库版本、扫描文件数和检出数。通过仅表示本次扫描未检出威胁，不代表安装包或硬件控制已经通过安全认证。
+- **源码查杀**　[ClamAV 工作流](.github/workflows/clamav.yml)会扫描每次推送的提交中由 Git 跟踪的文件。点击上方徽章可核对 `Windows` 分支的提交、病毒库版本、扫描文件数和检出数。通过仅表示本次扫描未检出威胁，不代表安装包或硬件控制已经通过安全认证。
 - **安装权限**　[社区版安装包](docs/COMMUNITY.md)未签名，需要管理员权限，会安装 Agent、Guardian 服务，必要时还会安装 PawnIO 驱动。请核对对应版本的 SHA-256。哈希一致只能核对文件内容，不能证明发布者身份。
 - **硬件控制**　可查看[关键温度检查](tests/AOOSTAR.Application.Tests/Safety/CriticalTemperatureMonitorTests.cs)和[风扇回退测试](tests/AOOSTAR.Guardian.Tests/FallbackExecutorTests.cs)。MACO PRO 6850H 样机曾出现无法确认风扇交还固件的情况（`1006`），仍待实机复验。若遇到该提示，请停止高负载任务，保留诊断报告，暂停继续调节。
 
