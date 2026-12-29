@@ -54,5 +54,20 @@ internal sealed partial class Desktop
         #day #nav:hover, #day #arrow:hover { background-color: #eaf3fa; }
         #day #row, #day #rule { border-color: #dbe4ef; }
         #day progressbar trough { background: #dce6f1; }
+        #compact #top { padding: 12px 20px; }
+        #compact #title { font-size: 20px; }
+        #compact #content { padding: 0 20px 14px; }
+        #compact #group { margin: 9px 10px 5px; }
+        #compact #brand { margin: 6px 0 10px; }
+        #compact #card { padding: 10px 13px; }
+        #compact #intro { margin-left: 18px; }
+        #compact #hero #processor { font-size: 19px; }
+        #compact #hero #sub { font-size: 12px; }
+        #compact #hero #heroButton { padding: 4px 8px; }
+        #compact #big { font-size: 29px; }
+        #compact #ring { font-size: 17px; }
+        #compact #metric { font-size: 22px; }
+        #compact #reading, #compact #section { font-size: 14px; }
+        #compact #key { font-size: 12px; }
         """;
 }

@@ -57,6 +57,8 @@ internal static class Gtk
     [DllImport(GtkLib)] internal static extern nint gtk_label_new(string text);
     [DllImport(GtkLib)] internal static extern void gtk_label_set_xalign(nint label, float align);
     [DllImport(GtkLib)] internal static extern void gtk_label_set_text(nint label, string text);
+    [DllImport(GtkLib)] internal static extern void gtk_label_set_line_wrap(nint label, int wrap);
+    [DllImport(GtkLib)] internal static extern void gtk_label_set_lines(nint label, int lines);
     [DllImport(GtkLib)] internal static extern void gtk_label_set_ellipsize(nint label, int mode);
     [DllImport(GtkLib)] internal static extern nint gtk_button_new_with_label(string text);
     [DllImport(GtkLib)] internal static extern void gtk_button_set_label(nint button, string text);

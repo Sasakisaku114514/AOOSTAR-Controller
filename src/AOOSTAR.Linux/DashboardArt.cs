@@ -13,6 +13,7 @@ internal sealed class DashboardArt(nint cr, int width, int height)
     [DllImport(Lib)] private static extern void cairo_stroke(nint cr);
     [DllImport(Lib)] private static extern void cairo_fill(nint cr);
     [DllImport(Lib)] private static extern void cairo_fill_preserve(nint cr);
+    [DllImport(Lib)] private static extern void cairo_paint(nint cr);
     [DllImport(Lib)] private static extern void cairo_clip(nint cr);
     [DllImport(Lib)] private static extern void cairo_close_path(nint cr);
     [DllImport(Lib)] private static extern nint cairo_pattern_create_linear(double x, double y, double endX, double endY);
@@ -111,6 +112,8 @@ internal sealed class DashboardArt(nint cr, int width, int height)
         cairo_arc(cr, corner, h - corner, corner, Math.PI / 2, Math.PI);
         cairo_arc(cr, corner, corner, corner, Math.PI, Math.PI * 1.5);
         cairo_clip(cr);
+        Color(0x102839);
+        cairo_paint(cr);
 
         (double X, double Y) Q(double u, double v, double z = 0) =>
             (x + (u - v) * 1.27 * k, y + ((u + v) * .55 - z) * k);
@@ -137,7 +140,7 @@ internal sealed class DashboardArt(nint cr, int width, int height)
                 Line(color, 1, Q(sign * 65, d), Q(sign * 250, d));
             }
         }
-        var fade = cairo_pattern_create_linear(w * .32, 0, w * .63, 0);
+        var fade = cairo_pattern_create_linear(w * .45, 0, w * .64, 0);
         cairo_pattern_add_color_stop_rgba(fade, 0, 16 / 255d, 40 / 255d, 57 / 255d, 1);
         cairo_pattern_add_color_stop_rgba(fade, 1, 16 / 255d, 40 / 255d, 57 / 255d, 0);
         cairo_set_source(cr, fade);

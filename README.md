@@ -12,6 +12,20 @@
 
 *GTK 3 desktop on X11 with [sample data](tests/AOOSTAR.Linux.DesktopSmoke/Program.cs). Your board and drivers determine which readings appear.*
 
+## Using the desktop
+
+The sidebar and overview follow the Windows layout. Your Linux desktop environment manages the window frame, resizing and maximization.
+
+| Pages | What you can do |
+| --- | --- |
+| Overview and Performance | Check CPU and memory, the last 60 CPU samples, GPU PCI IDs and available VRAM counters. |
+| Storage | Compare total, used and user-available space on the root filesystem. |
+| Cooling and Power | Read temperatures, RPM and power. Identify the device by the driver and channel label. |
+| Displays | See outputs reported as connected by the kernel and a separate count of candidate USB panels. |
+| Device details and Settings | Inspect system, BIOS and application versions, change language or theme, pause or resume updates. |
+
+**Shortcuts**　Use `Ctrl+1` through `Ctrl+8` in sidebar order. Press `Ctrl+P` to pause or resume, `Ctrl+R` to copy a text report, `Ctrl+L` to change language and `Ctrl+D` to change theme. Preferences apply to the current session.
+
 ## Choose your download
 
 Sign in to GitHub, open a successful [Linux preview run](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) and scroll to **Artifacts**. Extract the entire **`aoostar-linux-preview`** ZIP. Builds are kept for 14 days. Developers can download [`aoostar-linux-core`](#embed-the-linux-core) separately.

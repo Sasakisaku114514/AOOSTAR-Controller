@@ -9,7 +9,9 @@ internal sealed partial class Desktop(Func<CancellationToken, Task<Snapshot>> re
     private readonly CancellationTokenSource shutdown = new();
     private readonly List<double?> history = [];
     private readonly List<(string Name, nint Button)> tabs = [];
-    private nint window, logo, stack, keys;
+    private nint window, root, logo, stack, keys, chip;
+    private readonly List<nint> rings = [];
+    private bool compact;
     private bool zh = chinese, paused, light, retrying;
     private string page = "overview";
     private Task<Snapshot>? pending;
@@ -168,6 +170,15 @@ internal sealed partial class Desktop(Func<CancellationToken, Task<Snapshot>> re
 
     private void Tick()
     {
+        bool small = gtk_widget_get_allocated_width(window) < 1050 || gtk_widget_get_allocated_height(window) < 705;
+        if (compact != small)
+        {
+            compact = small;
+            gtk_widget_set_name(root, small ? "compact" : "normal");
+            gtk_widget_set_size_request(chip, 0, small ? 156 : 190);
+            foreach (var ring in rings) gtk_widget_set_size_request(ring, small ? 94 : 128, small ? 94 : 128);
+            Render();
+        }
         long now = Environment.TickCount64;
         if (copiedUntil != 0 && copiedUntil <= now) { copiedUntil = 0; Render(); }
         if (pending is { IsCompleted: true })

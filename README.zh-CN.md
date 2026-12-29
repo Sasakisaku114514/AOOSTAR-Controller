@@ -12,6 +12,20 @@
 
 *截图来自 X11 下实际运行的 GTK 3 窗口，使用[模拟读数](tests/AOOSTAR.Linux.DesktopSmoke/Program.cs)。实际可见项目取决于主板和驱动。*
 
+## 桌面使用
+
+Linux 和 Windows 采用相同的左侧导航和总览布局。窗口边框、移动、最大化与缩放由 Linux 桌面环境管理。
+
+| 页面 | 可以查看或操作的内容 |
+| --- | --- |
+| 系统总览、性能监控 | 处理器与内存、最近 60 次 CPU 采样、显卡 PCI 标识和驱动提供的显存占用 |
+| 存储空间 | 根分区的总容量、已用量和当前账户可用量 |
+| 散热监测、功耗监测 | 温度、风扇转速和功耗通道。请按驱动和传感器名称区分处理器、显卡和其他设备 |
+| 屏幕信息 | 内核报告为已连接的显示接口，以及单独统计的 USB 小屏候选设备 |
+| 设备信息、设置中心 | 系统和 BIOS 信息、软件版本、中英文、深浅色切换、暂停与继续 |
+
+**快捷键**　`Ctrl+1` 至 `Ctrl+8` 按侧栏顺序切换页面，`Ctrl+P` 暂停或继续，`Ctrl+R` 复制文本报告，`Ctrl+L` 切换语言，`Ctrl+D` 切换主题。偏好设置只在当前会话生效。
+
 ## 选择安装包
 
 登录 GitHub，打开最近一次成功的 [Linux 构建](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux)，在页面下方的 **Artifacts** 下载 **`aoostar-linux-preview`**，完整解压 ZIP。构建包保留 14 天。开发者可单独下载 [`aoostar-linux-core`](#嵌入-linux-监测核心)。

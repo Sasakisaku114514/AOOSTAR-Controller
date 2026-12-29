@@ -20,7 +20,7 @@ internal sealed partial class Desktop
     {
         var state = paused ? L("Paused", "已暂停") : retrying ? L("Retrying…", "正在重试…") :
             latest == null ? L("Sampling…", "正在采样…") : L("Live", "实时监测");
-        return $"●   {state}    {latest?.SampledUtc.ToLocalTime():HH:mm:ss}";
+        return compact ? $"●   {state}" : $"●   {state}    {latest?.SampledUtc.ToLocalTime():HH:mm:ss}";
     }
 
     private int Accent => light ? 0x007d77 : 0x4be3dc;
@@ -49,15 +49,15 @@ internal sealed partial class Desktop
 
     private void BuildShell()
     {
-        var root = gtk_box_new(0, 0);
+        root = gtk_box_new(0, 0);
         gtk_container_add(window, root);
         var sidebar = Box(root, true, 6, false, "sidebar");
         gtk_widget_set_size_request(sidebar, 202, -1);
         logo = Add(sidebar, gtk_image_new(), false, "brand");
         var main = Box(root, true, 0, true);
         var top = Box(main, false, 9, false, "top");
-        Text(top, "title", () => Caption(page), true);
-        Text(top, "status", Status);
+        Text(top, "title", () => Caption(page));
+        Text(top, "status", Status, true, true);
         Button(top, () => light ? L("Dark", "深色") : L("Light", "浅色"), () => SetTheme(!light), 'd');
         Button(top, () => zh ? "English" : "简体中文", ToggleLanguage, 'l');
         Button(top, () => paused ? L("Resume", "继续") : L("Pause", "暂停"), TogglePause, 'p');
@@ -114,7 +114,8 @@ internal sealed partial class Desktop
     private void Hero(nint parent)
     {
         var overlay = Add(parent, gtk_overlay_new(), false, "hero");
-        gtk_container_add(overlay, Drawing(0, 190, a => a.Chip()));
+        chip = Drawing(0, 190, a => a.Chip());
+        gtk_container_add(overlay, chip);
         var panel = gtk_box_new(0, 0);
         gtk_box_set_homogeneous(panel, 1);
         gtk_overlay_add_overlay(overlay, panel);
@@ -122,7 +123,9 @@ internal sealed partial class Desktop
         gtk_widget_set_valign(info, 3);
         Box(panel, true, 0, true);
         Text(info, "model", () => "●   " + (latest?.Machine ?? L("This device", "本机设备")), true);
-        Text(info, "processor", () => latest?.Processor ?? "—", true);
+        var processor = Text(info, "processor", () => latest?.Processor ?? "—", true);
+        gtk_label_set_line_wrap(processor, 1);
+        gtk_label_set_lines(processor, 2);
         Text(info, "sub", () => latest is { } s
             ? $"{s.Cores?.ToString() ?? "—"} {L("cores", "核")}  {s.Threads?.ToString() ?? "—"} {L("threads", "线程")}     /     {s.Os ?? "Linux"}" : "—", true);
         var actions = Box(info, false, 16);
@@ -149,7 +152,9 @@ internal sealed partial class Desktop
         Heading(ram, "displays", () => L("RAM", "内存"), color: 0xa58bff);
         var body = Box(ram, false, 18, true);
         var ring = Add(body, gtk_overlay_new());
-        gtk_container_add(ring, Drawing(128, 128, a => a.Ring(MemoryRatio, light)));
+        var chart = Drawing(128, 128, a => a.Ring(MemoryRatio, light));
+        rings.Add(chart);
+        gtk_container_add(ring, chart);
         var amount = gtk_label_new("");
         gtk_widget_set_name(amount, "ring");
         gtk_overlay_add_overlay(ring, amount);

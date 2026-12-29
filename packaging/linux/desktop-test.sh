@@ -38,6 +38,11 @@ shortcut() {
     xdotool key --clearmodifiers "ctrl+$1"
     sleep .35
 }
+for page in {2..8}; do
+    shortcut "$page"
+    import -window "$win" "previews/page-en-$page.png"
+done
+shortcut 1
 shortcut l
 import -window "$win" previews/desktop-zh.png
 xdotool mousemove --window "$win" 1110 38 click 1 mousemove 0 0
@@ -56,12 +61,14 @@ for page in {2..8}; do
     shortcut "$page"
     import -window "$win" "previews/page-$page.png"
 done
-shortcut d
 shortcut 1
+shortcut d
 import -window "$win" previews/desktop-light.png
 xdotool windowsize "$win" 900 610
 sleep .5
 import -window "$win" previews/desktop-small.png
+shortcut l
+import -window "$win" previews/desktop-small-en.png
 close_window
 kill "$wm"
 echo "X11 packaged launch, language switch, clipboard, pause, resume, resize and exit passed"
