@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>aoostar-fnos</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDiagnostics>false</EnableDiagnostics>
+    <PublishTrimmed>true</PublishTrimmed>
+    <Version>0.1.0-preview.1</Version>
+    <FileVersion>0.1.0.1</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AOOSTAR.Domain/AOOSTAR.Domain.csproj" />
+    <Compile Include="../AOOSTAR.Linux/Probe.cs" Link="Probe.cs" />
+    <Compile Include="../AOOSTAR.Linux/Report.cs" Link="Report.cs" />
+  </ItemGroup>
+</Project>

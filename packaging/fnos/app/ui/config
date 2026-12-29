@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "aoostarmonitor.main": {
+      "title": "AOOSTAR Controller",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/aoostarmonitor",
+      "gatewaySocket": "app.sock",
+      "url": "/app/aoostarmonitor",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

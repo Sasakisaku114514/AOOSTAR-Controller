@@ -55,7 +55,7 @@ internal static class Report
         return b.AppendLine(Note(s, zh)).ToString();
     }
 
-    public static string Html(Snapshot s, bool zh)
+    public static string Html(Snapshot s, bool zh, string navigation = "")
     {
         static string H(string input) => WebUtility.HtmlEncode(input);
         static string Join(IEnumerable<string> rows) => string.Concat(rows);
@@ -84,9 +84,11 @@ internal static class Report
             article:nth-child(3) strong{color:#b2a2ff}dl{margin:0}dl div{padding:11px 0;border-top:1px solid var(--line)}dt{flex-shrink:0}dd{margin:0;text-align:right}
             table{border-collapse:collapse;width:100%;text-align:left}th,td{border-bottom:1px solid var(--line);padding:9px 4px}th,small,footer{font-size:13px}
             th:last-child,td:last-child{text-align:right;white-space:nowrap}small{display:block}dd,td,p{overflow-wrap:anywhere}
+            nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}nav a{color:var(--a);background:#143338;padding:8px 14px;border-radius:9px;text-decoration:none}nav a:hover{background:#1d4850}
             @media(max-width:820px){.cards{grid-template-columns:repeat(2,1fr)}main{grid-template-columns:1fr}header{margin-top:10px} }
             </style>
             <header>AOOSTAR Controller · Linux<span>{{(zh ? "只读快照" : "Read-only snapshot")}}</span></header>
+            {{navigation}}
             <h1>{{H(s.Machine ?? (zh ? "系统概览" : "System overview"))}}</h1>
             <p>{{H(s.Os ?? "Linux")}} · {{s.SampledUtc:u}} · {{H(s.Version)}}</p>
             <div class="cards">{{cards}}</div>

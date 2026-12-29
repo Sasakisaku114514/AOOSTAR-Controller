@@ -1,0 +1,13 @@
+appname=aoostarmonitor
+version=0.1.0-preview.1
+display_name=AOOSTAR Controller
+desc=天钡硬件监测预览版。查看处理器、内存、显卡和系统可读取的传感器数据，导出本地报告。仅管理员可访问，不修改硬件设置。
+platform=x86
+source=thirdparty
+maintainer=AOOSTAR Controller contributors
+maintainer_url=https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/fnOS
+os_min_version=1.1.3100
+desktop_uidir=ui
+desktop_applaunchname=aoostarmonitor.main
+ctl_stop=true
+checkport=false

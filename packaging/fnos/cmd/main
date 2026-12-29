@@ -1,0 +1,66 @@
+#!/bin/bash
+set -eu
+umask 077
+: "${TRIM_APPDEST:?Missing application directory}" "${TRIM_PKGVAR:?Missing runtime directory}"
+app="$TRIM_APPDEST/bin/aoostar-fnos"
+socket="$TRIM_APPDEST/app.sock"
+pidfile="$TRIM_PKGVAR/monitor.pid"
+
+fail() {
+    printf '%s\n' "$1" >&2
+    if [[ -n "${TRIM_TEMP_LOGFILE:-}" ]]; then
+        printf '%s\n' "$1" > "$TRIM_TEMP_LOGFILE"
+    fi
+    exit 1
+}
+running() {
+    [[ -f "$pidfile" ]] && read -r pid < "$pidfile" &&
+        [[ "$pid" =~ ^[1-9][0-9]*$ && "/proc/$pid/exe" -ef "$app" ]]
+}
+cleanup() {
+    if [[ -S "$socket" && -O "$socket" ]]; then rm -f -- "$socket"; fi
+    rm -f -- "$pidfile"
+}
+stop() {
+    if running; then
+        kill -TERM "$pid" || fail "无法停止监测服务，请检查应用账户权限。"
+        for ((i=0; i<100; i++)); do
+            if ! running; then break; fi
+            sleep 0.1
+        done
+        if running; then fail "监测服务未能正常停止，请稍后重试。"; fi
+    fi
+    cleanup
+}
+
+if [[ "$1" == status ]]; then
+    if running && [[ -S "$socket" ]]; then exit 0; fi
+    exit 3
+fi
+[[ $EUID != 0 ]] || fail "请使用飞牛专用应用账户运行监测服务。"
+[[ -w "$TRIM_PKGVAR" ]] || fail "请检查应用运行目录的写入权限。"
+exec 9>"$TRIM_PKGVAR/monitor.lock"
+flock -w 15 9 || fail "另一项操作正在进行，请稍后重试。"
+
+case "$1" in
+    start)
+        if running; then
+            [[ -S "$socket" ]] || fail "监测服务连接异常，请先停止应用后重新启动。"
+            exit 0
+        fi
+        [[ -x "$app" && -w "$TRIM_APPDEST" ]] || fail "请检查程序执行权限及应用目录的写入权限。"
+        cleanup
+        "$app" 9>&- </dev/null >/dev/null 2>&1 &
+        child=$!
+        printf '%s\n' "$child" > "$pidfile"
+        for ((i=0; i<100; i++)); do
+            if running && [[ -S "$socket" ]]; then exit 0; fi
+            if ! kill -0 "$child" 2>/dev/null; then break; fi
+            sleep 0.1
+        done
+        stop
+        fail "无法创建监测服务连接，请检查 x86-64 运行库和应用目录权限。"
+        ;;
+    stop) stop ;;
+    *) fail "不支持的运行操作。" ;;
+esac
