@@ -5,18 +5,25 @@ namespace AOOSTAR.Linux;
 
 internal static class Report
 {
-    private static string Percent(double? value) => value is double x ? $"{x:0.#}%" : "—";
-    private static string Memory(long? kib) => kib is long n ? $"{n / 1048576d:0.##} GiB" : "—";
-    private static string Sensor(Reading r) => $"{r.Value:0.###} {r.Unit}";
+    internal static string Percent(double? value) => value is double x ? $"{x:0.#}%" : "—";
+    internal static string Memory(long? kib) => kib is long n ? $"{n / 1048576d:0.##} GiB" : "—";
+    internal static string Bytes(long? bytes) => bytes switch
+    {
+        null => "—",
+        >= 1099511627776 => $"{bytes / 1099511627776d:0.##} TiB",
+        >= 1073741824 => $"{bytes / 1073741824d:0.##} GiB",
+        _ => $"{bytes / 1048576d:0.#} MiB"
+    };
+    internal static string Sensor(Reading r) => $"{r.Value:0.###} {r.Unit}";
 
-    private static string EnvironmentLabel(Snapshot s, bool zh) => s.Environment switch
+    internal static string EnvironmentLabel(Snapshot s, bool zh) => s.Environment switch
     {
         "container" => zh ? "容器 · 部分数据可能来自宿主机" : "Container · some readings may reflect the host",
         "vm" => zh ? "虚拟机 · 未确认物理机型" : "Virtual machine · physical model unavailable",
         _ => zh ? "未检测到虚拟化标记" : "No virtualization markers detected"
     };
 
-    private static IEnumerable<(string Name, string Value)> SystemRows(Snapshot s, bool zh)
+    internal static IEnumerable<(string Name, string Value)> SystemRows(Snapshot s, bool zh)
     {
         yield return (zh ? "操作系统" : "Operating system", s.Os ?? "—");
         yield return (zh ? "内核" : "Kernel", s.Kernel ?? "—");
@@ -26,6 +33,9 @@ internal static class Report
         yield return (zh ? "BIOS 日期" : "BIOS date", s.BiosDate ?? "—");
         yield return (zh ? "处理器" : "Processor", s.Processor ?? "—");
         yield return (zh ? "核心 / 线程" : "Cores / threads", $"{s.Cores?.ToString() ?? "—"} / {s.Threads?.ToString() ?? "—"}");
+        yield return (zh ? "根分区总容量" : "Root capacity", Bytes(s.RootVolume?.TotalBytes));
+        yield return (zh ? "已用空间" : "Used space", Bytes(s.RootVolume?.UsedBytes));
+        yield return (zh ? "可用空间" : "Available space", Bytes(s.RootVolume?.AvailableBytes));
         yield return (zh ? "小屏候选设备" : "USB panel candidates", s.UsbPanelCandidates?.ToString() ?? "—");
     }
 
@@ -37,13 +47,13 @@ internal static class Report
         yield return (zh ? "有效传感器读数" : "Sensor readings", s.Sensors.Count.ToString());
     }
 
-    private static string Note(Snapshot s, bool zh) => zh
+    internal static string Note(Snapshot s, bool zh) => zh
         ? $"仅显示当前环境可读取的数据。缺失值显示为 —，已跳过 {s.UnavailableInputs} 个无效输入。小屏仅匹配 USB 标识，未连接或写入。"
         : $"Only visible readings are listed. A dash means unavailable. Invalid inputs skipped: {s.UnavailableInputs}. USB IDs only, no panel connection or writes.";
 
-    private static string Gpu(Graphics gpu, bool zh) =>
+    internal static string Gpu(Graphics gpu, bool zh) =>
         $"{gpu.Card} · PCI {gpu.PciId} · GPU {Percent(gpu.BusyPercent)} · " +
-        (zh ? "显存" : "VRAM") + $" {Memory(gpu.VramUsedBytes / 1024)} / {Memory(gpu.VramTotalBytes / 1024)}";
+        (zh ? "显存" : "VRAM") + $" {Bytes(gpu.VramUsedBytes)} / {Bytes(gpu.VramTotalBytes)}";
 
     public static string Text(Snapshot s, bool zh)
     {

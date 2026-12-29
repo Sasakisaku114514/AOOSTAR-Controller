@@ -7,12 +7,14 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <PublishTrimmed>true</PublishTrimmed>
     <EnableDiagnostics>false</EnableDiagnostics>
-    <Version>0.1.0-preview.1</Version>
-    <FileVersion>0.1.0.1</FileVersion>
+    <Version>0.1.0-preview.2</Version>
+    <FileVersion>0.1.0.2</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../AOOSTAR.Domain/AOOSTAR.Domain.csproj" />
+    <ProjectReference Include="../AOOSTAR.Linux.Core/AOOSTAR.Linux.Core.csproj" />
+    <Content Include="../../packaging/linux/icon_64.png" Link="icon_64.png" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="AOOSTAR.Linux.Tests" />
+    <InternalsVisibleTo Include="AOOSTAR.Linux.DesktopSmoke" />
   </ItemGroup>
 </Project>

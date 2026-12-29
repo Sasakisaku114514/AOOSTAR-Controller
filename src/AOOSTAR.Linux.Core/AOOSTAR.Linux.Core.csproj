@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AOOSTAR.Linux</RootNamespace>
+    <Version>0.1.0-preview.2</Version>
+    <FileVersion>0.1.0.2</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AOOSTAR.Domain/AOOSTAR.Domain.csproj" />
+    <InternalsVisibleTo Include="AOOSTAR.Linux.Tests" />
+  </ItemGroup>
+</Project>

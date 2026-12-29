@@ -48,8 +48,9 @@ Priority: optional
 Maintainer: AOOSTAR Controller contributors <source-export@localhost.invalid>
 Homepage: https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux
 Depends: libc6, libgcc-s1, libstdc++6, zlib1g
+Recommends: libgtk-3-0t64 | libgtk-3-0
 Description: Read-only hardware monitor for AOOSTAR systems
- Provides terminal monitoring, JSON snapshots and local HTML reports.
+ Provides a GTK 3 desktop window, terminal monitoring, JSON snapshots and local HTML reports.
 EOF
 dpkg-deb --root-owner-group -Zxz --build "$tmp/deb" "$out/aoostar-linux_${debver}_amd64.deb"
 
@@ -64,11 +65,12 @@ URL: https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux
 ExclusiveArch: x86_64
 AutoReqProv: no
 Requires: glibc, libgcc, libstdc++, zlib
+Recommends: gtk3
 %global debug_package %{nil}
 %global __os_install_post %{nil}
 
 %description
-Provides terminal monitoring, JSON snapshots and local HTML reports.
+Provides a GTK 3 desktop window, terminal monitoring, JSON snapshots and local HTML reports.
 
 %install
 mkdir -p "%{buildroot}"

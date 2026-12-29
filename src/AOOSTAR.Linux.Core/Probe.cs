@@ -1,22 +1,24 @@
 using System.Globalization;
-using System.Reflection;
-using System.Text;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using AOOSTAR.Domain;
 
 namespace AOOSTAR.Linux;
 
-internal sealed record Reading(string Chip, string Channel, string? Label, double Value, string Unit);
-internal sealed record Graphics(string Card, string PciId, long? BusyPercent, long? VramUsedBytes, long? VramTotalBytes);
-internal sealed record Snapshot(
+public sealed record Reading(string Chip, string Channel, string? Label, double Value, string Unit);
+public sealed record Graphics(string Card, string PciId, long? BusyPercent, long? VramUsedBytes, long? VramTotalBytes);
+public sealed record Snapshot(
     string Version, DateTimeOffset SampledUtc, string? Os, string? Kernel, string Architecture,
     bool PveKernel, string Environment, string? Machine, string? BiosDate, string? Processor,
     int? Cores, int? Threads, double? CpuPercent, long? MemoryTotalKiB, long? MemoryAvailableKiB,
     IReadOnlyList<Reading> Sensors, IReadOnlyList<Graphics> Graphics, int? UsbPanelCandidates,
-    int UnavailableInputs)
+    int UnavailableInputs, VolumeSpace? RootVolume = null)
 {
     public bool HardwareWrites => false;
+    private static readonly ReportJson Compact = new(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+    public string ToJson(bool indented = true) => JsonSerializer.Serialize(this, (indented ? ReportJson.Default : Compact).Snapshot);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = true)]
@@ -68,7 +70,7 @@ internal sealed class LinuxFiles(string root)
         long.TryParse(Read(path), CultureInfo.InvariantCulture, out var value) ? value : null;
 }
 
-internal sealed class Probe(LinuxFiles files)
+internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = null)
 {
     private const string Dmi = "sys/class/dmi/id/";
     private const string Hwmon = "sys/class/hwmon";
@@ -143,7 +145,7 @@ internal sealed class Probe(LinuxFiles files)
 
     internal double? CpuUsage()
     {
-        var row = files.Read("proc/stat")?.Split('\n')[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var row = files.Read("proc/stat", 1024)?.Split('\n')[0].Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
         // Linux already includes guest and guest_nice in user and nice.
         if (row == null || row.Length < 5 || row[0] != "cpu") return null;
         long total = 0, idle = 0;
@@ -242,11 +244,11 @@ internal sealed class Probe(LinuxFiles files)
         var date = DateOnly.TryParseExact(bios, ["M/d/yyyy", "yyyy-MM-dd"], CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsed) ? parsed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
         var environment = EnvironmentKind(cpu);
-        return new(typeof(Probe).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0], DateTimeOffset.UtcNow,
+        return new(LinuxMonitor.Version, DateTimeOffset.UtcNow,
             Field(os, "PRETTY_NAME", '=') ?? Field(os, "ID", '='), kernel, RuntimeInformation.OSArchitecture.ToString(),
             kernel?.EndsWith("-pve", StringComparison.OrdinalIgnoreCase) == true, environment,
             environment == "unconfirmed" ? Machine(Field(cpu, "vendor_id"), model) : null,
             environment == "unconfirmed" ? date : null, model, cores, threads, CpuUsage(), total,
-            total > 0 && available <= total ? available : null, Sensors(out int failed), DisplayCards(), PanelCandidates(), failed);
+            total > 0 && available <= total ? available : null, Sensors(out int failed), DisplayCards(), PanelCandidates(), failed, rootVolume?.Invoke());
     }
 }

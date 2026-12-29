@@ -21,8 +21,8 @@ jobs:
           dotnet-version: 10.0.x
       - name: Check model catalog and Linux sampling
         run: |
-          dotnet test tests/AOOSTAR.Domain.Tests -c Release
-          dotnet test tests/AOOSTAR.Linux.Tests -c Release
+          dotnet build AOOSTAR.slnx -c Release
+          dotnet test AOOSTAR.slnx -c Release --no-build
       - name: Package glibc and musl builds
         run: |
           python3 tools/package-linux.py
@@ -35,6 +35,8 @@ jobs:
           cd "$RUNNER_TEMP"
           app=./aoostar-linux-x64/aoostar-linux
           "$app" --json | python3 -c 'import sys, json; s=json.load(sys.stdin); assert s["kernel"] and s["threads"] and s["memoryTotalKiB"] and s["hardwareWrites"] is False'
+          timeout --preserve-status -s INT 6 "$app" --jsonl > readings.jsonl
+          python3 -c 'import json; rows=list(map(json.loads,open("readings.jsonl"))); assert len(rows)>=2 and all(r["rootVolume"]["totalBytes"]>0 for r in rows)'
           "$app" --zh --html > report.html
           grep -q '只读快照' report.html
           "$app" --zh > report.txt
@@ -59,6 +61,17 @@ jobs:
           bash packaging/linux/build.sh
       - name: Install and remove on Debian and Fedora, run AppImage without FUSE
         run: bash packaging/linux/test.sh
+      - name: Test packaged desktop on X11 and Wayland
+        run: |
+          sudo apt-get -y --no-install-recommends install libgtk-3-0t64 xvfb xauth openbox weston xdotool xclip imagemagick fonts-noto-cjk
+          timeout 100 xvfb-run -a -s '-screen 0 1280x900x24' bash packaging/linux/desktop-test.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && github.event_name == 'push'
+        with:
+          name: desktop-fixtures
+          path: previews/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
