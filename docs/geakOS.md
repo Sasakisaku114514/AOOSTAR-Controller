@@ -14,7 +14,7 @@ This branch tracks host compatibility separately from fnOS. GEAK OS documents a 
 uname -m
 uname -r
 ldd --version 2>&1 | head -n 2
-tar -xzf aoostar-0.1.0-preview.1-linux-x64.tar.gz
+tar -xzf aoostar-*-linux-x64.tar.gz
 cd aoostar-linux-x64
 ./aoostar-linux --json > snapshot.json
 ./aoostar-linux --html > report.html
