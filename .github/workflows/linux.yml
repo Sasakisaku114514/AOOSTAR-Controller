@@ -23,6 +23,15 @@ jobs:
         run: |
           dotnet build AOOSTAR.slnx -c Release
           dotnet test AOOSTAR.slnx -c Release --no-build
+      - name: Run the developer kit example independently of the source tree
+        run: |
+          set -euo pipefail
+          python3 tools/package-linux-core.py
+          cp -R artifacts/linux-core "$RUNNER_TEMP/core-smoke"
+          cd "$RUNNER_TEMP/core-smoke"
+          dotnet build example/Sample.csproj -c Release
+          dotnet example/bin/Release/net10.0/Sample.dll |
+            python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["kernel"] and s["hardwareWrites"] is False'
       - name: Package glibc and musl builds
         run: |
           python3 tools/package-linux.py
@@ -72,6 +81,13 @@ jobs:
           path: previews/*.png
           if-no-files-found: ignore
           retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: aoostar-linux-core
+          path: artifacts/linux-core/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:

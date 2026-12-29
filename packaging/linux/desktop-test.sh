@@ -38,17 +38,17 @@ click() {
     xdotool mousemove --window "$win" "$1" 56 click 1 mousemove 0 0
     sleep .4
 }
-click 730
+click 710
 import -window "$win" previews/desktop-zh.png
-click 920
+click 924
 xclip -selection clipboard -out > "$scratch/report"
 grep -q '处理器' "$scratch/report"
 grep -q 'GEM12+ Pro' "$scratch/report"
-click 815
+click 799
 before=$(wc -l <"$scratch/sample.log")
 sleep 2.4
 test "$before" = "$(wc -l <"$scratch/sample.log")"
-click 815
+click 799
 sleep .5
 test "$(wc -l <"$scratch/sample.log")" -gt "$before"
 xdotool windowsize "$win" 800 550

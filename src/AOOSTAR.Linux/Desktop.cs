@@ -262,9 +262,9 @@ internal sealed class Desktop(Func<CancellationToken, Task<Snapshot>> read, bool
         label { color: #e9f1fc; font-size: 14px; }
         #title { font-size: 23px; font-weight: bold; }
         #status { color: #59dfcd; font-size: 13px; }
-        button { background: #192636; color: #e9f1fc; border: 1px solid #2f4256; border-radius: 9px; padding: 7px 14px; box-shadow: none; text-shadow: none; }
+        button { min-width: 64px; background: #192636; color: #e9f1fc; border: 1px solid #2f4256; border-radius: 9px; padding: 7px 14px; box-shadow: none; text-shadow: none; }
         button:hover { background: #263c50; }
-        button#copy { background: #52e0cf; border-color: #52e0cf; }
+        button#copy { min-width: 98px; background: #52e0cf; border-color: #52e0cf; }
         button#copy:hover { background: #7bebde; }
         button#copy label { color: #092023; font-weight: bold; }
         #card { padding: 20px; background: #141e2b; border: 1px solid #263546; border-radius: 15px; }

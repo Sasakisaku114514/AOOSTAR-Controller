@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="AOOSTAR.Linux.Core" HintPath="../AOOSTAR.Linux.Core.dll" />
+    <Reference Include="AOOSTARController.Domain" HintPath="../AOOSTARController.Domain.dll" />
+  </ItemGroup>
+</Project>
