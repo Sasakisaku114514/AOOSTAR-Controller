@@ -4,12 +4,27 @@
 
 [![Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
-**0.1.0-preview.2 · x86-64 · read-only**
-Open **AOOSTAR Monitor** from the applications menu for live CPU, memory, root storage, GPU and sensor readings. Pause updates, switch English/Chinese labels or copy a report. The desktop uses system GTK 3 on X11 or Wayland. The CLI runs without GTK or a desktop. No preinstalled .NET runtime or elevated privileges are required to run the monitor. No daemon, listener or hardware writes.
+**0.1.0-preview.2 · Linux x86-64 · Read-only monitoring**
 
-## Try a build
+**AOOSTAR Monitor** shows CPU load, memory, root filesystem usage and the sensors your kernel exposes. Check a machine model or BIOS date, pause live readings, switch languages and copy a local report. Updates run every two seconds. The monitor uses a regular account and starts no background service.
 
-Download `aoostar-linux-preview` from a successful [Linux preview run](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) while signed in to GitHub, then unpack the ZIP. Artifacts expire after 14 days. You can also build from source below. From the folder with the packages, check the architecture and C library.
+![AOOSTAR Monitor in English](docs/screenshots/linux/desktop-en.png)
+
+*GTK 3 desktop on X11 with [sample data](tests/AOOSTAR.Linux.DesktopSmoke/Program.cs). Your board and drivers determine which readings appear.*
+
+## Choose your download
+
+Sign in to GitHub, open a successful [Linux preview run](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) and scroll to **Artifacts**. Extract the entire **`aoostar-linux-preview`** ZIP. Builds are kept for 14 days. Developers can download [`aoostar-linux-core`](#embed-the-linux-core) separately.
+
+| Environment | File | Start here |
+| --- | --- | --- |
+| Debian or Ubuntu desktop | `.deb` | `sudo apt install ./aoostar-linux_*_amd64.deb` |
+| Fedora desktop | `.rpm` | `sudo dnf install ./aoostar-linux-*.x86_64.rpm` |
+| Other glibc desktops | `.AppImage` | Make it executable, then open it from your file manager. |
+| glibc host without a desktop | `*-linux-x64.tar.gz` | Extract and run the terminal app. |
+| Alpine or another musl host | `*-linux-musl-x64.tar.gz` | Use the separate musl runtime archive. |
+
+Before installing, check the architecture, C library and package checksums from the extracted folder. Pick just one format.
 
 ```sh
 uname -m
@@ -17,50 +32,33 @@ ldd --version 2>&1 | head -n 2
 sha256sum -c SHA256SUMS
 ```
 
-| Target | Archive | Validation focus |
-| --- | --- | --- |
-| Ubuntu, Debian on x86-64 | `linux-x64` for glibc | GTK desktop, CLI and reports. Physical sensor coverage varies by board and driver. |
-| Proxmox VE | `linux-x64` on the host | Records the actual kernel and flags the `-pve` suffix separately. Host validation pending. |
-| fnOS, geakOS, custom NAS images | Match the installed libc on x86-64 | Check OS and kernel separately, permissions, sensor visibility and USB IDs on real devices. Pending. |
-| Alpine and other musl environments | `linux-musl-x64` | Separate runtime. Minimal images may lack required native libraries. |
+### Open the monitor
 
-## Choose a distribution format
+After installing the DEB or RPM, choose **AOOSTAR Monitor** from the applications menu or run `aoostar-linux --desktop`. The window uses GTK 3 on X11 or Wayland. If GTK is missing, install your distribution's runtime (`libgtk-3-0` on Debian 12, `libgtk-3-0t64` on Ubuntu 24.04 or `gtk3` on Fedora). The runtime archives and desktop builds include .NET.
 
-**1. System package** — install one package on a supported x86-64 host. Run the monitor as an ordinary user. No service starts on install.
-
-| System | Install | Remove |
-| --- | --- | --- |
-| Debian / Ubuntu | `sudo apt install ./aoostar-linux_*_amd64.deb` | `sudo apt remove aoostar-linux` |
-| Fedora | `sudo dnf install ./aoostar-linux-*.x86_64.rpm` | `sudo dnf remove aoostar-linux` |
-
-If GTK 3 is missing, install the GTK 3 runtime from your distribution. Pass `--zh` or `--en` to override desktop language detection. CLI and JSON output work without a graphical session.
-
-```sh
-aoostar-linux --desktop
-aoostar-linux --watch
-aoostar-linux --jsonl
-```
-
-**2. Portable AppImage** — use the glibc x86-64 build from a terminal. The last command is an alternative for hosts without FUSE. It needs an executable temporary directory. Delete the AppImage to remove it.
+For the portable AppImage, run these commands in the download directory.
 
 ```sh
 chmod +x AOOSTAR-Monitor-*-x86_64.AppImage
 ./AOOSTAR-Monitor-*-x86_64.AppImage --desktop
-./AOOSTAR-Monitor-*-x86_64.AppImage --appimage-extract-and-run --desktop
 ```
 
-**Archive fallback** — use a tarball on musl or a restricted NAS host. For glibc use the commands below. For musl replace `linux-x64` with `linux-musl-x64` in both paths. Keep the entire directory together and run it as a regular user from a location that allows execution.
+Without FUSE, run `./AOOSTAR-Monitor-*-x86_64.AppImage --appimage-extract-and-run --desktop` with an executable temporary directory. To uninstall, delete the AppImage or run `sudo apt remove aoostar-linux` or `sudo dnf remove aoostar-linux` for the installed package.
+
+### Use a terminal or export a report
+
+No GTK or graphical session is required. For musl, replace `linux-x64` with `linux-musl-x64` in both paths. Keep the extracted directory intact. With a system package, skip the first two commands and use `aoostar-linux` without `./`.
 
 ```sh
-tar -xzf aoostar-0.1.0-preview.2-linux-x64.tar.gz
+tar -xzf aoostar-*-linux-x64.tar.gz
 cd aoostar-linux-x64
-./aoostar-linux
+./aoostar-linux --version
 ./aoostar-linux --json > snapshot.json
 ./aoostar-linux --html > report.html
 ./aoostar-linux --watch
 ```
 
-Use Ctrl+C to stop the two-second monitor. Add `--zh` for Chinese terminal or HTML labels. The report is a snapshot you can open offline. To remove the preview, delete its extracted directory and any reports you saved.
+Stop live monitoring with **Ctrl+C**. Use `--jsonl` to stream one JSON object per sample, or omit the mode for a single text snapshot. Open the HTML file offline. Pass `--zh` or `--en` to select the language. To remove an archive build, delete the extracted directory and any reports you saved.
 
 ## What the readings mean
 
@@ -74,6 +72,8 @@ Before reporting a problem, review the snapshot locally. Include OS, kernel, boa
 
 ## Embed the Linux core
 
+Download **`aoostar-linux-core`** from the same run. Extract the kit and run `dotnet run --project example/Sample.csproj` on Linux with the .NET 10 SDK. It includes both managed assemblies and a [sample project](packaging/linux/core). It has no dependency on the desktop app.
+
 Reference `src/AOOSTAR.Linux.Core/AOOSTAR.Linux.Core.csproj` from .NET 10 and reuse a sampler for CPU deltas. Root filesystem usage excludes reserved free blocks. The current user may see less available space.
 
 ```csharp
@@ -84,18 +84,29 @@ Console.WriteLine(snapshot.ToJson());
 
 ## Build and test
 
-Use the .NET 10 SDK and Python 3.9+ on a build machine. The Linux solution builds [the reusable monitor](src/AOOSTAR.Linux.Core), the shared model catalog, the desktop/CLI host and their tests. Windows projects are excluded.
+Use the .NET 10 SDK and Python 3.9+ on a build machine.
 
 ```sh
 git clone --branch linux --single-branch https://github.com/Sasakisaku114514/AOOSTAR-Controller.git
 cd AOOSTAR-Controller
 dotnet build AOOSTAR.slnx -c Release
 dotnet test AOOSTAR.slnx -c Release --no-build
+python3 tools/package-linux-core.py
 python3 tools/package-linux.py
 ```
 
-The Python command creates two tarballs and `SHA256SUMS` in `dist/`. For all three distribution files, on Ubuntu x86-64 install `rpm squashfs-tools desktop-file-utils curl` and run `bash packaging/linux/build.sh`. The script verifies the pinned AppImage loader and license before use. CI exercises Linux monitoring on Ubuntu and runs the packaged binaries in unprivileged Debian and Alpine containers. Debian and Fedora tests install and remove the packages. The AppImage runs in extraction mode. The X11 and Wayland checks use virtual displays. Screenshot artifacts use a separate test executable with synthetic data. No runner report is uploaded.
+The scripts create the developer kit in `artifacts/linux-core/`, then two runtime archives and `SHA256SUMS` in `dist/`. For DEB, RPM and AppImage builds, install `rpm squashfs-tools desktop-file-utils curl` on Ubuntu x86-64 and run `bash packaging/linux/build.sh`.
 
-Next steps are to validate real NAS and PVE hosts, map sensors to specific boards and test the GEM12 / WTR Max USB panel separately. Hardware controls need per-model testing before they can be offered on Linux.
+Windows source files remain in the repository. The [Linux solution](AOOSTAR.slnx) builds only the [monitoring core](src/AOOSTAR.Linux.Core), [shared model catalog](src/AOOSTAR.Domain), [desktop and terminal app](src/AOOSTAR.Linux) and tests. The packages contain no Windows UI, device service or drivers.
 
-[License](LICENSE) · [Linux code](src/AOOSTAR.Linux) · [Tests](tests/AOOSTAR.Linux.Tests)
+## Validation scope
+
+| Environment | Automated checks |
+| --- | --- |
+| Ubuntu 24.04 runner | Monitoring and exports, standalone library example, virtual X11 interactions, Wayland window startup and extracted AppImage |
+| Debian 12 and Fedora 43 containers | Package installation, CLI execution, integrity and removal |
+| Debian 12 and Alpine containers | Non-root JSON sampling on a read-only filesystem without network access |
+
+These checks cannot establish sensor coverage for a specific board or compatibility with every desktop. The `pveKernel` flag identifies the `-pve` kernel suffix. Proxmox VE host testing is pending. Track NAS work separately for [fnOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/fnOS) and [GEAK OS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/geakOS).
+
+[Build workflow](.github/workflows/linux.yml) · [Core tests](tests/AOOSTAR.Linux.Tests) · [Desktop checks](packaging/linux/desktop-test.sh) · [License](LICENSE)
