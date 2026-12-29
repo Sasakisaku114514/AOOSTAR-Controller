@@ -32,9 +32,7 @@ desktop-file-validate "$tools/aoostar-linux.desktop"
 install -Dm644 "$tools/aoostar-linux.desktop" "$stage/usr/share/applications/aoostar-linux.desktop"
 for size in 64 256; do
     icon="$stage/usr/share/icons/hicolor/${size}x${size}/apps/aoostar-linux.png"
-    mkdir -p "$(dirname "$icon")"
-    icotool -x -w "$size" -h "$size" -o "$icon" "$root/src/AOOSTAR.UI/Assets/appicon.ico"
-    test -s "$icon"
+    install -Dm644 "$tools/icon_$size.png" "$icon"
 done
 
 # Both package managers own every installed file. No install scripts, service or sudoers rules.

@@ -55,7 +55,7 @@ jobs:
       - name: Build Debian, RPM and AppImage packages
         run: |
           sudo apt-get -qq update
-          sudo apt-get -y --no-install-recommends install rpm squashfs-tools icoutils desktop-file-utils
+          sudo apt-get -y --no-install-recommends install rpm squashfs-tools desktop-file-utils
           bash packaging/linux/build.sh
       - name: Install and remove on Debian and Fedora, run AppImage without FUSE
         run: bash packaging/linux/test.sh

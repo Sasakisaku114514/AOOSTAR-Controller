@@ -1,6 +1,6 @@
 # AOOSTAR Controller for Linux
 
-**English** · [简体中文](README.zh-CN.md) · [Windows branch](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [Security policy](SECURITY.md)
+**English** · [简体中文](README.zh-CN.md) · [Windows branch](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [fnOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/fnOS) · [geakOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/geakOS) · [Security policy](SECURITY.md)
 
 [![Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
@@ -9,7 +9,7 @@ Check what your NAS, mini PC or virtualization host exposes before setting up mo
 
 ## Try a build
 
-Download `aoostar-linux-preview` from a successful [Linux preview run](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) while signed in to GitHub, then unpack the ZIP. Artifacts expire after 14 days. You can also build from source below. From the folder with the archives, check the architecture and C library.
+Download `aoostar-linux-preview` from a successful [Linux preview run](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) while signed in to GitHub, then unpack the ZIP. Artifacts expire after 14 days. You can also build from source below. From the folder with the packages, check the architecture and C library.
 
 ```sh
 uname -m
@@ -24,7 +24,28 @@ sha256sum -c SHA256SUMS
 | fnOS, geakOS, custom NAS images | Match the installed libc on x86-64 | Check OS and kernel separately, permissions, sensor visibility and USB IDs on real devices. Pending. |
 | Alpine and other musl environments | `linux-musl-x64` | Separate runtime. Minimal images may lack required native libraries. |
 
-For glibc use the commands below. For musl replace `linux-x64` with `linux-musl-x64` in both paths. Keep the entire directory together and run it as a regular user from a location that allows execution.
+## Choose a distribution format
+
+**1. System package** — install one package on a supported x86-64 host. Run the monitor as an ordinary user. No service starts on install.
+
+| System | Install | Remove |
+| --- | --- | --- |
+| Debian / Ubuntu | `sudo apt install ./aoostar-linux_*_amd64.deb` | `sudo apt remove aoostar-linux` |
+| Fedora | `sudo dnf install ./aoostar-linux-*.x86_64.rpm` | `sudo dnf remove aoostar-linux` |
+
+```sh
+aoostar-linux --watch
+```
+
+**2. Portable AppImage** — use the glibc x86-64 build from a terminal. The last command is an alternative for hosts without FUSE. It needs an executable temporary directory. Delete the AppImage to remove it.
+
+```sh
+chmod +x AOOSTAR-Monitor-*-x86_64.AppImage
+./AOOSTAR-Monitor-*-x86_64.AppImage --watch
+./AOOSTAR-Monitor-*-x86_64.AppImage --appimage-extract-and-run --json
+```
+
+**Archive fallback** — use a tarball on musl or a restricted NAS host. For glibc use the commands below. For musl replace `linux-x64` with `linux-musl-x64` in both paths. Keep the entire directory together and run it as a regular user from a location that allows execution.
 
 ```sh
 tar -xzf aoostar-0.1.0-preview.1-linux-x64.tar.gz
@@ -59,7 +80,7 @@ dotnet test tests/AOOSTAR.Linux.Tests -c Release
 python3 tools/package-linux.py
 ```
 
-The build creates two tarballs and `SHA256SUMS` in `dist/`. CI exercises Linux monitoring on Ubuntu and runs the packaged binaries in unprivileged Debian and Alpine containers. Only the archives and checksums are uploaded as build artifacts. No runner reports are included.
+The Python command creates two tarballs and `SHA256SUMS` in `dist/`. For all three distribution files, on Ubuntu x86-64 install `rpm squashfs-tools desktop-file-utils curl` and run `bash packaging/linux/build.sh`. The script verifies the pinned AppImage loader and license before use. CI exercises Linux monitoring on Ubuntu and runs the packaged binaries in unprivileged Debian and Alpine containers. Debian and Fedora tests install and remove the packages. The AppImage runs in extraction mode. Only packages and checksums are uploaded as build artifacts. No runner reports are included.
 
 Next steps are to validate real NAS and PVE hosts, map sensors to specific boards and test the GEM12 / WTR Max USB panel separately. Hardware controls need per-model testing before they can be offered on Linux.
 

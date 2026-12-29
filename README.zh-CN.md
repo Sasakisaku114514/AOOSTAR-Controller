@@ -1,6 +1,6 @@
 # AOOSTAR Controller Linux 版
 
-[English](README.md) · **简体中文** · [Windows 主分支](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [安全政策](SECURITY.md)
+[English](README.md) · **简体中文** · [Windows 主分支](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [飞牛 fnOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/fnOS) · [geakOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/geakOS) · [安全政策](SECURITY.md)
 
 [![Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
@@ -10,7 +10,7 @@
 
 ## 下载和运行
 
-登录 GitHub，在 [Linux 预览版构建记录](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) 中选择成功的构建，下载 `aoostar-linux-preview` 并解压 ZIP。构建产物保留 14 天，也可以按下文自行编译。在包含两个压缩包的目录中检查架构、C 运行库和校验值。
+登录 GitHub，在 [Linux 预览版构建记录](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) 中选择成功的构建，下载 `aoostar-linux-preview` 并解压 ZIP。构建产物保留 14 天，也可以按下文自行编译。在解压后的目录中检查架构、C 运行库和校验值。
 
 ```sh
 uname -m
@@ -25,7 +25,28 @@ sha256sum -c SHA256SUMS
 | 飞牛 fnOS、geakOS、其他定制 NAS 系统 | 根据 x86-64 设备实际运行库选包 | 待实机核对系统、内核、权限、传感器和 USB 设备 |
 | Alpine 等 musl 环境 | `linux-musl-x64` | 独立运行包，精简系统可能缺少基础动态库 |
 
-以下以 glibc 为例。musl 环境将压缩包名和目录名中的 `linux-x64` 都替换为 `linux-musl-x64`。请保留整个解压目录，使用普通用户在允许执行程序的位置运行。
+## 选择使用方式
+
+**1. 系统安装包**　按宿主机选择一种包。安装时不会启动后台服务，运行监测时使用普通账户。
+
+| 系统 | 安装 | 卸载 |
+| --- | --- | --- |
+| Debian / Ubuntu | `sudo apt install ./aoostar-linux_*_amd64.deb` | `sudo apt remove aoostar-linux` |
+| Fedora | `sudo dnf install ./aoostar-linux-*.x86_64.rpm` | `sudo dnf remove aoostar-linux` |
+
+```sh
+aoostar-linux --zh --watch
+```
+
+**2. AppImage 免安装版**　适用于 glibc x86-64 环境。通过终端启动。没有 FUSE 时可改用最后一条命令，临时目录须允许执行程序。删除 AppImage 即可移除。
+
+```sh
+chmod +x AOOSTAR-Monitor-*-x86_64.AppImage
+./AOOSTAR-Monitor-*-x86_64.AppImage --zh --watch
+./AOOSTAR-Monitor-*-x86_64.AppImage --appimage-extract-and-run --json
+```
+
+**备用压缩包**　用于 musl 或受限的 NAS 系统。以下以 glibc 为例。musl 环境将压缩包名和目录名中的 `linux-x64` 都替换为 `linux-musl-x64`。请保留整个解压目录，使用普通用户在允许执行程序的位置运行。
 
 ```sh
 tar -xzf aoostar-0.1.0-preview.1-linux-x64.tar.gz
@@ -60,7 +81,7 @@ dotnet test tests/AOOSTAR.Linux.Tests -c Release
 python3 tools/package-linux.py
 ```
 
-构建后在 `dist/` 生成两份压缩包和 `SHA256SUMS`。持续集成在 Ubuntu 运行监控测试，并在普通用户权限的 Debian 和 Alpine 容器中试运行两个压缩包。只上传程序包和校验文件，不上传构建机的检测报告。
+Python 脚本在 `dist/` 生成两份压缩包和 `SHA256SUMS`。要生成 DEB、RPM 和 AppImage，在 Ubuntu x86-64 安装 `rpm squashfs-tools desktop-file-utils curl`，再执行 `bash packaging/linux/build.sh`。脚本校验固定版本的 AppImage 加载器和许可文件。持续集成在 Ubuntu 运行监控测试，并在普通用户权限的 Debian 和 Alpine 容器中试运行两个压缩包。另在 Debian 和 Fedora 测试安装和卸载，并以解压模式验证 AppImage。只上传程序包和校验文件，不上传构建机的检测报告。
 
 下一步优先验证 NAS 和 PVE 宿主机，核对各主板的传感器对应关系，再单独联调 GEM12 和 WTR Max 的 USB 小屏。硬件控制需要逐机型验证。
 
