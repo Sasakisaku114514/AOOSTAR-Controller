@@ -2,93 +2,27 @@
 
 [English](README.md) · **简体中文** · [Windows 主分支](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [Linux](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux) · [安全政策](SECURITY.md)
 
-[飞牛调试包与实机验收步骤](docs/fnOS.md#简体中文) · [查看构建检查](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/fnos.yml?query=branch%3AfnOS)
+[![fnOS build](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/fnos.yml/badge.svg?branch=fnOS)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/fnos.yml?query=branch%3AfnOS)
 
-面向 x86-64 飞牛测试机的无签名调试包，使用专用应用用户及统一网关。尚未在飞牛实机验证，暂未上架。
+**飞牛 fnOS · x86-64 · 原生应用调试版**
 
-## 共享的通用 Linux 监测程序
+在飞牛桌面查看处理器、内存和系统开放的传感器读数，支持暂停刷新、切换中英文、导出 HTML 和 JSON。页面默认每 10 秒刷新一次，关闭后停止轮询。当前只读，缺失的传感器保留为空，不调节风扇、功耗或小屏。
 
-[![Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
+## 安装前请了解
 
-**0.1.0-preview.1 · x86-64 · 只读监测**
+- 本分支使用飞牛原生 FPK 包。应用以专用账户运行，由统一网关处理用户会话，页面和导出仅供管理员访问。
+- 当前可在本地生成未签名调试包，供专用测试机使用。自动化构建会模拟网关请求和启停流程。实机权限、升级、卸载和应用商店审核尚待验证，GitHub 不分发此调试包。
+- 如果要在 Ubuntu 或 Debian 桌面打开监测窗口，或在其他应用中接入新版核心库，请转到 [Linux 通用版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/blob/linux/README.zh-CN.md)。本分支的 FPK 独立构建和验证。
 
-先在 NAS、迷你主机或虚拟化宿主机上查看系统能提供哪些读数。可以通过 SSH 单次检测、在终端持续监控，也可以生成离线网页报告。无需桌面、管理员权限或预装 .NET，不安装守护进程和内核模块，不监听网络端口。
+## 本地构建
 
-## 下载和运行
-
-登录 GitHub，在 [Linux 预览版构建记录](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) 中选择成功的构建，下载 `aoostar-linux-preview` 并解压 ZIP。构建产物保留 14 天，也可以按下文自行编译。在解压后的目录中检查架构、C 运行库和校验值。
-
-```sh
-uname -m
-ldd --version 2>&1 | head -n 2
-sha256sum -c SHA256SUMS
-```
-
-| 目标系统 | 选用包 | 适配进度 |
-| --- | --- | --- |
-| Ubuntu、Debian x86-64 | glibc 用 `linux-x64` | 验证终端和报告功能。传感器取决于具体主板和驱动 |
-| Proxmox VE（PVE） | 宿主机用 `linux-x64` | 单独记录运行中的内核及 `-pve` 标识，待宿主机实测 |
-| 飞牛 fnOS、geakOS、其他定制 NAS 系统 | 根据 x86-64 设备实际运行库选包 | 待实机核对系统、内核、权限、传感器和 USB 设备 |
-| Alpine 等 musl 环境 | `linux-musl-x64` | 独立运行包，精简系统可能缺少基础动态库 |
-
-## 选择使用方式
-
-**1. 系统安装包**　按宿主机选择一种包。安装时不会启动后台服务，运行监测时使用普通账户。
-
-| 系统 | 安装 | 卸载 |
-| --- | --- | --- |
-| Debian / Ubuntu | `sudo apt install ./aoostar-linux_*_amd64.deb` | `sudo apt remove aoostar-linux` |
-| Fedora | `sudo dnf install ./aoostar-linux-*.x86_64.rpm` | `sudo dnf remove aoostar-linux` |
+在 Ubuntu x86-64 上准备 .NET 10 SDK、Python 3、Bash、curl 和 util-linux，使用普通账户运行。
 
 ```sh
-aoostar-linux --zh --watch
-```
-
-**2. AppImage 免安装版**　适用于 glibc x86-64 环境。通过终端启动。没有 FUSE 时可改用最后一条命令，临时目录须允许执行程序。删除 AppImage 即可移除。
-
-```sh
-chmod +x AOOSTAR-Monitor-*-x86_64.AppImage
-./AOOSTAR-Monitor-*-x86_64.AppImage --zh --watch
-./AOOSTAR-Monitor-*-x86_64.AppImage --appimage-extract-and-run --json
-```
-
-**备用压缩包**　用于 musl 或受限的 NAS 系统。以下以 glibc 为例。musl 环境将压缩包名和目录名中的 `linux-x64` 都替换为 `linux-musl-x64`。请保留整个解压目录，使用普通用户在允许执行程序的位置运行。
-
-```sh
-tar -xzf aoostar-0.1.0-preview.1-linux-x64.tar.gz
-cd aoostar-linux-x64
-./aoostar-linux --zh
-./aoostar-linux --json > snapshot.json
-./aoostar-linux --zh --html > report.html
-./aoostar-linux --zh --watch
-```
-
-持续监控每两秒刷新一次，按 Ctrl+C 结束。网页报告是单次快照，可复制到电脑上离线查看。移除时删除解压目录和自行保存的报告即可。
-
-## 如何判断数据是否可用
-
-- CPU 占用按采样间隔计算，核心、线程和内存从 procfs 读取。容器可能看到宿主机总量。虚拟化标识可能被隐藏，未检测到标识也不能据此断定是物理机。
-- 机型名称复用 AOOSTAR 机型目录，仅用于展示。识别到虚拟机或容器时，隐藏整机型号和 BIOS 日期。验证主板功能时请在宿主机运行。
-- 从 [hwmon 接口](https://docs.kernel.org/hwmon/sysfs-interface.html) 获取温度、风扇转速、功耗，保留驱动和通道名。风扇实测为零时保留 0 RPM。缺失值显示为短横线，JSON 中为 `null`。跳过 `drivetemp` 驱动。
-- 显卡显示 PCI 标识及驱动提供的占用和显存。USB 小屏仅按 `0416:90a1` 统计候选设备，不打开串口。
-- 本版仅监测，未提供风扇、SMU、功耗、小屏或 BIOS 写入。Windows 机型表中的控制能力需要在 Linux 下逐项实测。
-
-如需反馈，请先在本地检查报告，再附上系统、内核、机型、预期和实际读数，以及相关驱动和通道。程序不主动读取序列号、机器 ID 或主机名。厂商自定义标签可能含设备信息，分享前请检查。报告不会自动上传。
-
-## 从源码构建
-
-构建机需要 .NET 10 SDK 和 Python 3.9 或更高版本。Linux 项目直接引用[共享逻辑库](src/AOOSTAR.Domain)，独立于 Windows 解决方案及安装器。
-
-```sh
-git clone --branch linux --single-branch https://github.com/Sasakisaku114514/AOOSTAR-Controller.git
+git clone --branch fnOS --single-branch https://github.com/Sasakisaku114514/AOOSTAR-Controller.git
 cd AOOSTAR-Controller
-dotnet test tests/AOOSTAR.Domain.Tests -c Release
-dotnet test tests/AOOSTAR.Linux.Tests -c Release
-python3 tools/package-linux.py
+bash packaging/fnos/build.sh
+(cd dist && sha256sum -c SHA256SUMS)
 ```
 
-Python 脚本在 `dist/` 生成两份压缩包和 `SHA256SUMS`。要生成 DEB、RPM 和 AppImage，在 Ubuntu x86-64 安装 `rpm squashfs-tools desktop-file-utils curl`，再执行 `bash packaging/linux/build.sh`。脚本校验固定版本的 AppImage 加载器和许可文件。持续集成在 Ubuntu 运行监控测试，并在普通用户权限的 Debian 和 Alpine 容器中试运行两个压缩包。另在 Debian 和 Fedora 测试安装和卸载，并以解压模式验证 AppImage。只上传程序包和校验文件，不上传构建机的检测报告。
-
-下一步优先验证 NAS 和 PVE 宿主机，核对各主板的传感器对应关系，再单独联调 GEM12 和 WTR Max 的 USB 小屏。硬件控制需要逐机型验证。
-
-[许可协议](LICENSE) · [Linux 源码](src/AOOSTAR.Linux) · [测试](tests/AOOSTAR.Linux.Tests)
+[平台配置与实机验收清单](docs/fnOS.md#简体中文) · [应用源码](src/AOOSTAR.FnOS) · [打包脚本](packaging/fnos) · [许可协议](LICENSE)
