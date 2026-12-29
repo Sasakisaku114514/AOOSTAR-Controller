@@ -2,7 +2,11 @@
 
 [English](README.md) · **简体中文** · [Windows 主分支](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [Linux](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux) · [安全政策](SECURITY.md)
 
-飞牛原生应用开发分支。目标为 x86-64、专用应用用户和统一网关。下方是通用 Linux 程序说明。
+[飞牛调试包与实机验收步骤](docs/fnOS.md#简体中文) · [查看构建检查](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/fnos.yml?query=branch%3AfnOS)
+
+面向 x86-64 飞牛测试机的无签名调试包，使用专用应用用户及统一网关。尚未在飞牛实机验证，暂未上架。
+
+## 共享的通用 Linux 监测程序
 
 [![Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 

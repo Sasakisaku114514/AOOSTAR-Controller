@@ -2,7 +2,11 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Windows branch](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [Linux](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux) · [Security policy](SECURITY.md)
 
-Native fnOS development for x86-64, targeting the package user and unified gateway. The shared Linux monitor is described below.
+[Native fnOS package and test plan](docs/fnOS.md#english) · [Build checks](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/fnos.yml?query=branch%3AfnOS)
+
+Unsigned x86-64 debug package using a dedicated app account and the fnOS unified gateway. Physical NAS verification and store review are pending.
+
+## Shared Linux monitor
 
 [![Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 

@@ -23,11 +23,3 @@ jobs:
         run: dotnet test tests/AOOSTAR.Linux.Tests -c Release
       - name: Package for local testing and simulate fnOS gateway and lifecycle
         run: bash packaging/fnos/build.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push'
-        with:
-          name: aoostar-fnOS-x86-debug
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0

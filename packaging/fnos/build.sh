@@ -43,9 +43,13 @@ curl --fail --silent --show-error --location --proto '=https' --retry 3 \
 printf '%s  %s\n' f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269 "$tmp/fnpack" | sha256sum -c -
 chmod 755 "$tmp/fnpack"
 (cd "$work" && "$tmp/fnpack" build --nosign)
-bash packaging/fnos/test.sh "$work"
 package=("$work"/*.fpk)
 test "${#package[@]}" -eq 1
 test -s "${package[0]}"
+mkdir -p "$tmp/verify/app"
+tar -xf "${package[0]}" -C "$tmp/verify"
+tar -xzf "$tmp/verify/app.tgz" -C "$tmp/verify/app"
+test -x "$tmp/verify/app/bin/aoostar-fnos"
+bash packaging/fnos/test.sh "$tmp/verify"
 cp "${package[0]}" "$root/dist/aoostarmonitor-x86-debug.fpk"
 (cd "$root/dist" && sha256sum aoostarmonitor-x86-debug.fpk > SHA256SUMS)
