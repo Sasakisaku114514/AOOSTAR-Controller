@@ -8,16 +8,7 @@ out=$(realpath "${1:-dist}")
 tools=$root/packaging/linux
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-version=$(python3 -c 'import xml.etree.ElementTree as x; print(x.parse("src/AOOSTAR.Linux/AOOSTAR.Linux.csproj").findtext(".//Version"))')
-[[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-preview\.([0-9]+))?$ ]]
-base=${BASH_REMATCH[1]}
-preview=${BASH_REMATCH[3]:-}
-debver=$base-1
-release=1
-if [[ -n "$preview" ]]; then
-    debver="$base~preview.$preview-1"
-    release="0.preview.$preview"
-fi
+source "$tools/packages.sh"
 
 (cd "$out" && sha256sum -c SHA256SUMS)
 tar -xzf "$out/aoostar-$version-linux-x64.tar.gz" -C "$tmp"
@@ -52,7 +43,7 @@ Recommends: libgtk-3-0t64 | libgtk-3-0
 Description: Read-only hardware monitor for AOOSTAR systems
  Provides a GTK 3 desktop window, terminal monitoring, JSON snapshots and local HTML reports.
 EOF
-dpkg-deb --root-owner-group -Zxz --build "$tmp/deb" "$out/aoostar-linux_${debver}_amd64.deb"
+dpkg-deb --root-owner-group -Zxz --build "$tmp/deb" "$out/$deb"
 
 mkdir -p "$tmp/rpm"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 cat > "$tmp/rpm/SPECS/aoostar.spec" <<EOF
@@ -84,7 +75,7 @@ cp -a "$stage/usr" "%{buildroot}/"
 /usr/share/doc/aoostar-linux
 EOF
 rpmbuild --define "_topdir $tmp/rpm" -bb "$tmp/rpm/SPECS/aoostar.spec"
-cp "$tmp/rpm/RPMS/x86_64/"*.rpm "$out/"
+cp "$tmp/rpm/RPMS/x86_64/$rpm" "$out/"
 
 # Pin the type-2 loader and its attribution to one upstream release.
 fetch() {
@@ -100,7 +91,7 @@ ln -s usr/share/applications/aoostar-linux.desktop "$stage/aoostar-linux.desktop
 ln -s usr/share/icons/hicolor/256x256/apps/aoostar-linux.png "$stage/aoostar-linux.png"
 ln -s aoostar-linux.png "$stage/.DirIcon"
 mksquashfs "$stage" "$tmp/image" -noappend -all-root -comp gzip -no-progress
-image="$out/AOOSTAR-Monitor-$version-x86_64.AppImage"
+image="$out/$appimage"
 cat "$tmp/runtime" "$tmp/image" > "$image"
 chmod 755 "$image"
-(cd "$out" && sha256sum ./*.tar.gz ./*.deb ./*.rpm ./*.AppImage > SHA256SUMS)
+(cd "$out" && sha256sum "${packages[@]}" > SHA256SUMS)

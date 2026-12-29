@@ -2,10 +2,10 @@ using AOOSTAR.Linux;
 
 // Screenshots use this separate test harness. No host readings are exported.
 int samples = 0;
-Task<Snapshot> Next(CancellationToken token)
+Task<Snapshot> Next(bool restart, CancellationToken token)
 {
     token.ThrowIfCancellationRequested();
-    Console.WriteLine($"Sample {++samples}");
+    Console.WriteLine($"Sample {++samples} restart={restart}");
     const long gib = 1L << 30;
     return Task.FromResult(new Snapshot(LinuxMonitor.Version, DateTimeOffset.UtcNow,
         "Ubuntu 24.04 LTS", "6.8.0-52-generic", "X64", false, "unconfirmed",

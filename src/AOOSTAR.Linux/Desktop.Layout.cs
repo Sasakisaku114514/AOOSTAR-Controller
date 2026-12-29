@@ -18,8 +18,8 @@ internal sealed partial class Desktop
 
     private string Status()
     {
-        var state = paused ? L("Paused", "已暂停") : retrying ? L("Retrying…", "正在重试…") :
-            latest == null ? L("Sampling…", "正在采样…") : L("Live", "实时监测");
+        var state = paused ? L("Paused", "已暂停") : sampling.Retrying ? L("Retrying…", "正在重试…") :
+            latest == null || sampling.Resuming ? L("Sampling…", "正在采样…") : L("Live", "实时监测");
         return compact ? $"●   {state}" : $"●   {state}    {latest?.SampledUtc.ToLocalTime():HH:mm:ss}";
     }
 

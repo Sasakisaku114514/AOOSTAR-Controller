@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "$0")/packages.sh"
 export G_DEBUG=fatal-criticals GSETTINGS_BACKEND=memory NO_AT_BRIDGE=1
 scratch=$(mktemp -d)
 export XDG_RUNTIME_DIR=$scratch
@@ -29,7 +30,7 @@ close_window() {
 }
 open_window "$app" --desktop
 close_window
-open_window ./dist/*.AppImage --appimage-extract-and-run
+open_window "./dist/$appimage" --appimage-extract-and-run
 close_window
 open_window dotnet tests/AOOSTAR.Linux.DesktopSmoke/bin/Release/net10.0/AOOSTAR.Linux.DesktopSmoke.dll
 grep -q '^Sample ' "$scratch/sample.log"
@@ -50,6 +51,7 @@ sleep .4
 xclip -selection clipboard -out > "$scratch/report"
 grep -q '处理器' "$scratch/report"
 grep -q 'GEM12+ Pro' "$scratch/report"
+grep -q 'card0-HDMI-A-1' "$scratch/report"
 shortcut p
 before=$(wc -l <"$scratch/sample.log")
 sleep 2.4
@@ -57,6 +59,7 @@ test "$before" = "$(wc -l <"$scratch/sample.log")"
 shortcut p
 sleep .5
 test "$(wc -l <"$scratch/sample.log")" -gt "$before"
+grep -q 'restart=True' "$scratch/sample.log"
 for page in {2..8}; do
     shortcut "$page"
     import -window "$win" "previews/page-$page.png"

@@ -196,4 +196,66 @@ public sealed class ProbeTests : IDisposable
         Assert.Contains("\"hardwareWrites\": false", json);
         Assert.Contains("\"cpuPercent\": null", json);
     }
+
+    [Fact]
+    public void MissingCpuTicksDoNotBridgeTwoSamplingIntervals()
+    {
+        var probe = Create();
+        Write("proc/stat", "cpu 20 0 0 80");
+        Assert.Null(probe.CpuUsage());
+        Write("proc/stat", "cpu 100 ? 0 100");
+        Assert.Null(probe.CpuUsage());
+        Write("proc/stat", "cpu 200 0 0 100");
+        Assert.Null(probe.CpuUsage());
+        Write("proc/stat", "cpu 202 0 0 108");
+        Assert.Equal(20, probe.CpuUsage());
+    }
+
+    [Fact]
+    public void FallingWaitCounterInvalidatesOnlyTheAffectedInterval()
+    {
+        var probe = Create();
+        Write("proc/stat", "cpu 50 0 0 40 10 0 0 0");
+        Assert.Null(probe.CpuUsage());
+        Write("proc/stat", "cpu 60 0 0 52 8 0 0 0");
+        Assert.Null(probe.CpuUsage());
+        Write("proc/stat", "cpu 70 0 0 62 8 0 0 0");
+        Assert.Equal(50, probe.CpuUsage());
+    }
+
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("")]
+    public void UnreadableOutputDoesNotBecomeDisconnected(string status)
+    {
+        Write("sys/class/drm/card0-DP-1/status", "disconnected");
+        Write("sys/class/drm/card0-HDMI-A-1/status", status);
+        var s = Create().Sample();
+        Assert.Null(s.ConnectedDisplays);
+        Assert.Contains("无法读取显示状态", Report.Text(s, true));
+    }
+
+    [Fact]
+    public void ConnectedOutputsAreIncludedInBothReports()
+    {
+        Write("sys/class/drm/card0-HDMI-A-1/status", "connected");
+        Write("sys/class/drm/card1-DP-1/status", "disconnected");
+        var s = Create().Sample();
+        Assert.Contains("card0-HDMI-A-1", Report.Text(s, true));
+        Assert.Contains("card0-HDMI-A-1", Report.Html(s, false));
+        Assert.DoesNotContain("card1-DP-1", Report.Html(s, false));
+        Assert.Contains("&lt;test&gt;", Report.Html(s with { ConnectedDisplays = ["<test>"] }, true));
+    }
+
+    [Fact]
+    public async Task CancellationDuringReadCannotPublishAStaleSample()
+    {
+        using var stop = new CancellationTokenSource();
+        var monitor = new LinuxMonitor(new Probe(new LinuxFiles(root.FullName), () =>
+        {
+            stop.Cancel();
+            return null;
+        }));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => monitor.ReadAsync(stop.Token));
+    }
 }

@@ -2,24 +2,24 @@ using static AOOSTAR.Linux.Gtk;
 
 namespace AOOSTAR.Linux;
 
-internal sealed partial class Desktop(Func<CancellationToken, Task<Snapshot>> read, bool chinese)
+internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapshot>> read, bool chinese)
 {
     private readonly List<Delegate> signals = [];
     private readonly List<Action> bindings = [];
-    private readonly CancellationTokenSource shutdown = new();
+    private readonly DesktopSampling sampling = new(read);
     private readonly List<double?> history = [];
     private readonly List<(string Name, nint Button)> tabs = [];
     private nint window, root, logo, stack, keys, chip;
     private readonly List<nint> rings = [];
     private bool compact;
-    private bool zh = chinese, paused, light, retrying;
+    private bool zh = chinese, light;
+    private bool paused => sampling.Paused;
     private string page = "overview";
-    private Task<Snapshot>? pending;
     private Snapshot? latest;
-    private long next, copiedUntil;
+    private long copiedUntil;
     private string L(string en, string cn) => zh ? cn : en;
 
-    public static int Run(Func<CancellationToken, Task<Snapshot>> read, bool zh, IEnumerable<double?>? previous = null)
+    public static int Run(Func<bool, CancellationToken, Task<Snapshot>> read, bool zh, IEnumerable<double?>? previous = null)
     {
         try
         {
@@ -129,7 +129,7 @@ internal sealed partial class Desktop(Func<CancellationToken, Task<Snapshot>> re
         uint timer = g_timeout_add(125, tick, 0);
         gtk_main();
         g_source_remove(timer);
-        shutdown.Cancel();
+        sampling.Dispose();
         GC.KeepAlive(tick);
         GC.KeepAlive(signals);
     }
@@ -157,7 +157,7 @@ internal sealed partial class Desktop(Func<CancellationToken, Task<Snapshot>> re
     }
 
     private void ToggleLanguage() { zh = !zh; Render(); }
-    private void TogglePause() { paused = !paused; next = 0; Render(); }
+    private void TogglePause() { sampling.TogglePause(); Render(); }
 
     private void Copy()
     {
@@ -181,30 +181,15 @@ internal sealed partial class Desktop(Func<CancellationToken, Task<Snapshot>> re
         }
         long now = Environment.TickCount64;
         if (copiedUntil != 0 && copiedUntil <= now) { copiedUntil = 0; Render(); }
-        if (pending is { IsCompleted: true })
+        if (sampling.Tick(now, out var fresh))
         {
-            if (pending.IsCompletedSuccessfully)
+            if (fresh != null)
             {
-                if (!paused)
-                {
-                    retrying = false;
-                    latest = pending.Result;
-                    if (history.Count >= 60) history.RemoveAt(0);
-                    history.Add(latest.CpuPercent);
-                    Render();
-                }
+                latest = fresh;
+                if (history.Count >= 60) history.RemoveAt(0);
+                history.Add(fresh.CpuPercent);
             }
-            else
-            {
-                _ = pending.Exception;
-                if (!paused) { retrying = true; Render(); }
-            }
-            pending = null;
-        }
-        if (!paused && pending == null && now >= next)
-        {
-            next = now + 2000;
-            pending = read(shutdown.Token);
+            Render();
         }
     }
 

@@ -55,7 +55,7 @@ public sealed class MonitorTests
             var monitor = new LinuxMonitor(probe);
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => monitor.ReadAsync(new CancellationToken(true)));
             var s = await monitor.ReadAsync();
-            Assert.Equal("0.1.0-preview.3", s.Version);
+            Assert.Equal("0.1.0-preview.4", s.Version);
             var line = s.ToJson(indented: false);
             Assert.DoesNotContain("\n", line);
             using var compact = JsonDocument.Parse(line);

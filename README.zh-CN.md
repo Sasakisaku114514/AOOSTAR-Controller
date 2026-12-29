@@ -4,13 +4,15 @@
 
 [![Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
-**0.1.0-preview.3 · Linux x86-64 · 只读监测**
+**0.1.0-preview.4 · Linux x86-64 · 只读监测**
 
 打开 **AOOSTAR 硬件监测**，即可查看 CPU、内存、根分区占用和系统开放的传感器读数。窗口每两秒刷新，可查看机型和 BIOS 日期、暂停采样、切换中英文或复制本地报告。运行只需普通账户，不会安装后台服务。
 
 ![AOOSTAR 硬件监测简体中文界面](docs/screenshots/linux/desktop-zh.png)
 
 *截图来自 X11 下实际运行的 GTK 3 窗口，使用[模拟读数](tests/AOOSTAR.Linux.DesktopSmoke/Program.cs)。实际可见项目取决于主板和驱动。*
+
+**预览版 4** 在暂停后重新计算 CPU 占用，跳过计数异常的采样区间。复制报告和导出的 HTML 现已包含显示接口，状态未知时会保留提示。
 
 ## 桌面使用
 

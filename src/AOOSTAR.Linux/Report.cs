@@ -36,6 +36,12 @@ internal static class Report
         yield return (zh ? "根分区总容量" : "Root capacity", Bytes(s.RootVolume?.TotalBytes));
         yield return (zh ? "已用空间" : "Used space", Bytes(s.RootVolume?.UsedBytes));
         yield return (zh ? "可用空间" : "Available space", Bytes(s.RootVolume?.AvailableBytes));
+        yield return (zh ? "显示接口" : "Display outputs", s.ConnectedDisplays switch
+        {
+            null => zh ? "无法读取显示状态" : "Display status unavailable",
+            { Count: 0 } => zh ? "未连接显示设备" : "No connected outputs",
+            var ports => string.Join(", ", ports)
+        });
         yield return (zh ? "小屏候选设备" : "USB panel candidates", s.UsbPanelCandidates?.ToString() ?? "—");
     }
 

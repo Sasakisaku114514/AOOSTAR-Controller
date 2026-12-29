@@ -39,18 +39,29 @@ public sealed class LinuxMonitor
     internal LinuxMonitor(Probe probe) => this.probe = probe;
 
     /// <summary>The first reading waits 350 ms for a CPU baseline. No timer runs between calls.</summary>
-    public async Task<Snapshot> ReadAsync(CancellationToken cancellationToken = default)
+    public Task<Snapshot> ReadAsync(CancellationToken cancellationToken = default) =>
+        ReadAsync(false, cancellationToken);
+
+    /// <summary>Set restartInterval after a pause to exclude the time spent paused.</summary>
+    public async Task<Snapshot> ReadAsync(bool restartInterval, CancellationToken cancellationToken)
     {
         await sampling.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (!primed)
+            if (!primed || restartInterval)
             {
-                probe.CpuUsage();
+                await Task.Run(probe.CpuUsage, cancellationToken).ConfigureAwait(false);
                 await Task.Delay(350, cancellationToken).ConfigureAwait(false);
-                primed = true;
             }
-            return await Task.Run(probe.Sample, cancellationToken).ConfigureAwait(false);
+            var result = await Task.Run(() => probe.Sample(cancellationToken), cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            primed = true;
+            return result;
+        }
+        catch
+        {
+            primed = false;
+            throw;
         }
         finally { sampling.Release(); }
     }

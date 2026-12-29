@@ -67,7 +67,11 @@ jobs:
         run: |
           sudo apt-get -qq update
           sudo apt-get -y --no-install-recommends install rpm squashfs-tools desktop-file-utils
+          touch dist/old.tar.gz dist/old.deb dist/old.rpm dist/old.AppImage
           bash packaging/linux/build.sh
+          source packaging/linux/packages.sh
+          mkdir "$RUNNER_TEMP/linux-preview"
+          (cd dist && cp -- SHA256SUMS "${packages[@]}" "$RUNNER_TEMP/linux-preview/")
       - name: Install and remove on Debian and Fedora, run AppImage without FUSE
         run: bash packaging/linux/test.sh
       - name: Test packaged desktop on X11 and Wayland
@@ -92,7 +96,7 @@ jobs:
         if: github.event_name == 'push'
         with:
           name: aoostar-linux-preview
-          path: dist/
+          path: ${{ runner.temp }}/linux-preview/
           if-no-files-found: error
           retention-days: 14
           compression-level: 0

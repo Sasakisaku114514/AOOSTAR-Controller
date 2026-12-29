@@ -76,7 +76,7 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
     private const string Hwmon = "sys/class/hwmon";
     private const string Drm = "sys/class/drm";
     private const string Usb = "sys/bus/usb/devices";
-    private (long Total, long Idle)? previous;
+    private long[]? previous;
 
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : new string(value.Where(c => !char.IsControl(c)).Take(128).ToArray());
@@ -146,21 +146,27 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
     internal double? CpuUsage()
     {
         var row = files.Read("proc/stat", 1024)?.Split('\n')[0].Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-        // Linux already includes guest and guest_nice in user and nice.
-        if (row == null || row.Length < 5 || row[0] != "cpu") return null;
-        long total = 0, idle = 0;
-        for (int i = 1; i <= 8 && i < row.Length; i++)
-        {
-            if (!long.TryParse(row[i], out var ticks) || ticks < 0 || ticks > long.MaxValue - total) return null;
-            total += ticks;
-            if (i is 4 or 5) idle += ticks;
-        }
         var last = previous;
-        previous = (total, idle);
-        if (last == null) return null;
-        long elapsed = total - last.Value.Total, waiting = idle - last.Value.Idle;
-        return elapsed > 0 && waiting >= 0 && waiting <= elapsed
-            ? Math.Round(100d * (elapsed - waiting) / elapsed, 1) : null;
+        previous = null;
+        if (row == null || row.Length < 5 || row[0] != "cpu") return null;
+        // The first eight fields already include guest and guest_nice time.
+        var ticks = new long[Math.Min(8, row.Length - 1)];
+        for (int i = 0; i < ticks.Length; i++)
+            if (!long.TryParse(row[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out ticks[i]))
+                return null;
+
+        previous = ticks;
+        if (last == null || last.Length != ticks.Length) return null;
+        long elapsed = 0, idle = 0;
+        for (int i = 0; i < ticks.Length; i++)
+        {
+            long delta = ticks[i] - last[i];
+            // A single field (notably iowait) can fall even if the sum increases.
+            if (delta < 0 || delta > long.MaxValue - elapsed) return null;
+            elapsed += delta;
+            if (i is 3 or 4) idle += delta;
+        }
+        return elapsed == 0 ? null : Math.Round(100d * (elapsed - idle) / elapsed, 1);
     }
 
     private static long? KiB(string? text) =>
@@ -171,25 +177,30 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
         s.StartsWith(prefix, StringComparison.Ordinal) && s.Length > prefix.Length &&
         s.AsSpan(prefix.Length).IndexOfAnyExceptInRange('0', '9') < 0;
 
-    private List<Reading> Sensors(out int unavailable)
+    private List<Reading> Sensors(out int unavailable, CancellationToken cancellationToken)
     {
         var result = new List<Reading>();
         unavailable = 0;
         foreach (var dir in files.Names(Hwmon, "hwmon*").Where(d => Numbered(d, "hwmon")))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var folder = $"{Hwmon}/{dir}";
             var chip = Clean(files.Read($"{folder}/name")) ?? dir;
             if (chip == "drivetemp") continue;
-            foreach (var file in files.Names(folder, "*_*"))
+            var names = files.Names(folder, "*_*");
+            var present = names.ToHashSet(StringComparer.Ordinal);
+            long? Optional(string name) => present.Contains(name) ? files.Number($"{folder}/{name}") : null;
+            foreach (var file in names)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var channel = file[..file.IndexOf('_')];
                 var attribute = file[(channel.Length + 1)..];
                 if (attribute != "input" && !(attribute == "average" && Numbered(channel, "power"))) continue;
                 var unit = Numbered(channel, "temp") ? "°C" : Numbered(channel, "fan") ? "RPM"
                     : Numbered(channel, "power") ? "W" : null;
                 if (unit == null) continue;
-                if (files.Number($"{folder}/{channel}_fault") == 1 ||
-                    files.Number($"{folder}/{channel}_enable") == 0 ||
+                if (Optional($"{channel}_fault") == 1 ||
+                    Optional($"{channel}_enable") == 0 ||
                     files.Number($"{folder}/{file}") is not long raw ||
                     (unit != "°C" && raw < 0))
                 {
@@ -197,7 +208,8 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
                     continue;
                 }
                 double value = raw / (unit == "°C" ? 1000d : unit == "W" ? 1_000_000d : 1d);
-                result.Add(new(chip, $"{dir}/{file}", Clean(files.Read($"{folder}/{channel}_label")), value, unit));
+                var label = present.Contains($"{channel}_label") ? Clean(files.Read($"{folder}/{channel}_label")) : null;
+                result.Add(new(chip, $"{dir}/{file}", label, value, unit));
             }
         }
         return result;
@@ -229,24 +241,26 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
     {
         var devices = files.TryNames(Drm, "card*-*");
         if (devices is not { Length: > 0 }) return null;
-        bool known = false;
+        bool anyPort = false, incomplete = false;
         var connected = new List<string>();
         foreach (var device in devices)
         {
             if (!Numbered(device.Split('-')[0], "card")) continue;
+            anyPort = true;
             var status = files.Read($"{Drm}/{device}/status");
             if (status == "connected") connected.Add(device);
-            if (status is "connected" or "disconnected") known = true;
+            else if (status != "disconnected") incomplete = true;
         }
-        return known ? connected.ToArray() : null;
+        return !anyPort || (incomplete && connected.Count == 0) ? null : connected.ToArray();
     }
 
     private int? PanelCandidates() => files.TryNames(Usb, "*")?.Count(d =>
         !d.Contains(':') && files.Read($"{Usb}/{d}/idVendor") == "0416" &&
         files.Read($"{Usb}/{d}/idProduct")?.Equals("90a1", StringComparison.OrdinalIgnoreCase) == true);
 
-    public Snapshot Sample()
+    public Snapshot Sample(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var os = files.Read("etc/os-release", 16384) ?? files.Read("usr/lib/os-release", 16384);
         var kernel = Clean(files.Read("proc/sys/kernel/osrelease"));
         var cpu = files.Read("proc/cpuinfo", 4 * 1024 * 1024);
@@ -260,11 +274,21 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
         var date = DateOnly.TryParseExact(bios, ["M/d/yyyy", "yyyy-MM-dd"], CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var parsed) ? parsed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
         var environment = EnvironmentKind(cpu);
-        return new(LinuxMonitor.Version, DateTimeOffset.UtcNow,
+        cancellationToken.ThrowIfCancellationRequested();
+        var usage = CpuUsage();
+        var timestamp = DateTimeOffset.UtcNow;
+        var sensors = Sensors(out int failed, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var graphics = DisplayCards();
+        var panels = PanelCandidates();
+        var volume = rootVolume?.Invoke();
+        cancellationToken.ThrowIfCancellationRequested();
+        var displays = ConnectedDisplays();
+        return new(LinuxMonitor.Version, timestamp,
             Field(os, "PRETTY_NAME", '=') ?? Field(os, "ID", '='), kernel, RuntimeInformation.OSArchitecture.ToString(),
             kernel?.EndsWith("-pve", StringComparison.OrdinalIgnoreCase) == true, environment,
             environment == "unconfirmed" ? Machine(Field(cpu, "vendor_id"), model) : null,
-            environment == "unconfirmed" ? date : null, model, cores, threads, CpuUsage(), total,
-            total > 0 && available <= total ? available : null, Sensors(out int failed), DisplayCards(), PanelCandidates(), failed, rootVolume?.Invoke(), ConnectedDisplays());
+            environment == "unconfirmed" ? date : null, model, cores, threads, usage, total,
+            total > 0 && available <= total ? available : null, sensors, graphics, panels, failed, volume, displays);
     }
 }
