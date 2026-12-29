@@ -14,10 +14,10 @@
     <NeutralLanguage>zh-Hans</NeutralLanguage>
   </PropertyGroup>
 
-  <!-- Release tags use three components. Installed builds also identify the revision. -->
+  <!-- Keep the three-part package version for Cargo. The file version identifies the release build. -->
   <PropertyGroup>
     <AOOSTARAlphaVersion>1.1.1</AOOSTARAlphaVersion>
-    <FileVersion>1.1.1.0</FileVersion>
+    <FileVersion>1.1.1.7</FileVersion>
     <Version>1.1.1</Version>
     <InformationalVersion>$(FileVersion)$([System.Text.RegularExpressions.Regex]::Replace('$(AOOSTARAlphaVersion)', '^[0-9.]+', ''))</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

@@ -1,6 +1,6 @@
-# Windows community edition · 1.1.1
+# Windows community edition · 1.1.1.7
 
-**English** · [简体中文](COMMUNITY.md) · [Project overview](../README.md) · [Download](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) · [1.1.1 changes](1.1.1.en.md) · [USB panel guide](usb-panel-1.1.en.md) · [1.0.5 feature list](1.0.5.en.md)
+**English** · [简体中文](COMMUNITY.md) · [Project overview](../README.md) · [Download](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7) · [1.1.1.7 changes](1.1.1.7.en.md) · [USB panel guide](usb-panel-1.1.en.md) · [1.0.5 feature list](1.0.5.en.md)
 
 [Installation](#install-and-uninstall) · [Mini window](#mini-window) · [Hardware testing](#testing-power-and-fan-control) · [Build from source](#build-from-source) · [Package an installer](#package-the-community-installer)
 
@@ -11,13 +11,13 @@ This build targets **Windows 11 x64**. The main branch may have changed since an
 **The community installer is unsigned.** In PowerShell, replace the example filename with the name of the file you downloaded and run the following command.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.1-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\AOOSTAR-Controller-Setup-1.1.1.7-x64.exe
 ```
 
 Compare the result with the SHA-256 value from a trusted source. A matching hash confirms the file contents but cannot identify the publisher. If the source is unclear, the hash differs or Windows blocks the installer, cancel the installation and leave your security settings in place.
 
 1. Uninstall any other edition first. The editions use the same Windows service names.
-2. Run the installer and approve the administrator prompt. In builds from this branch, read the agreement and license on the first page. Select the checkbox and **Next** to review the installation options, or **Cancel** to stop. Returning to the agreement or switching its language clears the checkbox.
+2. Run the installer and approve the administrator prompt. Read the agreement and license on the first page. Select the checkbox and **Next** to review the installation options, or **Cancel** to stop. Returning to the agreement or switching its language clears the checkbox.
 3. If you confirm, the installer sets up the controller, display watchdog and the Agent and Guardian services. If PawnIO is missing, it tries to install the official driver bundled with the installer. It adds no certificates to the Windows trust store.
 4. After installation, upgrade or repair, select **Launch** to open the controller or **Close** to leave it closed. Closing the installer keeps the background services running.
 5. The installed app recognizes the agreement recorded by setup. A standalone copy without a record may still prompt on first launch. The controller checks the detected hardware before enabling controls. Selecting a model manually cannot enable hardware writes.

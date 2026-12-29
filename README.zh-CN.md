@@ -4,9 +4,9 @@
 
 [![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
 
-**[下载 1.1.1 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1)** · [更新说明](docs/1.1.1.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
+**[下载 1.1.1.7 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [更新说明](docs/1.1.1.7.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
 
-AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与风扇曲线管理。1.1.1 新增西班牙语，将 [21 款机型按系列分组](docs/screenshots/zh-CN/models.png)，并为支持的 NVMe 硬盘显示当前 PCIe 代际和通道数。本地监控无需登录。
+AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与风扇曲线管理。1.1.1.7 支持 G-FLIP 多屏布局记忆，并将使用协议移至安装首页。本地监控无需登录。
 
 [查看全部截图](docs/SCREENSHOTS.md) · [设置中心](docs/SCREENSHOTS.md#设置中心) · [小屏与悬浮胶囊](docs/SCREENSHOTS.md#小屏与悬浮胶囊) · [支持的语言](#支持的语言)
 
@@ -34,7 +34,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 | 项目 | GitHub 版 | 官网自分发版 |
 | --- | --- | --- |
-| 获取方式 | 从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) 下载安装包或自行构建 | 由厂商单独提供安装包 |
+| 获取方式 | 从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7) 下载安装包或自行构建 | 由厂商单独提供安装包 |
 | 客服入口 | 不包含厂商客服模块 | 在左侧导航中提供「联系我们」，根据界面语言显示相应的支持渠道 |
 | 源码范围 | 本仓库包含社区版的构建脚本和源码 | 客服模块和自分发版打包配置由厂商单独维护，不随本仓库发布 |
 
@@ -47,7 +47,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 - **功率与散热**　切换功耗预设会同步风扇档位，单独调节风扇保持功耗不变。可复制预设并编辑曲线。
 - **NEX 395 双风扇联动**　已验证的 BIOS 1.02 机型共用一套风扇预设和曲线，两路转速分别显示。交还固件时会同时恢复两路自动控制。
 - **紧凑小窗**　悬浮球每 3 秒轮换一项可用读数。靠边停留会自动收起。同屏应用全屏时可自动隐藏、保留边缘入口或保持置顶，三种模式均开启鼠标穿透。单击展开胶囊，同时查看 CPU 占用、温度、功率、GPU 占用、内存占用和风扇转速。再点圆环收起。
-- **G-FLIP 布局记忆（源码新增，1.1.1 安装包未包含）**　在扩展模式下将外接屏设为主屏，进入「屏幕与触控 → 桌面布局」，拖动内置屏，点击「应用」并选择「保持」。程序在本机按外接屏组合和主屏分别记住最近 24 套布局。重连或切换主屏后自动恢复内置屏位置。首次使用新组合时优先沿用原来的贴边方向，不重排外接屏。
+- **G-FLIP 布局记忆**　在扩展模式下将外接屏设为主屏，进入「屏幕与触控 → 桌面布局」，拖动内置屏，点击「应用」并选择「保持」。程序在本机按外接屏组合和主屏分别记住最近 24 套布局。重连或切换主屏后自动恢复内置屏位置。首次使用新组合时优先沿用原来的贴边方向，不重排外接屏。
 - **G-FLIP 小屏**　在「设置中心 → 外观 → 小窗样式」切换小屏看板和悬浮胶囊。支持独立开关、调整内置屏位置和触控映射。四季时钟使用全屏风景和液态玻璃读数区。可自选读数、裁剪壁纸或切换到深色动态仪表盘。
 - **[USB 小屏](docs/usb-panel-1.1.md)**　在监控看板与本地 GIF 之间切换，支持暂停播放、调整画面大小和单独开关小屏。
 - **问题反馈**　在设置中生成诊断报告，检查并隐去个人信息后，可将相关日志片段附到 [GitHub Issues](https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues)。安全问题请走[私密报告通道](SECURITY.md#私密报告安全问题)。
@@ -62,7 +62,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 ## 安装与构建
 
-请从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) 下载对应版本的安装包和 `SHA256SUMS.txt`。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限。当前分支构建的安装器在首页显示《软件使用协议与知情同意书》，默认不勾选。确认同意后才能继续，安装后首次启动不再重复弹窗。
+请从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7) 下载对应版本的安装包和 `SHA256SUMS.txt`。社区版安装包未签名，请先核实来源并核对 SHA-256。安装需要管理员权限。安装器在首页显示《软件使用协议与知情同意书》，默认不勾选。确认同意后才能继续，安装后首次启动不再重复弹窗。
 
 [安装说明与源码构建](docs/COMMUNITY.md) · [第三方声明与致谢](THIRD-PARTY-NOTICES.md) · [小屏动图借物说明](THIRD-PARTY-NOTICES.md#小屏动图借物说明) · [依赖清单](docs/DEPENDENCIES.md)
 

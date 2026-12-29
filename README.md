@@ -4,9 +4,9 @@
 
 [![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
 
-**[Download 1.1.1 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1)** · [Release notes](docs/1.1.1.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
+**[Download 1.1.1.7 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [Release notes](docs/1.1.1.7.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
 
-Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOSTAR mini PCs. Version 1.1.1 adds Spanish, groups [21 models by series](docs/screenshots/en/models.png) and shows the negotiated PCIe link for supported NVMe drives. Local monitoring works without an account.
+Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOSTAR mini PCs. Version 1.1.1.7 remembers G-FLIP layouts across monitor changes and puts the agreement on the first setup page. Local monitoring works without an account.
 
 [Browse all screenshots](docs/SCREENSHOTS.en.md) · [Settings](docs/SCREENSHOTS.en.md#settings) · [Mini panel](docs/SCREENSHOTS.en.md#mini-panel) · [Supported languages](#supported-languages)
 
@@ -34,7 +34,7 @@ Both editions share the core controller features. Builds based on the same sourc
 
 | Comparison | GitHub edition | Vendor edition |
 | --- | --- | --- |
-| How to get it | Get the [community installer](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1) or build from source. | Obtain the installer directly from the manufacturer. |
+| How to get it | Get the [community installer](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7) or build from source. | Obtain the installer directly from the manufacturer. |
 | Support options | No built-in customer support module. | **Contact us** in the sidebar shows support options for the selected interface language. |
 | Source and packaging | This repository contains the community source code and build scripts. | The manufacturer maintains the support module and packaging configuration separately, outside this repository. |
 
@@ -51,7 +51,7 @@ Building directly from this repository produces the GitHub edition. Installer fi
 - **Floating mini window.** The orb cycles through available readings every 3 seconds. Click it to see CPU usage, temperature and power, GPU and RAM usage, and fan speed in one strip. Click the CPU ring to collapse it. At the screen edge, the window retracts to a small tab.
 - **Full-screen games.** Choose [Auto-hide, Keep edge tab or Keep on top](docs/1.0.6.en.md#games-and-full-screen-apps) for the monitor running the full-screen app. All three modes pass mouse input through to the app.
 - **G-FLIP display.** Choose **Panel** or **Floating strip** under **Settings → Theme → Mini window**. The seasonal clock pairs a full-screen landscape with a frosted glass readout. Choose your readings, crop wallpaper or switch to the dark animated gaming dashboard.
-- **G-FLIP layout memory (source builds, after 1.1.1).** In extended mode, make an external monitor primary. In **Display & touch → Desktop layout**, drag the built-in display and choose **Apply → Keep**. The app remembers up to 24 layouts locally, one for each monitor combination and choice of primary display. Reconnecting monitors or switching the primary restores the panel position without rearranging your external displays. For a new combination, the app tries the previous edge first.
+- **G-FLIP layout memory.** In extended mode, make an external monitor primary. In **Display & touch → Desktop layout**, drag the built-in display and choose **Apply → Keep**. The app remembers up to 24 layouts locally, one for each monitor combination and choice of primary display. Reconnecting monitors or switching the primary restores the panel position without rearranging your external displays. For a new combination, the app tries the previous edge first.
 - **Display controls.** Toggle the built-in screen, arrange displays and map touch input on supported systems. On [compatible USB panels](docs/usb-panel-1.1.en.md), switch between live dashboards and a local GIF, control playback or blank the panel while staying connected.
 - **Feedback.** Create a diagnostic report from Settings and share a redacted excerpt through [GitHub Issues](https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues). Use [private reporting](SECURITY.md#report-a-vulnerability) for security issues.
 
@@ -67,7 +67,7 @@ The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection 
 
 ## Installation and builds
 
-Download the installer and `SHA256SUMS.txt` from [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1). **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. In builds from this branch, review the agreement on the first setup page. You must select the empty checkbox to continue. Installed copies do not prompt again on first launch.
+Download the installer and `SHA256SUMS.txt` from [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7). **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Review the agreement on the first setup page. To continue, select the checkbox and choose **Next**. Installed copies do not prompt again on first launch.
 
 [Installation and build guide](docs/COMMUNITY.en.md) · [Third-party notices and credits](THIRD-PARTY-NOTICES.en.md) · [USB panel GIF credits](THIRD-PARTY-NOTICES.en.md#usb-panel-artwork-credits) · [Dependency index](docs/DEPENDENCIES.en.md)
 
