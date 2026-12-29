@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# A plain double-click has no terminal in which to show the monitor.
+if [ "$#" -eq 0 ] && [ -n "${APPIMAGE:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] &&
+   [ "$(readlink /proc/self/fd/1 || true)" = /dev/null ]; then
+    for terminal in x-terminal-emulator konsole xterm; do
+        if command -v "$terminal" >/dev/null 2>&1; then
+            exec "$terminal" -e "$APPIMAGE" --watch
+        fi
+    done
+    if command -v gnome-terminal >/dev/null 2>&1; then
+        exec gnome-terminal -- "$APPIMAGE" --watch
+    fi
+fi
+exec "$dir/usr/lib/aoostar-linux/aoostar-linux" "$@"

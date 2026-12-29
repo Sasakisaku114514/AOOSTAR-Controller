@@ -7,3 +7,6 @@ LICENSE text eol=lf
 *.rs text eol=lf
 *.toml text eol=lf
 Cargo.lock text eol=lf
+packaging/linux/AppRun text eol=lf
+packaging/**/*.sh text eol=lf
+packaging/fnos/cmd/* text eol=lf

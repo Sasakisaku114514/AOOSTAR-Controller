@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=AOOSTAR Monitor
+Name[zh_CN]=AOOSTAR 硬件监测
+Comment=Monitor CPU, memory, graphics and hardware sensors
+Comment[zh_CN]=查看处理器、内存、显卡和传感器读数
+Icon=aoostar-linux
+Exec=aoostar-linux --watch
+Terminal=true
+Categories=System;Monitor;

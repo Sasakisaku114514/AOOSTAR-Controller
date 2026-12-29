@@ -52,6 +52,13 @@ jobs:
           }
           smoke linux-x64 debian:bookworm-slim
           smoke linux-musl-x64 mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine
+      - name: Build Debian, RPM and AppImage packages
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -y --no-install-recommends install rpm squashfs-tools icoutils desktop-file-utils
+          bash packaging/linux/build.sh
+      - name: Install and remove on Debian and Fedora, run AppImage without FUSE
+        run: bash packaging/linux/test.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
