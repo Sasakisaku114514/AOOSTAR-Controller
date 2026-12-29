@@ -1,78 +1,66 @@
-# AOOSTAR Controller
+# AOOSTAR Controller for Linux
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Windows branch](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/main) · [Security policy](SECURITY.md)
 
-[![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=main)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Amain) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
+[![Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
-**[Download 1.1.1.7 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [Release notes](docs/1.1.1.7.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
+**0.1.0-preview.1 · x86-64 · read-only**  
+Check what your NAS, mini PC or virtualization host exposes before setting up monitoring. Run once over SSH, monitor continuously in a terminal, or save a standalone HTML report. No desktop, administrator privileges or preinstalled .NET runtime required. No daemon, network listener, kernel module or hardware control is installed.
 
-Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOSTAR mini PCs. Version 1.1.1.7 remembers G-FLIP layouts across monitor changes and puts the agreement on the first setup page. Local monitoring works without an account.
+## Try a build
 
-[Browse all screenshots](docs/SCREENSHOTS.en.md) · [Settings](docs/SCREENSHOTS.en.md#settings) · [Mini panel](docs/SCREENSHOTS.en.md#mini-panel) · [Supported languages](#supported-languages)
+Download `aoostar-linux-preview` from a successful [Linux preview run](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) while signed in to GitHub, then unpack the ZIP. Artifacts expire after 14 days. You can also build from source below. From the folder with the archives, check the architecture and C library.
 
-| Desktop overview | Settings on G-FLIP |
-| :---: | :---: |
-| [![Desktop overview](docs/screenshots/en/home.png)](docs/screenshots/en/home.png) | [![Settings on G-FLIP](docs/screenshots/en/settings-strip.png)](docs/screenshots/en/settings-strip.png) |
+```sh
+uname -m
+ldd --version 2>&1 | head -n 2
+sha256sum -c SHA256SUMS
+```
 
-| GEM12+ Pro · Animated GIF | G-FLIP · Custom power mode |
-| :---: | :---: |
-| [![GEM12+ Pro · Animated GIF](docs/screenshots/en/usb-gif.png)](docs/screenshots/en/usb-gif.png) | [![G-FLIP · Custom power mode](docs/screenshots/en/game-custom.png)](docs/screenshots/en/game-custom.png) |
-
-*Screenshots use sample data. Features vary by model.*
-
-## Supported languages
-
-Open **[Settings → Language](docs/screenshots/en/language.png)** to choose one of seven languages for the desktop, mini panel and tray. Select a language below to preview the clock.
-
-[简体中文](docs/winter.png) · [繁體中文](docs/screenshots/zh-Hant/winter.png) · [English](docs/screenshots/en/winter.png) · [日本語](docs/screenshots/ja/winter.png) · [Deutsch](docs/screenshots/de/winter.png) · [Русский](docs/screenshots/ru/winter.png) · [Español](docs/screenshots/es/winter.png)
-
-<a name="github-版与官网自分发版"></a>
-
-## GitHub edition and vendor edition
-
-Both editions share the core controller features. Builds based on the same source version use the same model-specific rules for monitoring, power limits, fan control and the mini window.
-
-| Comparison | GitHub edition | Vendor edition |
+| Target | Archive | Validation focus |
 | --- | --- | --- |
-| How to get it | Get the [community installer](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7) or build from source. | Obtain the installer directly from the manufacturer. |
-| Support options | No built-in customer support module. | **Contact us** in the sidebar shows support options for the selected interface language. |
-| Source and packaging | This repository contains the community source code and build scripts. | The manufacturer maintains the support module and packaging configuration separately, outside this repository. |
+| Ubuntu, Debian on x86-64 | `linux-x64` for glibc | CLI and report generation. Physical sensor coverage varies by board and driver. |
+| Proxmox VE | `linux-x64` on the host | Records the actual kernel and flags the `-pve` suffix separately. Host validation pending. |
+| fnOS, geakOS, custom NAS images | Match the installed libc on x86-64 | Check OS and kernel separately, permissions, sensor visibility and USB IDs on real devices. Pending. |
+| Alpine and other musl environments | `linux-musl-x64` | Separate runtime. Minimal images may lack required native libraries. |
 
-Building directly from this repository produces the GitHub edition. Installer file versions and checksums can differ between editions. Check your download against the checksum supplied with the same edition and build.
+For glibc use the commands below. For musl replace `linux-x64` with `linux-musl-x64` in both paths. Keep the entire directory together and run it as a regular user from a location that allows execution.
 
-<a name="主要功能"></a>
+```sh
+tar -xzf aoostar-0.1.0-preview.1-linux-x64.tar.gz
+cd aoostar-linux-x64
+./aoostar-linux
+./aoostar-linux --json > snapshot.json
+./aoostar-linux --html > report.html
+./aoostar-linux --watch
+```
 
-## Features
+Use Ctrl+C to stop the two-second monitor. Add `--zh` for Chinese terminal or HTML labels. The report is a snapshot you can open offline. To remove the preview, delete its extracted directory and any reports you saved.
 
-- **Overview.** See physical CPU cores and logical threads at a glance. The main window and small display adapt to the available screen space.
-- **Hardware monitoring.** Track CPU, memory and GPU usage. Select a GPU or cycle through adapters. Read SMART data for fixed drives through Windows without installing CrystalDiskInfo.
-- **Power and cooling.** Selecting a power preset also sets the fan profile. Changing cooling alone leaves power unchanged. Copy a preset to edit its curve.
-- **Linked fans on NEX 395.** On verified systems with BIOS 1.02, a single preset or curve controls both fans. Each fan has its own RPM reading. Returning control to the firmware restores automatic control for both fans together.
-- **Floating mini window.** The orb cycles through available readings every 3 seconds. Click it to see CPU usage, temperature and power, GPU and RAM usage, and fan speed in one strip. Click the CPU ring to collapse it. At the screen edge, the window retracts to a small tab.
-- **Full-screen games.** Choose [Auto-hide, Keep edge tab or Keep on top](docs/1.0.6.en.md#games-and-full-screen-apps) for the monitor running the full-screen app. All three modes pass mouse input through to the app.
-- **G-FLIP display.** Choose **Panel** or **Floating strip** under **Settings → Theme → Mini window**. The seasonal clock pairs a full-screen landscape with a frosted glass readout. Choose your readings, crop wallpaper or switch to the dark animated gaming dashboard.
-- **G-FLIP layout memory.** In extended mode, make an external monitor primary. In **Display & touch → Desktop layout**, drag the built-in display and choose **Apply → Keep**. The app remembers up to 24 layouts locally, one for each monitor combination and choice of primary display. Reconnecting monitors or switching the primary restores the panel position without rearranging your external displays. For a new combination, the app tries the previous edge first.
-- **Display controls.** Toggle the built-in screen, arrange displays and map touch input on supported systems. On [compatible USB panels](docs/usb-panel-1.1.en.md), switch between live dashboards and a local GIF, control playback or blank the panel while staying connected.
-- **Feedback.** Create a diagnostic report from Settings and share a redacted excerpt through [GitHub Issues](https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues). Use [private reporting](SECURITY.md#report-a-vulnerability) for security issues.
+## What the readings mean
 
-The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection and manual selection. Available readings and controls depend on the hardware, firmware, drivers and running services.
+- The first CPU sample uses a short interval. CPU topology and memory come from procfs. Containers may expose host totals. The environment check is best effort. A lack of virtualization markers does not prove the host is physical.
+- Model names use the shared AOOSTAR catalog as display hints. VMs and containers detected by the probe omit machine and BIOS date. Test on the host to assess actual board support.
+- The [hwmon interface](https://docs.kernel.org/hwmon/sysfs-interface.html) provides labeled temperatures, fan RPM and power where available. The report keeps the original driver and channel names. A fan reading of zero is valid. Missing values appear as a dash or JSON `null`. The probe skips the `drivetemp` driver.
+- Graphics devices show PCI IDs and driver-provided usage and VRAM counters. Matching USB IDs (`0416:90a1`) are only panel candidates. The application never opens a serial port.
+- No fan, SMU, power limit, display or BIOS writes are implemented. Linux support is independent of the Windows model control matrix. This preview covers monitoring only.
 
-<a name="安装与构建"></a>
+Before reporting a problem, review the snapshot locally. Include OS, kernel, board, expected and observed values, plus the relevant driver and channel. The probe does not request serial numbers, machine IDs or hostnames. Review any vendor-provided labels before sharing. The output stays local unless you share it.
 
-## What users can verify
+## Build and test
 
-- **Source scan.** The [ClamAV workflow](.github/workflows/clamav.yml) scans the files tracked in each pushed commit. Open the badge above for the main branch results, commit ID, signature version and file counts. A pass means no detections in that scan. It does not certify an installer or hardware behavior.
-- **Installation.** The [community installer](docs/COMMUNITY.en.md) is unsigned and needs administrator privileges. It installs the Agent and Guardian services and may install PawnIO. Compare the exact download with its published SHA-256. A matching hash alone does not identify the publisher.
-- **Hardware controls.** See the [temperature checks](tests/AOOSTAR.Application.Tests/Safety/CriticalTemperatureMonitorTests.cs) and [firmware fallback tests](tests/AOOSTAR.Guardian.Tests/FallbackExecutorTests.cs). On MACO PRO 6850H, a test unit reported an unverified fan handoff (`1006`). Hardware verification is pending. If this occurs, stop the workload and collect diagnostics before attempting further changes.
+Use the .NET 10 SDK and Python 3.9+ on a build machine. The Linux project references [the shared domain library](src/AOOSTAR.Domain) directly. The Windows solution and installer are independent.
 
-## Installation and builds
+```sh
+git clone --branch linux --single-branch https://github.com/Sasakisaku114514/AOOSTAR-Controller.git
+cd AOOSTAR-Controller
+dotnet test tests/AOOSTAR.Domain.Tests -c Release
+dotnet test tests/AOOSTAR.Linux.Tests -c Release
+python3 tools/package-linux.py
+```
 
-Download the installer and `SHA256SUMS.txt` from [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7). **Community installers are unsigned.** Verify the source and compare the SHA-256 checksum before installing. Installation requires administrator privileges. Review the agreement on the first setup page. To continue, select the checkbox and choose **Next**. Installed copies do not prompt again on first launch.
+The build creates two tarballs and `SHA256SUMS` in `dist/`. CI exercises Linux monitoring on Ubuntu and runs the packaged binaries in unprivileged Debian and Alpine containers. Only the archives and checksums are uploaded as build artifacts. No runner reports are included.
 
-[Installation and build guide](docs/COMMUNITY.en.md) · [Third-party notices and credits](THIRD-PARTY-NOTICES.en.md) · [USB panel GIF credits](THIRD-PARTY-NOTICES.en.md#usb-panel-artwork-credits) · [Dependency index](docs/DEPENDENCIES.en.md)
+Next steps are to validate real NAS and PVE hosts, map sensors to specific boards and test the GEM12 / WTR Max USB panel separately. Hardware controls need per-model testing before they can be offered on Linux.
 
-<a name="许可范围"></a>
-
-## License
-
-Original work is licensed under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). This license excludes specified parties and is not OSI-approved. The [bibibobo port](src/AOOSTAR.Domain/BibiBobo.cs) and [AOOSTAR Gauge font and scripts](src/AOOSTAR.RustUI/fonts/) have separate MIT licenses. Third-party components retain their respective licenses. Trademarks belong to their respective owners.
+[License](LICENSE) · [Linux code](src/AOOSTAR.Linux) · [Tests](tests/AOOSTAR.Linux.Tests)
