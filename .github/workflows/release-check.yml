@@ -51,12 +51,29 @@ jobs:
             echo "::warning::Database update failed. The seven-day age limit still applies."
           fi
           chmod -R a+rX "$RUNNER_TEMP/release"
+          # The self-contained EXE includes a compressed payload. Count nested files
+          # toward the limit and treat an incomplete scan as a failed verification.
+          result=0
           docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid \
             --cap-drop ALL --security-opt no-new-privileges \
             -v "$db:/var/lib/clamav:ro" -v "$RUNNER_TEMP/release:/scan:ro" \
             --entrypoint clamscan "$image" --fail-if-cvd-older-than=7 \
-            --max-filesize=600M --max-scansize=1500M --alert-exceeds-max=yes \
-            "/scan/AOOSTAR-Controller-Setup-${TAG#v}-x64.exe" | tee "$RUNNER_TEMP/scan.txt"
+            --max-scantime=900000 --max-filesize=600M --max-scansize=2500M --alert-exceeds-max=yes \
+            "/scan/AOOSTAR-Controller-Setup-${TAG#v}-x64.exe" 2>&1 | tee "$RUNNER_TEMP/scan.txt" || result=$?
+          {
+            echo
+            echo '~~~'
+            sed -n '/^---.*SCAN SUMMARY/,$p' "$RUNNER_TEMP/scan.txt"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -Fq 'Heuristics.Limits.Exceeded.' "$RUNNER_TEMP/scan.txt"; then
+            echo 'Scan incomplete. A ClamAV resource limit was reached.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if (( result != 0 )); then
+            echo 'Scan failed. Review the scanner output before distributing this file.' >> "$GITHUB_STEP_SUMMARY"
+            exit "$result"
+          fi
           grep -Eq '^Scanned files: +1$' "$RUNNER_TEMP/scan.txt"
           grep -Eq '^Infected files: +0$' "$RUNNER_TEMP/scan.txt"
           echo 'ClamAV reported no detections for the downloaded EXE. This does not verify the publisher.' >> "$GITHUB_STEP_SUMMARY"
