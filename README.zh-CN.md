@@ -1,5 +1,8 @@
 # AOOSTAR Controller · fnOS
 
+> [!IMPORTANT]
+> **fnOS 开发未完成，暂缓推进。** 本分支保留已有的测试资料，尚无面向日常使用的正式安装包。当前 Linux 适配优先面向 [Ubuntu 上的 NEX 395](https://github.com/Sasakisaku114514/AOOSTAR-Controller/blob/linux/README.zh-CN.md)。
+
 [English](README.md) · **简体中文** · [Windows 主分支](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [Linux](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux) · [安全政策](SECURITY.md)
 
 [![fnOS build](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/fnos.yml/badge.svg?branch=fnOS)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/fnos.yml?query=branch%3AfnOS)
