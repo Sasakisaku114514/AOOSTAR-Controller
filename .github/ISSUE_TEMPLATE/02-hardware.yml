@@ -1,0 +1,62 @@
+name: Hardware compatibility / 机型兼容性
+description: Share model support, missing readings or device behavior. 反馈机型支持、缺失的读数或硬件表现。
+title: "[Hardware] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        中文或英文均可。请删去序列号、用户名、地址和令牌，勿上传完整诊断包。安全漏洞请[私密报告](https://github.com/Sasakisaku114514/AOOSTAR-Controller/security/advisories/new)。
+        English or Chinese is fine. Redact identifiers, paths and credentials. Share only relevant excerpts. [Report vulnerabilities privately](https://github.com/Sasakisaku114514/AOOSTAR-Controller/security/advisories/new).
+  - type: markdown
+    attributes:
+      value: |
+        散热异常、风扇无法交还固件或出现保护提示时，请停止高负载和调节。只记录已发生的现象，无需再次触发。
+        If cooling or firmware handoff is uncertain, stop the workload and adjustments. Describe what already happened without repeating risky steps.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / 平台
+      options:
+        - Windows 11 x64
+        - Ubuntu / Linux preview 只读预览
+        - Other Linux / 其他 Linux
+        - fnOS (on hold / 暂缓开发)
+        - GEAK OS (on hold / 暂缓开发)
+        - Other or multiple / 其他或多个平台
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Controller version or branch and commit / 软件版本或分支与提交号
+      placeholder: v1.1.1.7
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Exact model and CPU / 完整机型与 CPU
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: BIOS and EC versions if known / BIOS 和 EC 版本（如已知）
+  - type: input
+    id: system
+    attributes:
+      label: OS version and kernel or build / 系统版本及内核或构建号
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Working and missing functions / 正常与异常的功能
+      description: Include units, error codes and any comparison readings. 请注明读数单位、错误码与已有的对照读数。
+    validations:
+      required: true
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Recovery and protection messages / 恢复情况及保护提示
+      description: If relevant, was firmware control confirmed? 若涉及风扇，是否已确认交还固件？

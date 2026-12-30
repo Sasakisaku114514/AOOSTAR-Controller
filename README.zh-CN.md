@@ -2,11 +2,20 @@
 
 [English](README.md) · **简体中文** · [Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux)
 
-[![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3AWindows) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
+[![Windows 构建与测试](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/windows.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/windows.yml?query=branch%3AWindows) · [![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3AWindows) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
 
 **[下载 1.1.1.7 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [更新说明](docs/1.1.1.7.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
 
 AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与风扇曲线管理。1.1.1.7 支持 G-FLIP 多屏布局记忆，并将使用协议移至安装首页。本地监控无需登录。
+
+[反馈问题](https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues/new/choose) · [参与贡献](CONTRIBUTING.md) · [版本与发布检查](docs/WINDOWS-RELEASE.md)
+
+| 平台 | 当前状态 |
+| --- | --- |
+| [Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/latest) | 已发布社区版。使用前请阅读[安装权限及校验说明](docs/COMMUNITY.md)。 |
+| [Linux](https://github.com/Sasakisaku114514/AOOSTAR-Controller/blob/linux/README.zh-CN.md) | 开发中，现有预览版仅支持只读监测。下一步优先适配 Ubuntu 上的 NEX 395。 |
+| [飞牛 fnOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/blob/fnOS/README.zh-CN.md) | 开发未完成，暂缓推进。没有正式安装包。 |
+| [GEAK OS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/blob/geakOS/README.zh-CN.md) | 开发未完成，暂缓推进。没有正式安装包。 |
 
 [查看全部截图](docs/SCREENSHOTS.md) · [设置中心](docs/SCREENSHOTS.md#设置中心) · [小屏与悬浮胶囊](docs/SCREENSHOTS.md#小屏与悬浮胶囊) · [支持的语言](#支持的语言)
 
@@ -57,6 +66,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 ## 用户可以核实什么
 
 - **源码查杀**　[ClamAV 工作流](.github/workflows/clamav.yml)会扫描每次推送的提交中由 Git 跟踪的文件。点击上方徽章可核对 `Windows` 分支的提交、病毒库版本、扫描文件数和检出数。通过仅表示本次扫描未检出威胁，不代表安装包或硬件控制已经通过安全认证。
+- **安装包检查**　在[发布检查记录](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/release-check.yml)中找到对应标签。工作流会对照 GitHub 记录和 `SHA256SUMS.txt` 核实发布文件，然后扫描 EXE，不运行安装程序。
 - **安装权限**　[社区版安装包](docs/COMMUNITY.md)未签名，需要管理员权限，会安装 Agent、Guardian 服务，必要时还会安装 PawnIO 驱动。请核对对应版本的 SHA-256。哈希一致只能核对文件内容，不能证明发布者身份。
 - **硬件控制**　可查看[关键温度检查](tests/AOOSTAR.Application.Tests/Safety/CriticalTemperatureMonitorTests.cs)和[风扇回退测试](tests/AOOSTAR.Guardian.Tests/FallbackExecutorTests.cs)。MACO PRO 6850H 样机曾出现无法确认风扇交还固件的情况（`1006`），仍待实机复验。若遇到该提示，请停止高负载任务，保留诊断报告，暂停继续调节。
 

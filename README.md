@@ -2,11 +2,20 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux)
 
-[![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3AWindows) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
+[![Windows build and tests](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/windows.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/windows.yml?query=branch%3AWindows) · [![ClamAV source scan](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3AWindows) · [What this check covers](#what-users-can-verify) · [Security policy and private reporting](SECURITY.md#report-a-vulnerability)
 
 **[Download 1.1.1.7 for Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [Release notes](docs/1.1.1.7.en.md) · [Model support](docs/models-1.1.md) · [Install and use](docs/COMMUNITY.en.md) · [Build from source](docs/COMMUNITY.en.md#build-from-source)
 
 Monitor hardware, adjust CPU power limits and tune fan curves on supported AOOSTAR mini PCs. Version 1.1.1.7 remembers G-FLIP layouts across monitor changes and puts the agreement on the first setup page. Local monitoring works without an account.
+
+[Report an issue](https://github.com/Sasakisaku114514/AOOSTAR-Controller/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Versioning and release checks](docs/WINDOWS-RELEASE.md)
+
+| Platform | Availability |
+| --- | --- |
+| [Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/latest) | Community release available. Read the [setup and verification guide](docs/COMMUNITY.en.md) first. |
+| [Linux](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux) | In development. The preview supports read-only monitoring. Ubuntu on the NEX 395 is the next target. |
+| [fnOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/fnOS) | Incomplete and on hold. No stable installer is available. |
+| [GEAK OS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/geakOS) | Incomplete and on hold. No stable installer is available. |
 
 [Browse all screenshots](docs/SCREENSHOTS.en.md) · [Settings](docs/SCREENSHOTS.en.md#settings) · [Mini panel](docs/SCREENSHOTS.en.md#mini-panel) · [Supported languages](#supported-languages)
 
@@ -62,6 +71,7 @@ The [model catalog](src/AOOSTAR.Domain/MachineCatalog.cs) is used for detection 
 ## What users can verify
 
 - **Source scan.** The [ClamAV workflow](.github/workflows/clamav.yml) scans the files tracked in each pushed commit. Open the badge above for the `Windows` branch results, commit ID, signature version and file counts. A pass means no detections in that scan. It does not certify an installer or hardware behavior.
+- **Installer check.** Open the [release verification run](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/release-check.yml) for your tag. The workflow verifies the published files against GitHub and `SHA256SUMS.txt`, then scans the EXE without executing it.
 - **Installation.** The [community installer](docs/COMMUNITY.en.md) is unsigned and needs administrator privileges. It installs the Agent and Guardian services and may install PawnIO. Compare the exact download with its published SHA-256. A matching hash alone does not identify the publisher.
 - **Hardware controls.** See the [temperature checks](tests/AOOSTAR.Application.Tests/Safety/CriticalTemperatureMonitorTests.cs) and [firmware fallback tests](tests/AOOSTAR.Guardian.Tests/FallbackExecutorTests.cs). On MACO PRO 6850H, a test unit reported an unverified fan handoff (`1006`). Hardware verification is pending. If this occurs, stop the workload and collect diagnostics before attempting further changes.
 

@@ -1,0 +1,49 @@
+name: Windows build and tests
+
+on:
+  push:
+    branches: [Windows]
+    tags: ['v[0-9]*']
+  pull_request:
+    branches: [Windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Check package, file, Cargo and tag versions
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
+          .\tools\Test-CommunityVersion.ps1 -Tag $tag
+      - name: Build .NET solution
+        run: dotnet build AOOSTAR.slnx -c Release --nologo
+      - name: Run .NET tests
+        run: dotnet test AOOSTAR.slnx -c Release --no-build --no-restore --nologo
+      - name: Check all eight installer languages
+        run: |
+          . .\tools\CommunityVersion.ps1
+          $exe = (Resolve-Path '.\src\AOOSTAR.Setup\bin\Release\net10.0-windows\AOOSTARController.Setup.exe').Path
+          Test-SetupResources -Exe $exe -LogDir "$env:RUNNER_TEMP\setup-checks"
+      - name: Check Rust desktop with Clippy
+        run: cargo clippy --release --all-targets --locked --manifest-path src/AOOSTAR.RustUI/Cargo.toml --target x86_64-pc-windows-msvc -- -D warnings
+      - name: Run Rust desktop tests
+        run: cargo test --release --locked --manifest-path src/AOOSTAR.RustUI/Cargo.toml --target x86_64-pc-windows-msvc

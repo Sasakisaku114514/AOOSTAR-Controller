@@ -99,7 +99,9 @@ Rust 负责桌面、详情页和小窗，.NET 宿主负责托盘与系统交互�
 .\tools\Build-Community.ps1 -PawnIoSetup 'D:\Downloads\PawnIO_setup.exe'
 ```
 
-安装包输出到 `artifacts\community`。依赖均已缓存时可加 `-Offline`。构建脚本使用一次性密钥签署内部配置和组件清单，私钥不随包分发。应用内部校验凭据有效期为五年，到期需更换构建。EXE 本身没有 Windows 代码签名。
+安装包和 `SHA256SUMS.txt` 输出到 `artifacts\community\<标签>\`，详见[版本与发布检查](WINDOWS-RELEASE.md#版本字段)。依赖均已缓存时可加 `-Offline`。
+
+构建脚本使用一次性密钥签署内部配置和组件清单，私钥不随包分发。应用内部校验凭据有效期为五年，到期需更换构建。EXE 本身没有 Windows 代码签名。
 
 ## 可选云服务
 

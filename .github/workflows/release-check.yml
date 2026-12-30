@@ -1,0 +1,62 @@
+name: Windows release verification
+run-name: Verify Windows installer ${{ inputs.tag || github.event.release.tag_name }}
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published Windows tag with four version components
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v') || contains(join(github.event.release.assets.*.name, ','), 'AOOSTAR-Controller-Setup-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: Windows
+          persist-credentials: false
+      - name: Verify release assets without running the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]] || { echo "Expected a four-part Windows tag"; exit 1; }
+          dir="$RUNNER_TEMP/release"
+          mkdir -p "$dir"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$dir/release.json"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
+            --pattern "AOOSTAR-Controller-Setup-${TAG#v}-x64.exe" --pattern SHA256SUMS.txt
+          python3 tools/check-release.py "$TAG" "$dir" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Scan the published installer with ClamAV
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=clamav/clamav:stable
+          docker pull "$image"
+          db=$(docker volume create)
+          trap 'docker volume rm "$db" >/dev/null' EXIT
+          if ! docker run --rm -v "$db:/var/lib/clamav" --entrypoint freshclam "$image"; then
+            echo "::warning::Database update failed. The seven-day age limit still applies."
+          fi
+          chmod -R a+rX "$RUNNER_TEMP/release"
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -v "$db:/var/lib/clamav:ro" -v "$RUNNER_TEMP/release:/scan:ro" \
+            --entrypoint clamscan "$image" --fail-if-cvd-older-than=7 \
+            --max-filesize=600M --max-scansize=1500M --alert-exceeds-max=yes \
+            "/scan/AOOSTAR-Controller-Setup-${TAG#v}-x64.exe" | tee "$RUNNER_TEMP/scan.txt"
+          grep -Eq '^Scanned files: +1$' "$RUNNER_TEMP/scan.txt"
+          grep -Eq '^Infected files: +0$' "$RUNNER_TEMP/scan.txt"
+          echo 'ClamAV reported no detections for the downloaded EXE. This does not verify the publisher.' >> "$GITHUB_STEP_SUMMARY"

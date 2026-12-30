@@ -127,7 +127,7 @@ You need PowerShell 7.4 or later, the Microsoft Visual C++ x64 runtime and the [
 .\tools\Build-Community.ps1 -PawnIoSetup 'D:\Downloads\PawnIO_setup.exe'
 ```
 
-The installer is written to `artifacts\community`. Add `-Offline` if all dependencies are cached.
+The installer and `SHA256SUMS.txt` are written to `artifacts\community\<tag>\`. See [versioning and release checks](WINDOWS-RELEASE.md). Add `-Offline` if all dependencies are cached.
 
 The build script creates a one-time key to sign the internal configuration and component manifest. It does not ship the private key. The internal verification credentials expire after five years, at which point you need a new build. The EXE itself has no Windows code signature.
 

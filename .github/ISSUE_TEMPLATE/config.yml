@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private security report / 私密报告安全漏洞
+    url: https://github.com/Sasakisaku114514/AOOSTAR-Controller/security/advisories/new
+    about: Send sensitive vulnerability details directly to maintainers. 请勿公开漏洞细节。
+  - name: Questions and setup help / 使用咨询与讨论
+    url: https://github.com/Sasakisaku114514/AOOSTAR-Controller/discussions
+    about: Ask about installation, settings and usage. 安装、设置和使用问题请到讨论区。

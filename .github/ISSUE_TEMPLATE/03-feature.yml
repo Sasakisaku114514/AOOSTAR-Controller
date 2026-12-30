@@ -1,0 +1,40 @@
+name: Feature request / 功能建议
+description: Describe a use case or an improvement to an existing feature. 描述使用场景或改进建议。
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        中文或英文均可。请删去序列号、用户名、地址和令牌，勿上传完整诊断包。安全漏洞请[私密报告](https://github.com/Sasakisaku114514/AOOSTAR-Controller/security/advisories/new)。
+        English or Chinese is fine. Redact identifiers, paths and credentials. Share only relevant excerpts. [Report vulnerabilities privately](https://github.com/Sasakisaku114514/AOOSTAR-Controller/security/advisories/new).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / 平台
+      options:
+        - Windows 11 x64
+        - Ubuntu / Linux preview 只读预览
+        - Other Linux / 其他 Linux
+        - fnOS (on hold / 暂缓开发)
+        - GEAK OS (on hold / 暂缓开发)
+        - Other or multiple / 其他或多个平台
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do? / 希望解决什么问题？
+      description: Include model and current workflow if relevant. 可注明机型及目前的操作方式。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired behavior / 期望的使用效果
+      description: How would you tell it works? 怎样判断改进有效？
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds or alternatives / 现有替代方案

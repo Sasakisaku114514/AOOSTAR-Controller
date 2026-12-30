@@ -1,0 +1,59 @@
+name: Bug report / 故障反馈
+description: Report crashes, installation failures or unexpected behavior. 反馈崩溃、安装失败或异常行为。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        中文或英文均可。请删去序列号、用户名、地址和令牌，勿上传完整诊断包。安全漏洞请[私密报告](https://github.com/Sasakisaku114514/AOOSTAR-Controller/security/advisories/new)。
+        English or Chinese is fine. Redact identifiers, paths and credentials. Share only relevant excerpts. [Report vulnerabilities privately](https://github.com/Sasakisaku114514/AOOSTAR-Controller/security/advisories/new).
+  - type: markdown
+    attributes:
+      value: |
+        散热异常、风扇无法交还固件或出现保护提示时，请停止高负载和调节。只记录已发生的现象，无需再次触发。
+        If cooling or firmware handoff is uncertain, stop the workload and adjustments. Describe what already happened without repeating risky steps.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / 平台
+      options:
+        - Windows 11 x64
+        - Ubuntu / Linux preview 只读预览
+        - Other Linux / 其他 Linux
+        - fnOS (on hold / 暂缓开发)
+        - GEAK OS (on hold / 暂缓开发)
+        - Other or multiple / 其他或多个平台
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Controller version or branch and commit / 软件版本或分支与提交号
+      placeholder: v1.1.1.7
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Model, CPU, OS build or kernel / 机型、CPU、系统版本或内核
+      placeholder: NEX 395, Ryzen AI Max+ 395, Windows 11 24H2
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior / 预期和实际结果
+      description: Include any error code and when the problem began. 请附错误码及首次出现的时间。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What led up to it? / 出现问题前做了什么？
+      description: Mention upgrades, sleep or display changes if relevant. 可注明升级、休眠或显示器变化。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted logs or screenshots / 已脱敏的日志片段或截图
