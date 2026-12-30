@@ -1,5 +1,8 @@
 # AOOSTAR Controller · GEAK OS
 
+> [!IMPORTANT]
+> **GEAK OS is incomplete and development is on hold.** This branch preserves testing materials. There is no stable package for everyday use. Linux work now focuses on [Ubuntu on the NEX 395](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux).
+
 **English** · [简体中文](README.zh-CN.md) · [Windows branch](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [Linux](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/linux) · [Security policy](SECURITY.md)
 
 **GEAK OS · x86-64 · Host compatibility testing**
