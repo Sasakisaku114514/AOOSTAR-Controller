@@ -1,0 +1,243 @@
+zh-CN	zh-TW	ja	de	ru	es
+风扇控制	風扇控制	ファン制御	Lüfter	Вентиляторы	Ventiladores
+安静	安靜	静音	Leise	Тихий	Silencio
+自定义	自訂	カスタム	Individuell	Свой	Personalizado
+自动	自動	自動	Automatisch	Авто	Automático
+确认降低散热档位	確認降低散熱檔位	冷却を弱めますか？	Kühlung reduzieren?	Снизить охлаждение?	¿Reducir la refrigeración?
+所选风扇曲线低于当前功耗档位的建议值。继续后功耗设置保持不变。	所選風扇曲線低於目前功耗的建議值。繼續後功耗設定不變。	現在の電力設定の推奨値より低いファン曲線です。電力設定は変わりません。	Die Lüfterkurve liegt unter der Empfehlung für die aktuelle Leistung. Das Leistungslimit bleibt gleich.	Выбранная кривая ниже рекомендуемой для текущей мощности. Лимиты мощности не изменятся.	La curva es inferior a la recomendada para la potencia actual. El límite de potencia no cambiará.
+未确认功耗设置，请检查散热后重试。	未確認功耗設定，請檢查散熱後重試。	電力設定を確認できません。冷却を確認して再試行してください。	Leistung nicht bestätigt. Kühlung prüfen und erneut versuchen.	Мощность не подтверждена. Проверьте охлаждение и повторите попытку.	Potencia sin confirmar. Comprueba la refrigeración e inténtalo de nuevo.
+请等待处理器降温后再提高功耗。	請等待處理器降溫後再提高功耗。	CPU が冷えてから電力を上げてください。	Vor dem Erhöhen der Leistung die CPU abkühlen lassen.	Перед повышением мощности дождитесь охлаждения ЦП.	Espera a que se enfríe la CPU antes de aumentar la potencia.
+请检查两路风扇后再提高功耗。	請檢查兩路風扇後再提高功耗。	両方のファンを確認してから電力を上げてください。	Vor dem Erhöhen der Leistung beide Lüfter prüfen.	Проверьте оба вентилятора перед повышением мощности.	Comprueba ambos ventiladores antes de aumentar la potencia.
+请检查曲线点顺序和斜率。	請檢查曲線點順序與斜率。	点の順序と傾きを確認してください。	Reihenfolge und Steigung der Kurve prüfen.	Проверьте порядок точек и наклон кривой.	Revisa el orden y la pendiente de los puntos.
+控制服务已断开	控制服務已中斷	制御サービスが切断されました	Steuerungsdienst getrennt	Служба управления отключена	Servicio de control desconectado
+功耗模式	功耗模式	電力モード	Leistungsmodus	Режим питания	Modo de potencia
+双风扇联动	雙風扇連動	デュアルファン連動	Gekoppelte Lüfter	Оба вентилятора	Ventiladores vinculados
+切换功耗时同步调整散热。	切換功耗時同步調整散熱。	電力に合わせて冷却も調整します。	Die Kühlung folgt dem Leistungsmodus.	Охлаждение зависит от режима питания.	La refrigeración se ajusta con la potencia.
+单独调整风扇不会更改功耗。	單獨調整風扇不會變更功耗。	ファンの調整で電力設定は変わりません。	Lüfter ändern das Leistungslimit nicht.	Настройка вентиляторов не меняет мощность.	Ajustar los ventiladores no cambia la potencia.
+恢复设备默认	還原裝置預設	既定値に戻す	Gerätestandard	Сброс настроек	Restablecer
+恢复设备默认设置？	還原裝置預設值？	既定値に戻しますか？	Gerätestandard wiederherstellen?	Вернуть исходные настройки?	¿Restablecer los ajustes?
+恢复原始功耗限制，并将两路风扇恢复为固件自动调节。	還原原始功耗限制，並交由韌體自動調節兩路風扇。	元の電力制限と両方のファンの自動制御を復元します。	Ursprüngliche Leistungsgrenzen und automatische Regelung beider Lüfter wiederherstellen.	Восстановить исходные лимиты мощности и автоматическое управление обоими вентиляторами.	Restaura los límites de potencia originales y el control automático de ambos ventiladores.
+恢复	還原	復元	Zurücksetzen	Вернуть	Restaurar
+选用模板	選用範本	テンプレート	Vorlage	Шаблон	Plantilla
+取消	取消	キャンセル	Abbrechen	Отмена	Cancelar
+系统拒绝切换，请在本机桌面登录后重试。	系統拒絕切換，請登入本機桌面後重試。	権限がありません。ローカルでログインしてください。	Zugriff verweigert. Lokal anmelden.	Доступ запрещён. Войдите локально.	Acceso denegado. Inicia sesión localmente.
+监控看板	監控看板	ダッシュボード	Dashboard	Панель мониторинга	Panel de control
+在窗口打开	在視窗開啟	ウィンドウで開く	Im Fenster	В окне	En ventana
+关闭看板	關閉看板	閉じる	Schließen	Закрыть	Cerrar
+全屏	全螢幕	全画面	Vollbild	Во весь экран	Pantalla completa
+显示器	顯示器	画面	Monitor	Экран	Pantalla
+按 Esc 退出全屏	按 Esc 結束全螢幕	Esc で全画面を終了	Vollbild mit Esc verlassen	Esc для выхода из полноэкранного режима	Esc para salir de pantalla completa
+最小化到任务栏	最小化到工作列	タスクバーに最小化	In die Taskleiste minimieren	Свернуть на панель задач	Minimizar a la barra de tareas
+关闭 AOOSTAR Monitor	關閉 AOOSTAR Monitor	AOOSTAR Monitor を閉じる	AOOSTAR Monitor schließen	Закрыть AOOSTAR Monitor	Cerrar AOOSTAR Monitor
+最小化后继续监测。退出将关闭所有监测窗口。	最小化後繼續監測。結束將關閉所有監測視窗。	最小化すると監視を続けます。終了するとすべてのウィンドウが閉じます。	Minimieren setzt die Überwachung fort. Beenden schließt alle Fenster.	При сворачивании мониторинг продолжится. Выход закроет все окна.	Al minimizar se mantiene la supervisión. Al salir se cierran todas las ventanas.
+退出	結束	終了	Beenden	Выйти	Salir
+性能	效能	高性能	Leistung	Максимум	Rendimiento
+平衡	平衡	バランス	Balance	Баланс	Equilibrado
+节能	省電	省電力	Energiesparen	Экономия	Ahorro
+系统电源模式	系統電源模式	電源モード	Energieprofil	Профиль питания	Perfil de energía
+正在应用…	套用中…	適用中…	Wird übernommen…	Применение…	Aplicando…
+未确认切换成功	未確認切換成功	変更を確認できません	Änderung nicht bestätigt	Изменение не подтверждено	Cambio sin confirmar
+由 Linux 管理	由 Linux 管理	Linux が管理	Von Linux verwaltet	Управляет Linux	Gestionado por Linux
+切换电源模式	切換電源模式	電源モードの変更	Energieprofil ändern	Сменить профиль	Cambiar perfil
+应用	套用	適用	OK	Готово	Aplicar
+单击展开或收起，按住右键拖动。	按一下展開或收合，按住右鍵拖曳。	クリックで展開・折りたたみ、右ドラッグで移動します。	Klicken zum Umschalten. Mit rechts ziehen.	Нажмите для разворота или сворачивания. Перемещайте правой кнопкой.	Pulsa para expandir o contraer. Arrastra con el botón derecho.
+整机型号	整機型號	機種	Modell	Модель	Modelo
+处理器	處理器	CPU	CPU	CPU	CPU
+操作系统	作業系統	OS	Betriebssystem	ОС	Sistema operativo
+系统内核	系統核心	カーネル	Kernel	Ядро	Kernel
+BIOS 日期	BIOS 日期	BIOS 日付	BIOS-Datum	Дата BIOS	Fecha de BIOS
+可用内存	可用記憶體	利用可能なメモリ	Verfügbarer RAM	Доступная ОЗУ	RAM disponible
+可用空间	可用空間	空き容量	Frei	Свободно	Espacio libre
+运行环境	執行環境	実行環境	Umgebung	Среда	Entorno
+小屏候选设备	可能的小螢幕裝置	小型画面の候補	Mögliche USB-Displays	Возможные экраны	Posibles pantallas USB
+本机设备	本機裝置	このデバイス	Lokales Gerät	Мой компьютер	Equipo local
+搜索型号、别名或 CPU	搜尋型號、別名或 CPU	モデル、別名、CPU を検索	Modell, Alias oder CPU suchen	Модель, псевдоним или CPU	Buscar modelo, alias o CPU
+自动识别	自動辨識	自動認識	Automatisch	Автовыбор	Automático
+手动选择仅更改显示机型。	手動選擇只會變更顯示的機型。	手動選択で変更されるのは表示名のみです。	Die Auswahl ändert nur den angezeigten Modellnamen.	Меняется только отображаемая модель.	La selección solo cambia el nombre mostrado.
+CPU 占用	CPU 使用率	CPU 使用率	CPU-Auslastung	Загрузка CPU	Uso de CPU
+处理器温度	處理器溫度	CPU 温度	CPU-Temperatur	Температура CPU	Temperatura CPU
+平均频率	平均時脈	平均周波数	Mittlerer Takt	Средняя частота	Frecuencia media
+核心 / 线程	核心 / 執行緒	コア / スレッド	Kerne / Threads	Ядра / потоки	Núcleos / hilos
+架构	架構	アーキテクチャ	Architektur	Архитектура	Arquitectura
+最高频率	最高時脈	最大周波数	Maximaler Takt	Макс. частота	Frecuencia máxima
+CPU 0 所在的三级缓存	CPU 0 的 L3 快取	L3 キャッシュ · CPU 0	L3-Cache · CPU 0	Кэш L3 · CPU 0	Caché L3 · CPU 0
+调频驱动	調頻驅動程式	周波数ドライバー	Takttreiber	Драйвер частоты	Controlador de frecuencia
+调频策略	調頻策略	周波数制御	Taktregelung	Регулятор частоты	Regulador de frecuencia
+微码版本	微碼版本	マイクロコード	Mikrocode	Микрокод	Microcódigo
+CPU 封装功耗	CPU 封裝功耗	CPU パッケージ電力	CPU-Paketleistung	Мощность CPU	Potencia del paquete CPU
+显卡	顯示卡	GPU	GPU	GPU	GPU
+核心频率	核心時脈	クロック	Takt	Частота	Frecuencia
+显卡温度	顯示卡溫度	GPU 温度	GPU-Temperatur	Темп. GPU	Temperatura GPU
+显卡功耗	顯示卡功耗	GPU 電力	GPU-Leistung	Мощность GPU	Potencia GPU
+选择监控显卡	選擇監控顯示卡	監視する GPU を選択	GPU zum Überwachen wählen	Выбрать GPU для мониторинга	Elegir GPU para supervisar
+仅影响监测读数。	僅影響監測讀數。	監視対象のみ変更します。	Nur die Anzeige ändert sich.	Меняются только показания.	Solo cambia la supervisión.
+每 6 秒轮换	每 6 秒輪換	6 秒ごとに切り替え	Alle 6 Sekunden wechseln	Смена каждые 6 секунд	Alternar cada 6 segundos
+已断开 · 默认显卡	已中斷 · 預設顯示卡	切断 · 既定の GPU	Getrennt · Standard-GPU	Отключено · основная GPU	Desconectada · GPU predeterminada
+未发现物理盘	未偵測到實體磁碟	ディスクなし	Keine Laufwerke	Диски не обнаружены	No hay discos
+下一块硬盘	下一顆磁碟	次のディスク	Nächstes Laufwerk	Следующий диск	Siguiente disco
+分区	磁碟分割	パーティション	Partitionen	Разделы	Particiones
+已用	已用	使用中	Belegt	Занято	Usado
+可用	可用	利用可能	Verfügbar	Доступно	Disponible
+无可见分区	無可見分割區	パーティションなし	Keine sichtbaren Partitionen	Нет доступных разделов	Sin particiones visibles
+诊断与反馈	診斷與意見反應	診断と報告	Diagnose	Диагностика	Diagnóstico
+保存报告	儲存報告	保存	Speichern	Сохранить	Guardar
+打开报告	開啟報告	開く	Öffnen	Открыть	Abrir
+报告保存失败	無法儲存報告	保存できません	Speichern fehlgeschlagen	Ошибка сохранения	No se pudo guardar
+无法打开链接	無法開啟連結	リンクを開けません	Link nicht verfügbar	Не удалось открыть ссылку	No se pudo abrir el enlace
+报告仅保存在本机，分享前请检查内容。	報告僅存於本機，分享前請檢查內容。	レポートはローカルに保存されます。共有前に内容を確認してください。	Lokal gespeichert. Vor dem Teilen prüfen.	Файл хранится локально. Проверьте его перед отправкой.	Se guarda en el equipo. Revísalo antes de compartir.
+反馈时请提供发生时间、复现步骤和诊断报告，注意隐去个人信息。	請附上時間、重現步驟與報告，並隱去個資。	発生時刻、手順、レポートを添付し、個人情報を除いてください。	Zeitpunkt, Schritte und Bericht angeben. Persönliche Daten entfernen.	Укажите время, шаги и отчёт. Удалите личные данные.	Indica la hora, los pasos y el informe. Omite datos privados.
+系统总览	系統總覽	概要	Übersicht	Обзор	Resumen
+性能监控	效能監控	モニター	Leistung	Мониторинг	Rendimiento
+存储空间	儲存空間	ストレージ	Speicher	Накопители	Discos
+散热监测	散熱監測	冷却	Kühlung	Охлаждение	Refrigeración
+功率管理	功率管理	電力管理	Energie	Питание	Potencia
+屏幕管理	螢幕管理	画面	Bildschirme	Экраны	Pantallas
+设备信息	裝置資訊	機器情報	Gerätedaten	Устройство	Dispositivo
+处理器详情	處理器詳細資料	CPU 詳細	CPU-Details	Подробнее о CPU	Detalles de CPU
+显卡详情	顯示卡詳細資料	GPU 詳細	GPU-Details	Подробнее о GPU	Detalles de GPU
+物理盘与 SMART	實體磁碟與 SMART	ディスクと SMART	Laufwerke & SMART	Диски и SMART	Discos y SMART
+选择机型	選擇機型	モデルを選択	Modell wählen	Выбор модели	Modelos
+设置中心	設定中心	設定	Einstellungen	Настройки	Ajustes
+设置未保存	設定未儲存	設定未保存	Nicht gespeichert	Не сохранено	Sin guardar
+已暂停	已暫停	一時停止中	Pausiert	Пауза	En pausa
+正在重试…	重試中…	再試行中…	Neuer Versuch…	Повтор…	Reintentando…
+正在采样…	取樣中…	測定中…	Messung…	Замер…	Midiendo…
+实时监测	即時監測	監視中	Live	В работе	En vivo
+‹ 返回	‹ 返回	‹ 戻る	‹ Zurück	‹ Назад	‹ Volver
+深色	深色	ダーク	Dunkel	Тёмная	Oscuro
+浅色	淺色	ライト	Hell	Светлая	Claro
+继续	繼續	再開	Weiter	Пуск	Seguir
+暂停	暫停	停止	Pause	Пауза	Pausar
+已复制	已複製	コピー済み	Kopiert	Скопировано	Copiado
+复制报告	複製報告	コピー	Kopieren	Копировать	Copiar
+工作台	工作區	ワークスペース	Übersicht	Рабочая область	Espacio de trabajo
+设备管理	裝置管理	デバイス	Gerät	Устройство	Equipo
+紧凑小窗	精簡小視窗	ミニパネル	Mini-Panel	Мини-панель	Panel mini
+核	核	コア	Kerne	ядер	núcleos
+线程	執行緒	スレッド	Threads	потоков	hilos
+平均	平均	平均	Mittel	Сред.	Media
+内存	記憶體	メモリ	RAM	ОЗУ	RAM
+总量	總計	合計	Gesamt	Всего	Total
+未发现可读功耗传感器	未發現可讀功耗感測器	電力センサーなし	Kein Leistungssensor	Нет датчика мощности	Sin sensor de potencia
+系统盘	系統碟	システム	Systemdisk	Сист. диск	Disco del sistema
+温度	溫度	温度	Temp.	Темп.	Temp.
+风扇	風扇	ファン	Lüfter	Кулер	Ventilador
+风扇转速    —	風扇轉速    —	ファン回転数    —	Lüfter    —	Обороты    —	Ventilador    —
+监测中	監測中	監視中	Aktiv	Мониторинг	En vivo
+处理器与内存	處理器與記憶體	CPU とメモリ	CPU und RAM	Процессор и память	CPU y memoria
+显卡占用	顯示卡使用率	GPU 使用率	GPU-Last	Загрузка GPU	Uso de GPU
+已用显存 / 总量	已用顯示記憶體 / 總量	VRAM 使用量 / 合計	VRAM belegt / gesamt	Видеопамять / всего	VRAM usada / total
+共享内存 (GTT) 已用 / 总量	共用記憶體 (GTT) 已用 / 總量	共有メモリ (GTT) 使用量 / 合計	Gemeinsamer Speicher (GTT) belegt / gesamt	Общая память (GTT) занято / всего	Memoria compartida (GTT) usada / total
+根分区  /	根分割區  /	ルート  /	Stammverzeichnis  /	Корневой раздел  /	Partición raíz  /
+总容量	總容量	合計	Gesamt	Всего	Total
+已用容量	已用容量	使用容量	Belegt	Занято	Espacio usado
+可用容量	可用容量	空き容量	Verfügbar	Свободно	Espacio libre
+物理硬盘	實體磁碟	物理ディスク	Laufwerke	Физические диски	Discos físicos
+系统未提供风扇转速	系統未提供風扇轉速	回転数を取得できません	Drehzahl nicht verfügbar	Обороты недоступны	Velocidad no disponible
+未发现可读传感器	未發現可讀感測器	センサーなし	Keine Sensoren verfügbar	Нет доступных датчиков	Sin sensores disponibles
+风扇转速	風扇轉速	ファン回転数	Lüfterdrehzahl	Обороты вентилятора	Velocidad del ventilador
+峰值	峰值	最大	Spitze	Пик	Pico
+封装与 APU 的测量范围有重叠，两项功耗不能相加。	封裝與 APU 的測量範圍重疊，兩項功耗不可相加。	パッケージと APU の測定範囲は重複します。合算できません。	Paket- und APU-Werte überschneiden sich. Nicht addieren.	Показания CPU и APU пересекаются. Не суммируйте их.	Las mediciones del paquete y la APU se solapan. No las sumes.
+包含 CPU 核心、核显及其他片上单元。	包含 CPU 核心、內顯與其他晶片單元。	CPU コア、内蔵 GPU と他の回路を含みます。	Umfasst CPU-Kerne, iGPU und weitere Einheiten.	Включает ядра CPU, встроенную GPU и другие блоки.	Incluye núcleos, GPU integrada y otros componentes.
+最近 60 次采样	最近 60 次取樣	直近 60 サンプル	Letzte 60 Messwerte	Последние 60 замеров	Últimas 60 muestras
+已连接的显示接口	已連接的顯示介面	接続中の出力	Verbundene Ausgänge	Подключённые выходы	Salidas conectadas
+已连接	已連接	接続済み	Verbunden	Подключено	Conectada
+未连接显示设备	未連接顯示裝置	接続なし	Kein Bildschirm	Нет экранов	Sin pantallas
+无法读取显示状态	無法讀取顯示狀態	画面の状態は不明	Status nicht verfügbar	Статус недоступен	Estado no disponible
+USB 小屏	USB 小螢幕	USB パネル	USB-Display	USB-экран	Panel USB
+候选设备	候選裝置	候補	Mögliche Geräte	Найденные устройства	Dispositivos posibles
+仅识别 USB 设备，暂不支持小屏控制。	僅辨識 USB 裝置，暫不支援小螢幕控制。	USB の識別のみ。操作には未対応です。	Nur USB-Erkennung. Keine Bildschirmsteuerung.	Только обнаружение USB. Управление недоступно.	Solo detección USB. Control no disponible.
+硬件与系统	硬體與系統	ハードウェアとシステム	Hardware und System	Оборудование и система	Hardware y sistema
+复制设备信息	複製裝置資訊	機器情報をコピー	Gerätedaten kopieren	Копировать данные	Copiar datos del equipo
+偏好设置	偏好設定	環境設定	Allgemein	Основные	Preferencias
+语言	語言	言語	Sprache	Язык	Idioma
+外观	外觀	外観	Design	Тема	Tema
+刷新间隔	重新整理間隔	更新間隔	Intervall	Интервал	Intervalo
+开启	開啟	オン	Ein	Вкл.	Activado
+关闭	關閉	オフ	Aus	Выкл.	Desactivado
+窗口与启动	視窗與啟動	ウィンドウと起動	Fenster und Start	Окна и запуск	Ventanas e inicio
+登录后自动启动	登入後自動啟動	ログイン時に起動	Autostart	Автозапуск	Inicio automático
+关闭窗口前确认	關閉視窗前確認	終了時に確認	Ende bestätigen	Подтвердить выход	Confirmar salida
+紧凑小窗置顶	精簡小視窗置頂	ミニパネルを手前に	Mini-Panel oben	Панель сверху	Panel siempre visible
+切换页面	切換頁面	ページ移動	Seite wechseln	Смена страницы	Cambiar de página
+CPU 封装功耗 (RAPL)	CPU 封裝功耗 (RAPL)	CPU パッケージ (RAPL)	CPU-Paket (RAPL)	Пакет CPU (RAPL)	Paquete CPU (RAPL)
+APU 功耗 (PPT)	APU 功耗 (PPT)	APU 電力 (PPT)	APU-Leistung (PPT)	Мощность APU (PPT)	Potencia APU (PPT)
+APU 功耗	APU 功耗	APU 電力	APU-Leistung	Мощность APU	Potencia APU
+CPU 核心功耗合计	CPU 核心功耗合計	CPU コア合計	CPU-Kerne gesamt	Ядра CPU суммарно	Núcleos de CPU en total
+核显功耗	內顯功耗	内蔵 GPU 電力	iGPU-Leistung	Мощность iGPU	Potencia de iGPU
+容器 · 部分数据可能来自宿主机	容器 · 部分資料可能來自主機	コンテナ · ホストの値を含む場合があります	Container · ggf. Host-Werte	Контейнер · возможны данные хоста	Contenedor · posibles datos del host
+虚拟机 · 未确认物理机型	虛擬機器 · 未確認實體機型	仮想マシン · 実機は不明	Virtuelle Maschine · Modell unbekannt	Виртуальная машина · модель неизвестна	Máquina virtual · modelo desconocido
+未检测到虚拟化标记	未偵測到虛擬化標記	仮想化の兆候なし	Keine Virtualisierung erkannt	Нет признаков виртуализации	Sin indicios de virtualización
+接口 / 类型	介面 / 類型	接続 / 種類	Anschluss / Typ	Интерфейс / тип	Interfaz / tipo
+物理容量	實體容量	容量	Kapazität	Ёмкость	Capacidad
+固件版本	韌體版本	ファームウェア	Firmware	Прошивка	Firmware
+当前温度	目前溫度	現在の温度	Temperatur	Температура	Temperatura
+暂无数据	尚無資料	データなし	Nicht verfügbar	Нет данных	Sin datos
+有警告	有警告	警告あり	Warnung	Предупреждение	Alerta
+无警告	無警告	警告なし	Keine Warnung	Нет предупреждений	Sin alertas
+通电时间	通電時間	稼働時間	Betriebszeit	Время работы	Tiempo encendido
+上次采样温度	上次取樣溫度	前回の温度	Letzte Temperatur	Последняя температура	Última temperatura
+SMART 更新时间	SMART 更新時間	SMART 更新日時	SMART aktualisiert	Обновление SMART	Actualización SMART
+切换至 {0}？这会影响所有应用，不会改写瓦数上限或风扇设置。	切換至 {0}？這會影響所有應用程式，不會改寫功耗上限或風扇設定。	{0} に変更しますか？すべてのアプリに影響します。電力上限やファンの設定は変わりません。	Zu „{0}“ wechseln? Betrifft alle Apps. Wattgrenzen und Lüfter bleiben unverändert.	Включить профиль «{0}» для всех приложений? Лимиты мощности и настройки вентиляторов не изменятся.	¿Cambiar a «{0}»? Afecta a todas las aplicaciones. Los límites de potencia y los ventiladores no cambian.
+请检查两路风扇。	請檢查兩路風扇。	両方のファンを確認してください。	Beide Lüfter prüfen.	Проверьте оба вентилятора.	Comprueba ambos ventiladores.
+应用曲线	套用曲線	カーブを適用	Kurve anwenden	Применить кривую	Aplicar curva
+放弃曲线修改？	捨棄曲線修改？	変更を破棄しますか？	Änderungen verwerfen?	Отменить изменения?	¿Descartar cambios?
+尚未保存的曲线修改将丢失。	尚未儲存的曲線修改將遺失。	保存していない変更は失われます。	Ungespeicherte Änderungen an der Kurve gehen verloren.	Несохранённые изменения кривой будут потеряны.	Se perderán los cambios sin guardar de la curva.
+放弃修改	捨棄修改	破棄	Verwerfen	Отменить правки	Descartar
+请输入 1 至 24 个字符的名称。	請輸入 1 至 24 個字元的名稱。	名前は 1～24 文字で入力してください。	Namen mit 1–24 Zeichen eingeben.	Введите название от 1 до 24 символов.	Introduce un nombre de entre 1 y 24 caracteres.
+配置名称已被使用。	設定檔名稱已被使用。	この名前は使用中です。	Dieser Name ist bereits vergeben.	Это название уже используется.	Este nombre ya está en uso.
+最多保存 20 份配置，请先删除一份。	最多儲存 20 份設定檔，請先刪除一份。	上限は 20 件です。先に 1 件削除してください。	Maximal 20 Profile. Zuerst eines löschen.	Лимит 20 профилей. Удалите один из них.	Máximo 20 perfiles. Elimina uno primero.
+配置已变更，请重新载入。	設定檔已變更，請重新載入。	変更されたため再読み込みしてください。	Profil geändert. Bitte neu laden.	Профиль изменён. Загрузите заново.	El perfil cambió. Vuelve a cargarlo.
+请检查配置文件和读写权限。	請檢查設定檔和讀寫權限。	ファイルとアクセス権を確認してください。	Profildatei und Zugriffsrechte prüfen.	Проверьте файл профилей и права доступа.	Comprueba el archivo de perfiles y los permisos.
+曲线草稿	曲線草稿	下書き	Entwurf	Черновик	Borrador
+载入配置	載入設定檔	読み込む	Laden	Загрузить	Cargar
+保存	儲存	保存	Speichern	Сохранить	Guardar
+另存为	另存新檔	別名で保存	Speichern unter	Сохранить как	Guardar como
+还原	還原	元に戻す	Zurücksetzen	Вернуть	Revertir
+删除	刪除	削除	Löschen	Удалить	Eliminar
+删除配置？	刪除設定檔？	プロファイルを削除しますか？	Profil löschen?	Удалить профиль?	¿Eliminar perfil?
+当前运行的曲线不会改变。	目前執行中的曲線不會改變。	動作中のカーブは変わりません。	Die aktive Kurve bleibt unverändert.	Активная кривая не изменится.	La curva activa no cambiará.
+载入风扇配置	載入風扇設定檔	ファン設定を読み込む	Lüfterprofil laden	Загрузить профиль вентилятора	Cargar perfil del ventilador
+保存风扇配置	儲存風扇設定檔	ファン設定を保存	Lüfterprofil speichern	Сохранить профиль вентилятора	Guardar perfil del ventilador
+配置名称（1 至 24 个字符）	設定檔名稱（1 至 24 個字元）	設定名（1～24 文字）	Profilname (1–24 Zeichen)	Название (1–24 символа)	Nombre del perfil (1–24 caracteres)
+点击「应用曲线」才会更改风扇控制。	按「套用曲線」才會變更風扇控制。	「カーブを適用」でファン制御が変わります。	Erst „Kurve anwenden“ ändert die Lüftersteuerung.	Для изменения нажмите «Применить кривую».	El control solo cambia al pulsar «Aplicar curva».
+开机恢复功耗设置	開機還原功耗設定	起動時に電力設定を復元	Leistung beim Start wiederherstellen	Восстанавливать мощность при запуске	Restaurar potencia al iniciar
+双风扇联动曲线	雙風扇連動曲線	ファン連動カーブ	Gekoppelte Lüfter	Общая кривая	Curva conjunta
+新建配置	新增設定檔	新規プロファイル	Neues Profil	Новый профиль	Nuevo perfil
+接管风扇	接管風扇	制御を開始	Übernehmen	Взять управление	Tomar control
+交还控制权	交還控制權	自動制御に戻す	Freigeben	Вернуть управление	Ceder control
+交还风扇控制权？	交還風扇控制權？	自動制御に戻しますか？	Lüfter freigeben?	Вернуть автоуправление?	¿Ceder el control de los ventiladores?
+两路风扇将恢复自动调速。功耗和开机设置保持不变。	兩路風扇將恢復自動調速。功耗和開機設定保持不變。	両方のファンを自動制御に戻します。電力と起動設定は変わりません。	Beide Lüfter wieder automatisch regeln. Leistung und Startoptionen bleiben unverändert.	Для обоих вентиляторов включится авторежим. Мощность и запуск не изменятся.	Ambos ventiladores volverán al modo automático. La potencia y los ajustes de inicio no cambiarán.
+风扇占空比	風扇工作週期	ファンのデューティ比	Lüfter-Tastgrad	ШИМ вентиляторов	Ciclo de trabajo
+平衡曲线预览	平衡曲線預覽	バランスのプレビュー	Vorschau „Ausgewogen“	Пример баланса	Vista equilibrada
+曲线目标	曲線目標	カーブの目標値	Sollwert	Цель	Objetivo
+当前占空比	目前工作週期	現在のデューティ比	Aktueller Tastgrad	Текущий ШИМ	Ciclo actual
+编辑曲线	編輯曲線	カーブを編集	Kurve bearbeiten	Изменить кривую	Editar curva
+拖动控制点，或用方向键微调。	拖曳控制點，或用方向鍵微調。	点をドラッグするか、矢印キーで調整します。	Punkt ziehen oder mit Pfeiltasten anpassen.	Перемещайте точки мышью или стрелками.	Arrastra un punto o usa las flechas.
+预设曲线只读。选择「新建配置」可编辑副本。	預設曲線唯讀。選擇「新增設定檔」可編輯副本。	「新規プロファイル」でプリセットのコピーを編集できます。	Über „Neues Profil“ eine Kopie bearbeiten.	Для изменения копии выберите «Новый профиль».	Elige «Nuevo perfil» para editar una copia.
+添加控制点	新增控制點	点を追加	Punkt hinzu	Добавить	Añadir punto
+删除控制点	刪除控制點	点を削除	Entfernen	Удалить точку	Quitar punto
+撤销	復原	元に戻す	Zurück	Отменить	Deshacer
+重做	重做	やり直す	Wiederholen	Повторить	Rehacer
+风扇曲线	風扇曲線	ファンカーブ	Lüfterkurve	Кривая	Curva
+基于预设新建	從預設新增	プリセットから作成	Vorlage auswählen	Выбрать шаблон	Crear desde un ajuste
+选择一个预设作为起点，修改和保存副本不会改变原预设。	選擇預設作為起點，修改和儲存副本不會改變原預設。	プリセットを選択します。コピーの編集や保存で元の設定は変わりません。	Beim Bearbeiten und Speichern einer Kopie bleibt die Vorlage erhalten.	Выберите шаблон. Правки копии не изменят оригинал.	Elige un ajuste. Guardar y editar la copia conserva el original.
+已保存的配置	已儲存的設定檔	保存済みプロファイル	Gespeicherte Profile	Сохранённые профили	Perfiles guardados
+暂无已保存的配置	尚無已儲存的設定檔	保存済みの設定はありません	Keine Profile gespeichert	Нет сохранённых профилей	No hay perfiles guardados
+下次启动时生效。	下次啟動時生效。	次回の起動時に反映されます。	Wirksam ab dem nächsten Start.	Вступит в силу при следующем запуске.	Se aplicará al próximo inicio.
+开机风扇策略	開機風扇策略	起動時のファン制御	Lüfter beim Start	Вентиляторы при запуске	Ventiladores al iniciar
+启动时询问	啟動時詢問	起動時に確認	Nachfragen	Спрашивать	Preguntar
+总是接管	總是接管	常に制御	Immer übernehmen	Всегда управлять	Controlar siempre
+从不接管	永不接管	制御しない	Nie übernehmen	Не управлять	No controlar
+启动时接管风扇？	啟動時接管風扇？	起動時にファンを制御しますか？	Lüfter beim Start steuern?	Управлять вентиляторами при запуске?	¿Controlar los ventiladores al iniciar?
+立即应用已保存的风扇策略，并在下次启动时自动接管。可在设置中心修改。	立即套用儲存的風扇策略，並在下次啟動時自動接管。可在設定中心修改。	保存した設定を今すぐ適用し、次回の起動時もファンを制御します。設定で変更できます。	Gespeichertes Profil jetzt und beim Start anwenden. Dies lässt sich in den Einstellungen ändern.	Применять сохранённый профиль сейчас и при запуске. Это можно изменить в настройках.	Aplicar el perfil guardado ahora y al iniciar. Puedes cambiarlo en Ajustes.
+开机设置读写失败，请重新保存。	開機設定讀寫失敗，請重新儲存。	起動設定を読み書きできません。再保存してください。	Startoptionen nicht verfügbar. Erneut speichern.	Настройки запуска недоступны. Сохраните снова.	Ajustes de inicio no disponibles. Vuelve a guardarlos.
+未恢复功耗，请手动选择档位。	未還原功耗，請手動選擇模式。	電力設定を復元できません。モードを選択してください。	Leistung nicht wiederhergestellt. Modus wählen.	Мощность не восстановлена. Выберите режим.	Potencia sin restaurar. Elige un modo.
+未恢复风扇策略，请手动选择档位。	未還原風扇策略，請手動選擇模式。	ファン設定を復元できません。モードを選択してください。	Lüfterprofil nicht wiederhergestellt. Modus wählen.	Профиль не восстановлен. Выберите режим.	Perfil sin restaurar. Elige un modo.
+恢复原始功耗和自动调速，清除开机策略。保留已命名的曲线配置。	還原原始功耗與自動調速，清除開機策略。保留已命名的曲線設定檔。	電力とファンを初期状態に戻し、起動設定を消去します。名前付きの設定は残ります。	Leistung und Lüfter zurücksetzen und Startoptionen löschen. Benannte Profile bleiben erhalten.	Восстановить мощность и авторегулировку, сбросить настройки запуска. Именованные профили сохранятся.	Restablecer la potencia y el control automático y borrar los ajustes de inicio. Se conservan los perfiles con nombre.
+安静档	安靜模式	静音	Leise	Тихий	Silencio
+平衡档	平衡模式	バランス	Balance	Баланс	Equilibrado
+性能档	效能模式	高性能	Leistung	Максимум	Rendimiento
+功率档位	功率檔位	電力プロファイル	Leistungsprofile	Профили питания	Perfiles de potencia
+处理器功率	處理器功率	CPU 電力	CPU-Leistung	Мощность CPU	Potencia CPU
+功耗详情	功耗詳細資料	消費電力の詳細	Leistungsdetails	Энергопотребление	Detalles de consumo

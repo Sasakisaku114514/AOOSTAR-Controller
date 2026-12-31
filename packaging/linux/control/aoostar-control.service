@@ -1,0 +1,37 @@
+[Unit]
+Description=AOOSTAR Linux control for NEX 395
+ConditionArchitecture=x86-64
+ConditionPathExists=/sys/devices/platform/it87.2608
+ConditionPathExists=/etc/aoostar-control/desktop
+After=systemd-modules-load.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=notify
+EnvironmentFile=/etc/aoostar-control/desktop
+Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR=/run/aoostar-control/dotnet
+WorkingDirectory=/usr/local/libexec/aoostar-control
+ExecStart=/usr/local/libexec/aoostar-control/aoostar-control ${DESKTOP_UID} ${DESKTOP_GID}
+ExecStopPost=/usr/local/libexec/aoostar-control/aoostar-control recover
+RuntimeDirectory=aoostar-control
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=aoostar-control
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5s
+WatchdogSec=14s
+TimeoutStartSec=22s
+TimeoutStopSec=18s
+UMask=0077
+NoNewPrivileges=yes
+LimitCORE=0
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

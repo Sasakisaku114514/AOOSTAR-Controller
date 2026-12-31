@@ -7,6 +7,7 @@ internal sealed class DesktopSampling(Func<bool, CancellationToken, Task<Snapsho
     private CancellationTokenSource? request;
     private bool restart;
     private long next;
+    internal int IntervalMs { get; set; } = 2000;
 
     public bool Paused { get; private set; }
     public bool Retrying { get; private set; }
@@ -44,7 +45,7 @@ internal sealed class DesktopSampling(Func<bool, CancellationToken, Task<Snapsho
         if (!Paused && pending == null && now >= next)
         {
             request = new CancellationTokenSource();
-            next = now + 2000;
+            next = now + IntervalMs;
             pending = read(restart, request.Token);
             restart = false;
         }

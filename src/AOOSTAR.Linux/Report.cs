@@ -16,6 +16,26 @@ internal static class Report
     };
     internal static string Sensor(Reading r) => $"{r.Value:0.###} {r.Unit}";
 
+    internal static string? PowerLabel(Reading r, bool zh) => r.Domain switch
+    {
+        PowerDomain.CpuPackage => (zh ? "CPU 封装功耗 (RAPL)" : "CPU package (RAPL)") +
+            (r.Label is null or "package-0" ? "" : $" · {r.Label}"),
+        PowerDomain.Apu when r.Label == "PPT" => zh ? "APU 功耗 (PPT)" : "APU power (PPT)",
+        PowerDomain.Apu => zh ? "APU 功耗" : "APU power",
+        PowerDomain.CpuCores => zh ? "CPU 核心功耗合计" : "CPU cores (total)",
+        PowerDomain.IntegratedGraphics => zh ? "核显功耗" : "Integrated GPU power",
+        _ => null
+    };
+
+    internal static Reading? PrimaryPower(IEnumerable<Reading> sensors) =>
+        sensors.Where(r => r.Unit == "W").MinBy(r => r.Domain switch
+        {
+            PowerDomain.CpuPackage => 0,
+            PowerDomain.Apu => 1,
+            PowerDomain.CpuCores => 2,
+            _ => 3
+        });
+
     internal static string EnvironmentLabel(Snapshot s, bool zh) => s.Environment switch
     {
         "container" => zh ? "容器 · 部分数据可能来自宿主机" : "Container · some readings may reflect the host",
@@ -31,6 +51,9 @@ internal static class Report
         yield return (zh ? "运行环境" : "Environment", EnvironmentLabel(s, zh));
         yield return (zh ? "整机型号" : "Model", s.Machine ?? "—");
         yield return (zh ? "BIOS 日期" : "BIOS date", s.BiosDate ?? "—");
+        if (s.BiosVersion != null) yield return ("BIOS", s.BiosVersion);
+        if (s.Profiles != null) yield return (zh ? "系统电源模式" : "System power profile", s.Profiles.Active);
+        if (s.Cpu?.FrequencyMhz != null) yield return (zh ? "CPU 平均频率" : "Mean CPU clock", $"{s.Cpu.FrequencyMhz} MHz");
         yield return (zh ? "处理器" : "Processor", s.Processor ?? "—");
         yield return (zh ? "核心 / 线程" : "Cores / threads", $"{s.Cores?.ToString() ?? "—"} / {s.Threads?.ToString() ?? "—"}");
         yield return (zh ? "根分区总容量" : "Root capacity", Bytes(s.RootVolume?.TotalBytes));
@@ -58,8 +81,45 @@ internal static class Report
         : $"Only visible readings are listed. A dash means unavailable. Invalid inputs skipped: {s.UnavailableInputs}. USB IDs only, no panel connection or writes.";
 
     internal static string Gpu(Graphics gpu, bool zh) =>
+        (gpu.Model == null ? "" : $"{gpu.Model} · ") +
         $"{gpu.Card} · PCI {gpu.PciId} · GPU {Percent(gpu.BusyPercent)} · " +
-        (zh ? "显存" : "VRAM") + $" {Bytes(gpu.VramUsedBytes)} / {Bytes(gpu.VramTotalBytes)}";
+        (gpu.TemperatureC is double temp ? $"{temp:0.#} °C · " : "") +
+        (gpu.FrequencyMhz is double clock ? $"{clock:0.#} MHz · " : "") +
+        (gpu.PowerW is double watts ? $"{watts:0.###} W · " : "") +
+        (zh ? "显存" : "VRAM") + $" {Bytes(gpu.VramUsedBytes)} / {Bytes(gpu.VramTotalBytes)}" +
+        (gpu.GttTotalBytes == null ? "" : (zh ? " · 共享内存 (GTT)" : " · Shared memory (GTT)") +
+            $" {Bytes(gpu.GttUsedBytes)} / {Bytes(gpu.GttTotalBytes)}");
+
+    internal static IEnumerable<(string Name, string Value)> DiskRows(PhysicalDisk d, bool zh)
+    {
+        yield return (zh ? "接口 / 类型" : "Interface / type", d.Link == null ? d.Kind : $"{d.Kind}  ·  {d.Link}");
+        yield return (zh ? "物理容量" : "Capacity", Bytes(d.SizeBytes));
+        if (d.Firmware != null) yield return (zh ? "固件版本" : "Firmware", d.Firmware);
+        if (d.TemperatureC is double temp) yield return (zh ? "当前温度" : "Temperature", $"{temp:0.#} °C");
+        if (d.Smart is not { } smart)
+        {
+            yield return ("SMART", zh ? "暂无数据" : "Unavailable");
+            yield break;
+        }
+        yield return ("SMART", smart.Warning ? (zh ? "有警告" : "Warning") : (zh ? "无警告" : "No warnings"));
+        if (smart.PowerOnHours is long hours) yield return (zh ? "通电时间" : "Power-on time", $"{hours} h");
+        if (d.TemperatureC == null && smart.TemperatureC is double cached)
+            yield return (zh ? "上次采样温度" : "Last temperature", $"{cached:0.#} °C");
+        yield return (zh ? "SMART 更新时间" : "SMART updated", DateTimeOffset.FromUnixTimeSeconds(smart.UpdatedUnix)
+            .ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+    }
+
+    private static IEnumerable<(string Name, string Value)> ReportDiskRows(PhysicalDisk d, bool zh)
+    {
+        foreach (var row in DiskRows(d, zh)) yield return row;
+        foreach (var p in d.Partitions)
+        {
+            string totals = p.Space is { } v
+                ? $"{Bytes(v.TotalBytes)} · {(zh ? "已用" : "Used")} {Bytes(v.UsedBytes)} · {(zh ? "可用" : "Available")} {Bytes(v.AvailableBytes)}"
+                : Bytes(p.SizeBytes);
+            yield return (p.Device + (p.Root ? "  /" : ""), totals);
+        }
+    }
 
     public static string Text(Snapshot s, bool zh)
     {
@@ -67,7 +127,12 @@ internal static class Report
         b.AppendLine($"AOOSTAR Controller · Linux {s.Version} · {(zh ? "只读" : "Read only")} · {s.SampledUtc:u}");
         foreach (var row in SystemRows(s, zh).Concat(Cards(s, zh))) b.AppendLine($"{row.Name,-21} {row.Value}");
         foreach (var gpu in s.Graphics) b.AppendLine(Gpu(gpu, zh));
-        foreach (var r in s.Sensors) b.AppendLine($"{r.Chip,-16} {r.Channel,-28} {r.Label,-18} {Sensor(r)}");
+        foreach (var disk in s.Disks)
+        {
+            b.AppendLine($"{disk.Device}  ·  {disk.Model ?? disk.Kind}");
+            foreach (var row in ReportDiskRows(disk, zh)) b.AppendLine($"{row.Name,-21} {row.Value}");
+        }
+        foreach (var r in s.Sensors) b.AppendLine($"{r.Chip,-16} {r.Channel,-28} {PowerLabel(r, zh) ?? r.Label,-18} {Sensor(r)}");
         return b.AppendLine(Note(s, zh)).ToString();
     }
 
@@ -78,10 +143,13 @@ internal static class Report
         var cards = Join(Cards(s, zh).Select(x => $"<article>{H(x.Name)}<strong>{H(x.Value)}</strong></article>"));
         var info = Join(SystemRows(s, zh).Select(x => $"<div><dt>{H(x.Name)}</dt><dd>{H(x.Value)}</dd></div>"));
         var gpus = Join(s.Graphics.Select(g => $"<p>{H(Gpu(g, zh))}</p>"));
+        var disks = Join(s.Disks.Select(d =>
+            $"<h2>{H(d.Device)} · {H(d.Model ?? d.Kind)}</h2><dl>" +
+            Join(ReportDiskRows(d, zh).Select(x => $"<div><dt>{H(x.Name)}</dt><dd>{H(x.Value)}</dd></div>")) + "</dl>"));
         var sensors = Join(s.Sensors.Select(r =>
-            $"<tr><td>{H(r.Chip)}</td><td>{H(r.Label ?? "—")}<small>{H(r.Channel)}</small></td><td>{H(Sensor(r))}</td></tr>"));
-        if (sensors == "") sensors = zh ? "<tr><td colspan=3>未发现可用的 hwmon 读数</td></tr>"
-            : "<tr><td colspan=3>No readable hwmon sensors</td></tr>";
+            $"<tr><td>{H(r.Chip)}</td><td>{H(PowerLabel(r, zh) ?? r.Label ?? "—")}<small>{H(r.Channel)}</small></td><td>{H(Sensor(r))}</td></tr>"));
+        if (sensors == "") sensors = zh ? "<tr><td colspan=3>未发现可用的传感器读数</td></tr>"
+            : "<tr><td colspan=3>No readable sensors</td></tr>";
         return $$"""
             <!doctype html>
             <html lang="{{(zh ? "zh-CN" : "en")}}">
@@ -109,7 +177,7 @@ internal static class Report
             <main><section><h2>{{(zh ? "设备信息" : "Device details")}}</h2><dl>{{info}}</dl>{{gpus}}</section>
             <section><h2>{{(zh ? "传感器" : "Sensors")}}</h2>
             <table><thead><tr><th>{{(zh ? "驱动" : "Driver")}}</th><th>{{(zh ? "通道" : "Channel")}}</th><th>{{(zh ? "读数" : "Reading")}}</th></tr></thead>
-            <tbody>{{sensors}}</tbody></table></section></main>
+            <tbody>{{sensors}}</tbody></table>{{disks}}</section></main>
             <footer>{{H(Note(s, zh))}}</footer></html>
             """;
     }

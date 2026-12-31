@@ -12,6 +12,7 @@
     <InformationalVersion>$(Version)</InformationalVersion>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Desktop.languages.tsv" LogicalName="desktop.languages" />
     <ProjectReference Include="../AOOSTAR.Linux.Core/AOOSTAR.Linux.Core.csproj" />
     <Content Include="../AOOSTAR.UI/Assets/brand-*.png" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../packaging/linux/icon_64.png" Link="icon_64.png" CopyToOutputDirectory="PreserveNewest" />

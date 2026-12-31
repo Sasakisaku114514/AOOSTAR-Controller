@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/AOOSTAR.Domain/AOOSTAR.Domain.csproj" />
     <Project Path="src/AOOSTAR.Linux.Core/AOOSTAR.Linux.Core.csproj" />
+    <Project Path="src/AOOSTAR.Linux.Control/AOOSTAR.Linux.Control.csproj" />
     <Project Path="src/AOOSTAR.Linux/AOOSTAR.Linux.csproj" />
   </Folder>
   <Folder Name="/tests/">

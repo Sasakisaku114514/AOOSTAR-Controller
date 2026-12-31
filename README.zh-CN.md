@@ -1,21 +1,27 @@
 # AOOSTAR Controller Linux 版
 
 > [!IMPORTANT]
-> **开发中，当前仅提供只读监测预览。** 下一步优先适配 Ubuntu 上的 NEX 395，实机兼容性尚待验证。飞牛 fnOS 和 GEAK OS 的适配均未完成，暂缓开发。
+> **开发中。** 通用包提供硬件监测和桌面功能。风扇与功耗控制已在一台单独部署了[控制服务](packaging/linux/control/README.md)的 Ubuntu NEX 395 上验证。飞牛 fnOS 和 GEAK OS 暂缓开发。
 
 [English](README.md) · **简体中文** · [Windows 主分支](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [飞牛 fnOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/fnOS) · [geakOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/geakOS) · [安全政策](SECURITY.md)
 
 [![Linux 预览版](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
-**0.1.0-preview.4 · Linux x86-64 · 只读监测**
+**0.1.0-preview.4 · Linux x86-64 · 开发分支**
 
-打开 **AOOSTAR 硬件监测**，即可查看 CPU、内存、根分区占用和系统开放的传感器读数。窗口每两秒刷新，可查看机型和 BIOS 日期、暂停采样、切换中英文或复制本地报告。运行只需普通账户，不会安装后台服务。
+打开 **AOOSTAR 硬件监测**，即可查看 CPU、内存、显卡、存储和系统开放的传感器读数。可在设置中心选择语言、主题和刷新间隔。桌面端以普通账户运行，通用包不安装硬件服务或内核驱动。
 
 ![AOOSTAR 硬件监测简体中文界面](docs/screenshots/linux/desktop-zh.png)
 
 *截图来自 X11 下实际运行的 GTK 3 窗口，使用[模拟读数](tests/AOOSTAR.Linux.DesktopSmoke/Program.cs)。实际可见项目取决于主板和驱动。*
 
-**预览版 4** 在暂停后重新计算 CPU 占用，跳过计数异常的采样区间。复制报告和导出的 HTML 现已包含显示接口，状态未知时会保留提示。
+## NEX 395 功率管理与风扇联动
+
+![Ubuntu 功率管理简体中文界面](docs/screenshots/linux/power-zh-CN.png)
+
+按 `Ctrl+5` 打开**功率管理**。选择安静、平衡或性能会立即应用对应档位，并联动风扇。选择自定义后可以调整瓦数，点击**应用**才会更新功耗和散热策略，点击**取消**则保留当前档位。顶部显示实测功率和温度，点**功耗详情**可查看曲线和各传感器读数。
+
+**开机恢复功耗设置**决定下次开机是否恢复功耗。风扇开机策略可在设置中心（`Ctrl+8`）单独设置。进入风扇控制（`Ctrl+4`）单独切换曲线时，功耗保持不变。[查看桌面功能及验证范围](docs/LINUX-PARITY.md)
 
 ## 桌面使用
 
@@ -24,12 +30,12 @@ Linux 和 Windows 采用相同的左侧导航和总览布局。窗口边框、�
 | 页面 | 可以查看或操作的内容 |
 | --- | --- |
 | 系统总览、性能监控 | 处理器与内存、最近 60 次 CPU 采样、显卡 PCI 标识和驱动提供的显存占用 |
-| 存储空间 | 根分区的总容量、已用量和当前账户可用量 |
-| 散热监测、功耗监测 | 温度、风扇转速和功耗通道。请按驱动和传感器名称区分处理器、显卡和其他设备 |
+| 存储空间 | 总容量、已用量、可用量、物理盘、分区及系统提供的 SMART 缓存 |
+| 风扇控制、功率管理 | 温度、风扇转速和功耗。未连接控制服务时显示监测数据及 Linux 提供的系统电源模式 |
 | 屏幕信息 | 内核报告为已连接的显示接口，以及单独统计的 USB 小屏候选设备 |
-| 设备信息、设置中心 | 系统和 BIOS 信息、软件版本、中英文、深浅色切换、暂停与继续 |
+| 设备信息、设置中心 | 系统和 BIOS 信息、软件版本、七种语言、深浅色切换、暂停与继续 |
 
-**快捷键**　`Ctrl+1` 至 `Ctrl+8` 按侧栏顺序切换页面，`Ctrl+P` 暂停或继续，`Ctrl+R` 复制文本报告，`Ctrl+L` 切换语言，`Ctrl+D` 切换主题。偏好设置只在当前会话生效。
+**快捷键**　`Ctrl+1` 至 `Ctrl+8` 按侧栏顺序切换页面，`Ctrl+P` 暂停或继续，`Ctrl+R` 复制文本报告，`Ctrl+L` 切换简体中文和英文，`Ctrl+D` 切换主题。偏好设置保存在本地。
 
 ## 选择安装包
 
@@ -85,7 +91,7 @@ cd aoostar-linux-x64
 - 机型名称复用 AOOSTAR 机型目录，仅用于展示。识别到虚拟机或容器时，隐藏整机型号和 BIOS 日期。验证主板功能时请在宿主机运行。
 - 从 [hwmon 接口](https://docs.kernel.org/hwmon/sysfs-interface.html) 获取温度、风扇转速、功耗，保留驱动和通道名。风扇实测为零时保留 0 RPM。缺失值显示为短横线，JSON 中为 `null`。跳过 `drivetemp` 驱动。
 - 显卡显示 PCI 标识及驱动提供的占用和显存。USB 小屏仅按 `0416:90a1` 统计候选设备，不打开串口。
-- 本版仅监测，未提供风扇、SMU、功耗、小屏或 BIOS 写入。Windows 机型表中的控制能力需要在 Linux 下逐项实测。
+- 命令行采样保持只读。可选控制服务要求主板、BIOS 和驱动与实测配置匹配，手动选择机型不会授予硬件控制权限。暂不支持 USB 小屏或 BIOS 写入。
 
 如需反馈，请先在本地检查报告，再附上系统、内核、机型、预期和实际读数，以及相关驱动和通道。程序不主动读取序列号、机器 ID 或主机名。厂商自定义标签可能含设备信息，分享前请检查。报告不会自动上传。
 
@@ -122,6 +128,7 @@ python3 tools/package-linux.py
 
 | 环境 | 已覆盖的检查 |
 | --- | --- |
+| NEX 395，Ubuntu 26.04.1 LTS，BIOS 1.03 | 单台实机验证三档预设、自定义功耗、风扇联动、开机策略、重启恢复和恢复设备默认设置 |
 | Ubuntu 24.04 构建机 | 监测与导出、独立开发包示例、虚拟 X11 桌面交互、Wayland 窗口启动、AppImage 解压运行 |
 | Debian 12 和 Fedora 43 容器 | 系统包安装、命令行运行、完整性校验和卸载 |
 | Debian 12 和 Alpine 容器 | 普通账户、只读文件系统、无网络环境下的 JSON 采样 |

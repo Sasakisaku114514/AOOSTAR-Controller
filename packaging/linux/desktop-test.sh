@@ -4,6 +4,7 @@ source "$(dirname "$0")/packages.sh"
 export G_DEBUG=fatal-criticals GSETTINGS_BACKEND=memory NO_AT_BRIDGE=1
 scratch=$(mktemp -d)
 export XDG_RUNTIME_DIR=$scratch
+export XDG_CONFIG_HOME=$scratch/config
 trap 'rm -rf -- "$scratch"' EXIT
 app="$RUNNER_TEMP/aoostar-linux-x64/aoostar-linux"
 mkdir -p previews
@@ -24,6 +25,15 @@ open_window() {
 }
 close_window() {
     xdotool key alt+F4
+    timeout 5 xdotool search --sync --onlyvisible --name '^Close AOOSTAR Monitor$|^关闭 AOOSTAR Monitor$' >/dev/null
+    sleep .2
+    xdotool key Escape
+    sleep .2
+    kill -0 "$client"
+    xdotool key alt+F4
+    timeout 5 xdotool search --sync --onlyvisible --name '^Close AOOSTAR Monitor$|^关闭 AOOSTAR Monitor$' >/dev/null
+    sleep .2
+    xdotool key shift+Tab Return
     for i in {1..60}; do kill -0 "$client" 2>/dev/null || break; sleep .1; done
     if kill -0 "$client" 2>/dev/null; then echo 'Window did not close'; exit 1; fi
     wait "$client"

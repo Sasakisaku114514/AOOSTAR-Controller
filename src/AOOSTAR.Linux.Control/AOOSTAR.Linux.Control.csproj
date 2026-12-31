@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>aoostar-control</AssemblyName>
+    <RootNamespace>AOOSTAR.Linux.Control</RootNamespace>
+    <EnableDiagnostics>false</EnableDiagnostics>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AOOSTAR.Linux.Core/AOOSTAR.Linux.Core.csproj" />
+    <InternalsVisibleTo Include="AOOSTAR.Linux.Tests" />
+  </ItemGroup>
+</Project>

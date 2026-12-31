@@ -45,7 +45,7 @@ internal sealed class DashboardArt(nint cr, int width, int height)
         cairo_fill(cr);
     }
 
-    public void Ring(double? used, bool light)
+    public void Ring(double? used, bool light, int? color = null)
     {
         double cx = width * .5, cy = height * .5, r = Math.Min(cx, cy) - 7;
         if (r <= 0) return;
@@ -53,12 +53,12 @@ internal sealed class DashboardArt(nint cr, int width, int height)
         Color(light ? 0xdfe8f3 : 0x233141);
         cairo_arc(cr, cx, cy, r, 0, Math.Tau);
         cairo_stroke(cr);
-        Color(light ? 0x7453cc : 0xaa94ff);
+        Color(color ?? (light ? 0x7453cc : 0xaa94ff));
         cairo_arc(cr, cx, cy, r, -Math.PI / 2, Math.Clamp(used ?? 0, 0, 1) * Math.Tau - Math.PI / 2);
         cairo_stroke(cr);
     }
 
-    public void History(IReadOnlyList<double?> samples, bool light)
+    public void History(IReadOnlyList<double?> samples, bool light, double scale = 100)
     {
         int ink = light ? 0x00867f : 0x49e5db;
         double bottom = height - 6;
@@ -71,8 +71,8 @@ internal sealed class DashboardArt(nint cr, int width, int height)
         for (int i = 0; i < samples.Count; i++)
         {
             if (samples[i] is double value)
-                points.Add((width - 7 - (samples.Count - 1 - i) * (width - 14d) / 59,
-                    bottom - (bottom - 6) * Math.Clamp(value / 100, 0, 1)));
+                points.Add((width - 7 - (samples.Count - 1 - i) * (width - 14d) / Math.Max(1, samples.Count - 1),
+                    bottom - (bottom - 6) * Math.Clamp(value / scale, 0, 1)));
             if (i + 1 < samples.Count && samples[i + 1] != null) continue;
             if (points.Count == 0) continue;
             if (points.Count > 1)
@@ -96,6 +96,64 @@ internal sealed class DashboardArt(nint cr, int width, int height)
                 Dot(x, y, 3.5, ink);
             }
             points.Clear();
+        }
+    }
+
+    [DllImport(Lib)] private static extern void cairo_set_font_size(nint cr, double size);
+    [DllImport(Lib)] private static extern void cairo_show_text(nint cr, string text);
+
+    public void Curve(int[] points, int selected, bool light, double? temperature)
+    {
+        if (height < 60 || width < 120) return;
+        int start = CurvePlot.Origin(points);
+        var plot = new CurvePlot(width, height, start);
+        int accent = light ? 0x007d77 : 0x4be3dc;
+        int grid = light ? 0xd7e3ec : 0x273647;
+        int muted = light ? 0x56687c : 0x9db1c7;
+        int violet = light ? 0x6949b3 : 0xb19aff;
+        double bottom = plot.Y(0);
+        void Label(double x, double y, string value)
+        {
+            Color(muted);
+            cairo_move_to(cr, x, y);
+            cairo_show_text(cr, value);
+        }
+        cairo_set_font_size(cr, width < 650 ? 11 : 13);
+        for (int d = 0; d <= 100; d += 20)
+        {
+            var y = plot.Y(d);
+            Line(grid, 1, (plot.X(start), y), (plot.X(100), y));
+            Label(42 - (d.ToString().Length * 8 + 12), y + 4, $"{d}%");
+        }
+        for (int t = start; t <= 100; t += 10)
+        {
+            var x = plot.X(t);
+            Line(grid, 1, (x, plot.Y(100)), (x, bottom));
+            Label(x - (t == 100 ? 16 : 11), bottom + 22, $"{t}°");
+        }
+        var dots = points.Chunk(2).Select(p => (X: plot.X(p[0]), Y: plot.Y(p[1]))).ToArray();
+        Path(dots);
+        cairo_line_to(cr, dots[^1].X, bottom);
+        cairo_line_to(cr, dots[0].X, bottom);
+        var gradient = cairo_pattern_create_linear(0, plot.Y(100), 0, bottom);
+        cairo_pattern_add_color_stop_rgba(gradient, 0, .25, .86, .82, .33);
+        cairo_pattern_add_color_stop_rgba(gradient, 1, .25, .86, .82, .02);
+        cairo_set_source(cr, gradient);
+        cairo_fill(cr);
+        cairo_pattern_destroy(gradient);
+        Line(accent, 2.8, dots);
+        if (temperature is double temp && double.IsFinite(temp))
+        {
+            double x = plot.X(Math.Clamp(temp, start, 100));
+            for (double y = plot.Y(100); y < bottom; y += 8)
+                Line(violet, 1.3, (x, y), (x, Math.Min(y + 4, bottom)));
+        }
+        for (int i = 0; i < dots.Length; i++)
+        {
+            var (x, y) = dots[i];
+            if (selected == i) Dot(x, y, 13, accent, .3);
+            Dot(x, y, selected == i ? 9 : 7.8, accent);
+            if (selected != i) Dot(x, y, 5.5, light ? 0xffffff : 0x101a26);
         }
     }
 
@@ -172,6 +230,44 @@ internal sealed class DashboardArt(nint cr, int width, int height)
         Color(0x54e4e1);
         Path(Q(0, 19, 20), Q(6, 0, 20), Q(0, -23, 20), Q(-6, 0, 20));
         cairo_fill(cr);
+    }
+
+    private static int PowerAccent(int id, bool light) => id switch
+    {
+        0 => light ? 0x266bcc : 0x70adff,
+        2 => light ? 0x7149c2 : 0xae90ff,
+        _ => light ? 0x007e77 : 0x53e4de
+    };
+
+    public void PowerIcon(int id, bool light)
+    {
+        int ink = PowerAccent(id, light);
+        if (id == 3)
+        {
+            Line(ink, 1.8, (2, 24), (3, 18), (17, 4), (19, 4), (22, 7), (22, 9), (8, 23), (2, 24));
+            Line(ink, 1.8, (14, 7), (19, 12));
+            return;
+        }
+        for (int i = 0; i < 3; ++i)
+        {
+            int color = i <= id ? ink : light ? 0xcad6e4 : 0x263548;
+            double x = 3.5 + 8.5 * i, top = 18.5 - 7 * i;
+            Line(color, 5, (x, top), (x, 22.5));
+            Dot(x, top, 2.5, color);
+            Dot(x, 22.5, 2.5, color);
+        }
+    }
+
+    public void PowerTick(int id, bool light) =>
+        Line(PowerAccent(id, light), 1.9, (1, 9), (5.5, 13.5), (15, 4));
+
+    public void PowerSwitch(bool enabled, bool light)
+    {
+        int track = enabled ? PowerAccent(1, light) : light ? 0x8da0b7 : 0x263548;
+        Line(track, 30, (15, 15), (41, 15));
+        Dot(15, 15, 15, track);
+        Dot(41, 15, 15, track);
+        Dot(enabled ? 41 : 15, 15, 11.5, enabled && !light ? 0x0b1018 : 0xf3f8ff);
     }
 
     public void Icon(string name, int ink)

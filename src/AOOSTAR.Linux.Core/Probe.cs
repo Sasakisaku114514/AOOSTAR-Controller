@@ -7,8 +7,25 @@ using AOOSTAR.Domain;
 
 namespace AOOSTAR.Linux;
 
-public sealed record Reading(string Chip, string Channel, string? Label, double Value, string Unit);
-public sealed record Graphics(string Card, string PciId, long? BusyPercent, long? VramUsedBytes, long? VramTotalBytes);
+[JsonConverter(typeof(JsonStringEnumConverter<PowerDomain>))]
+public enum PowerDomain { CpuPackage, Apu, CpuCores, IntegratedGraphics }
+
+public sealed record Reading(string Chip, string Channel, string? Label, double Value, string Unit)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PowerDomain? Domain { get; init; }
+}
+
+public sealed record Graphics(string Card, string PciId, long? BusyPercent, long? VramUsedBytes, long? VramTotalBytes)
+{
+    public string? Model { get; init; }
+    public long? GttUsedBytes { get; init; }
+    public long? GttTotalBytes { get; init; }
+    public double? TemperatureC { get; init; }
+    public double? FrequencyMhz { get; init; }
+    public double? PowerW { get; init; }
+    public string? VideoBios { get; init; }
+}
 public sealed record Snapshot(
     string Version, DateTimeOffset SampledUtc, string? Os, string? Kernel, string Architecture,
     bool PveKernel, string Environment, string? Machine, string? BiosDate, string? Processor,
@@ -17,6 +34,10 @@ public sealed record Snapshot(
     int UnavailableInputs, VolumeSpace? RootVolume = null, IReadOnlyList<string>? ConnectedDisplays = null)
 {
     public bool HardwareWrites => false;
+    public string? BiosVersion { get; init; }
+    public CpuInfo? Cpu { get; init; }
+    public IReadOnlyList<PhysicalDisk> Disks { get; init; } = [];
+    public SystemProfiles? Profiles { get; init; }
     private static readonly ReportJson Compact = new(new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
     public string ToJson(bool indented = true) => JsonSerializer.Serialize(this, (indented ? ReportJson.Default : Compact).Snapshot);
 }
@@ -27,9 +48,21 @@ internal partial class ReportJson : JsonSerializerContext;
 
 internal sealed class LinuxFiles(string root)
 {
+    public bool IsHost => OperatingSystem.IsLinux() && root == "/";
     private string Full(string path) => Path.Combine(root, path.TrimStart('/'));
 
     public bool Exists(string path) => File.Exists(Full(path));
+
+    public bool ReadExact(string path, Span<byte> bytes)
+    {
+        try
+        {
+            using var file = File.OpenRead(Full(path));
+            file.ReadExactly(bytes);
+            return file.ReadByte() < 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
 
     public string? Read(string path, int max = 512)
     {
@@ -70,13 +103,23 @@ internal sealed class LinuxFiles(string root)
         long.TryParse(Read(path), CultureInfo.InvariantCulture, out var value) ? value : null;
 }
 
-internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = null)
+internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = null, TimeProvider? clock = null)
 {
     private const string Dmi = "sys/class/dmi/id/";
     private const string Hwmon = "sys/class/hwmon";
     private const string Drm = "sys/class/drm";
     private const string Usb = "sys/bus/usb/devices";
     private long[]? previous;
+    private readonly PackageEnergy energy = new(clock ?? TimeProvider.System);
+    private readonly DiskMonitor disks = new(files);
+    internal bool HasPackageCounter => energy.HasCounter;
+
+    internal void StartInterval()
+    {
+        previous = null;
+        CpuUsage();
+        energy.Sample(files, null);
+    }
 
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : new string(value.Where(c => !char.IsControl(c)).Take(128).ToArray());
@@ -132,6 +175,12 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
         {
             var product = files.Read(Dmi + key);
             if (string.IsNullOrWhiteSpace(product)) continue;
+            // NEX 395 firmware 1.03 reports the board code in both DMI fields.
+            if (product.Equals("HCAIMAX-MI2", StringComparison.OrdinalIgnoreCase) &&
+                vendor == "AuthenticAMD" &&
+                string.Equals(files.Read(Dmi + "sys_vendor"), "TianBei", StringComparison.OrdinalIgnoreCase) &&
+                MachineCatalog.Devices.Detect($"NEX {processor}") == "nex395")
+                return MachineModelResolver.Describe(MachineModel.Nex395);
             var display = FieldMachines.DisplayProduct(product, processor);
             var panel = UsbPanelCatalog.ForProduct(display, vendor);
             if (panel != null) return panel.DisplayName;
@@ -219,7 +268,7 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
         value is { Length: 6 } && value.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
         && value[2..].All(char.IsAsciiHexDigit);
 
-    private List<Graphics> DisplayCards()
+    private List<Graphics> DisplayCards(string? processor, List<Reading> sensors)
     {
         var cards = new List<Graphics>();
         foreach (var card in files.Names(Drm, "card*").Where(c => Numbered(c, "card")))
@@ -231,8 +280,33 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
             var busy = files.Number($"{dev}/gpu_busy_percent");
             var total = files.Number($"{dev}/mem_info_vram_total");
             var used = files.Number($"{dev}/mem_info_vram_used");
-            cards.Add(new(card, $"{vendor![2..]}:{device![2..]}", busy is >= 0 and <= 100 ? busy : null,
-                total > 0 && used >= 0 && used <= total ? used : null, total > 0 ? total : null));
+            var pciId = $"{vendor![2..]}:{device![2..]}";
+            var gttTotal = files.Number($"{dev}/mem_info_gtt_total");
+            var gttUsed = files.Number($"{dev}/mem_info_gtt_used");
+            string? model = null;
+            if (pciId == "1002:1586")
+            {
+                var cpu = MachineCatalog.DetectCpu(processor);
+                if (cpu is "max395" or "max395s")
+                    model = IntegratedGraphics.ForCpu(cpu);
+                AmdApuPower.Collect(files, card, dev, sensors);
+            }
+            var hw = files.Names($"{dev}/hwmon", "hwmon*").FirstOrDefault(h => Numbered(h, "hwmon"));
+            var temperature = hw == null ? null : sensors.FirstOrDefault(s => s.Channel == $"{hw}/temp1_input");
+            var frequency = hw == null ? null : files.Number($"{Hwmon}/{hw}/freq1_input");
+            var power = sensors.FirstOrDefault(s => s.Domain == PowerDomain.IntegratedGraphics &&
+                s.Channel.StartsWith($"{card}/", StringComparison.Ordinal));
+            cards.Add(new(card, pciId, busy is >= 0 and <= 100 ? busy : null,
+                total > 0 && used >= 0 && used <= total ? used : null, total > 0 ? total : null)
+            {
+                Model = model,
+                TemperatureC = temperature?.Value,
+                FrequencyMhz = frequency is >= 0 ? frequency / 1_000_000d : null,
+                PowerW = power?.Value,
+                VideoBios = Clean(files.Read($"{dev}/vbios_version")),
+                GttTotalBytes = gttTotal > 0 ? gttTotal : null,
+                GttUsedBytes = gttTotal > 0 && gttUsed >= 0 && gttUsed <= gttTotal ? gttUsed : null
+            });
         }
         return cards;
     }
@@ -279,7 +353,8 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
         var timestamp = DateTimeOffset.UtcNow;
         var sensors = Sensors(out int failed, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        var graphics = DisplayCards();
+        var graphics = DisplayCards(model, sensors);
+        energy.Sample(files, sensors);
         var panels = PanelCandidates();
         var volume = rootVolume?.Invoke();
         cancellationToken.ThrowIfCancellationRequested();
@@ -289,6 +364,11 @@ internal sealed class Probe(LinuxFiles files, Func<VolumeSpace?>? rootVolume = n
             kernel?.EndsWith("-pve", StringComparison.OrdinalIgnoreCase) == true, environment,
             environment == "unconfirmed" ? Machine(Field(cpu, "vendor_id"), model) : null,
             environment == "unconfirmed" ? date : null, model, cores, threads, usage, total,
-            total > 0 && available <= total ? available : null, sensors, graphics, panels, failed, volume, displays);
+            total > 0 && available <= total ? available : null, sensors, graphics, panels, failed, volume, displays)
+        {
+            BiosVersion = environment == "unconfirmed" ? Clean(files.Read(Dmi + "bios_version")) : null,
+            Cpu = CpuInfo.Read(files, cpu),
+            Disks = disks.Read(sensors, cancellationToken)
+        };
     }
 }

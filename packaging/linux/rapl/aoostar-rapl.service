@@ -1,0 +1,30 @@
+[Unit]
+Description=AOOSTAR on-demand CPU package power sampler
+Requires=aoostar-rapl.socket
+After=aoostar-rapl.socket
+
+[Service]
+Type=exec
+DynamicUser=yes
+OpenFile=/sys/class/powercap/intel-rapl\x3a0/energy_uj:energy:read-only
+ExecStart=/usr/bin/python3 -I -S -B /usr/local/libexec/aoostar-rapl.py
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+Nice=10
+MemoryMax=48M
+TasksMax=4

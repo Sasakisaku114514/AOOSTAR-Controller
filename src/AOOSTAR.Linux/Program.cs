@@ -10,7 +10,8 @@ const string usage = """
     Default: one read-only snapshot. --desktop opens the GTK 3 monitor.
     --watch and --jsonl sample every two seconds. Ctrl+C stops.
     --json and --html print a single report. --zh and --en select output labels.
-    --version prints the core version. No root, listener or hardware writes.
+    --version prints the core version. CLI reports are read-only.
+    On supported hardware the desktop can request changes through the optional local control service.
     """;
 if (args.Contains("--help") || args.Contains("-h"))
 {
@@ -47,6 +48,7 @@ using var stop = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
 try
 {
+    long next = Environment.TickCount64;
     do
     {
         var sample = await monitor.ReadAsync(stop.Token);
@@ -58,7 +60,13 @@ try
             "--html" => Report.Html(sample, zh),
             _ => Report.Text(sample, zh),
         });
-        if (watch) await Task.Delay(2000, stop.Token);
+        if (watch)
+        {
+            next += 2000;
+            var now = Environment.TickCount64;
+            if (next <= now) next = now + 2000;
+            await Task.Delay((int)(next - now), stop.Token);
+        }
     } while (watch);
 }
 catch (OperationCanceledException) when (stop.IsCancellationRequested) { }

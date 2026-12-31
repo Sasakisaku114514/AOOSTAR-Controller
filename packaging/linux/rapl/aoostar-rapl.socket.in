@@ -1,0 +1,13 @@
+[Unit]
+Description=AOOSTAR local CPU package power socket
+
+[Socket]
+ListenStream=/run/aoostar-rapl.sock
+SocketUser=@USER@
+SocketMode=0600
+FileDescriptorName=listener
+Backlog=16
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

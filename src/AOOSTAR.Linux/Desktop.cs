@@ -12,12 +12,13 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
     private nint window, root, logo, stack, keys, chip;
     private readonly List<nint> rings = [];
     private bool compact;
-    private bool zh = chinese, light;
+    private bool light;
     private bool paused => sampling.Paused;
     private string page = "overview";
     private Snapshot? latest;
+    private Reading? primaryPower;
+    private readonly List<double?> powerHistory = [];
     private long copiedUntil;
-    private string L(string en, string cn) => zh ? cn : en;
 
     public static int Run(Func<bool, CancellationToken, Task<Snapshot>> read, bool zh, IEnumerable<double?>? previous = null)
     {
@@ -26,6 +27,14 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
             if (gtk_init_check(0, 0) != 0)
             {
                 var desktop = new Desktop(read, zh);
+                desktop.saveEnabled = previous == null && Path.IsPathFullyQualified(ConfigPath);
+                if (desktop.saveEnabled)
+                {
+                    desktop.prefs = Preferences.Load(ConfigPath);
+                    int selected = Array.FindIndex(DesktopLanguage.Choices, l => l.Code == desktop.prefs.Language);
+                    if (selected >= 0) desktop.language = selected;
+                    desktop.sampling.IntervalMs = desktop.prefs.Interval;
+                }
                 if (previous != null) desktop.history.AddRange(previous.TakeLast(59));
                 desktop.Show();
                 return 0;
@@ -104,6 +113,8 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
         };
         signals.Add(draw);
         ConnectDraw(area, "draw", draw, 0, 0, 0);
+        // Scrolled GTK viewports can cache the child surface across parent redraws.
+        bindings.Add(() => gtk_widget_queue_draw(area));
         return area;
     }
 
@@ -121,8 +132,9 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
         gtk_window_set_title(window, "AOOSTAR Monitor");
         gtk_window_set_icon_from_file(window, Path.Combine(AppContext.BaseDirectory, "icon_64.png"), 0);
         Connect(window, "destroy", gtk_main_quit);
+        ConfigureWindow();
         BuildShell();
-        SetTheme(false);
+        SetTheme(prefs.Light, false);
         gtk_widget_show_all(window);
         Navigate("overview");
         Gtk.Timer tick = _ => { Tick(); return 1; };
@@ -134,9 +146,10 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
         GC.KeepAlive(signals);
     }
 
-    private void SetTheme(bool daylight)
+    private void SetTheme(bool daylight, bool save = true)
     {
         light = daylight;
+        if (save) SavePreferences();
         gtk_widget_set_name(window, light ? "day" : "night");
         var file = Path.Combine(AppContext.BaseDirectory, light ? "brand-light.png" : "brand-dark.png");
         var image = gdk_pixbuf_new_from_file_at_scale(file, 154, 30, 1, 0);
@@ -152,12 +165,17 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
     {
         page = name;
         gtk_stack_set_visible_child_name(stack, name);
-        foreach (var tab in tabs) gtk_widget_set_name(tab.Button, tab.Name == page ? "selected" : "nav");
+        foreach (var tab in tabs) gtk_widget_set_name(tab.Button, tab.Name == ParentPage ? "selected" : "nav");
         Render();
     }
 
-    private void ToggleLanguage() { zh = !zh; Render(); }
-    private void TogglePause() { sampling.TogglePause(); Render(); }
+    private void ToggleLanguage() => ChooseLanguage(language == 2 ? 0 : 2);
+    private void TogglePause()
+    {
+        sampling.TogglePause();
+        if (!paused) { history.Clear(); powerHistory.Clear(); }
+        Render();
+    }
 
     private void Copy()
     {
@@ -180,6 +198,8 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
             Render();
         }
         long now = Environment.TickCount64;
+        UpdateControls(now);
+        UpdateHardware(now);
         if (copiedUntil != 0 && copiedUntil <= now) { copiedUntil = 0; Render(); }
         if (sampling.Tick(now, out var fresh))
         {
@@ -188,6 +208,12 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
                 latest = fresh;
                 if (history.Count >= 60) history.RemoveAt(0);
                 history.Add(fresh.CpuPercent);
+                var power = Report.PrimaryPower(fresh.Sensors);
+                if (power?.Channel != primaryPower?.Channel || power?.Domain != primaryPower?.Domain)
+                    powerHistory.Clear();
+                primaryPower = power;
+                if (powerHistory.Count >= 60) powerHistory.RemoveAt(0);
+                powerHistory.Add(power?.Value);
             }
             Render();
         }
@@ -220,20 +246,23 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
     private void Render()
     {
         foreach (var update in bindings) update();
+        RefreshCapsule();
+        if (panelOpen) gtk_widget_queue_draw(panelWindow);
         gtk_widget_queue_draw(window);
     }
 
     private IEnumerable<(string, string)> DeviceDetails(Snapshot s)
     {
-        yield return (L("Model", "整机型号"), s.Machine ?? "—");
+        yield return (L("Model", "整机型号"), DisplayModel);
         yield return (L("Processor", "处理器"), s.Processor ?? "—");
         yield return (L("OS", "操作系统"), s.Os ?? "—");
         yield return (L("Kernel", "系统内核"), s.Kernel ?? "—");
         yield return (L("BIOS date", "BIOS 日期"), s.BiosDate ?? "—");
+        yield return ("BIOS", s.BiosVersion ?? "—");
         yield return (L("Available memory", "可用内存"), Report.Memory(s.MemoryAvailableKiB));
         yield return (L("Available space", "可用空间"), Report.Bytes(s.RootVolume?.AvailableBytes));
         if (s.Environment != "unconfirmed")
-            yield return (L("Environment", "运行环境"), Report.EnvironmentLabel(s, zh));
+            yield return (L("Environment", "运行环境"), L(Report.EnvironmentLabel(s, false), Report.EnvironmentLabel(s, true)));
         if (s.UsbPanelCandidates > 0)
             yield return (L("USB panel candidates", "小屏候选设备"), s.UsbPanelCandidates.Value.ToString());
     }

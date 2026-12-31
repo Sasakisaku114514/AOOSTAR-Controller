@@ -1,21 +1,27 @@
 # AOOSTAR Controller for Linux
 
 > [!IMPORTANT]
-> **In development.** This preview supports read-only monitoring. Ubuntu on the NEX 395 is the next target, pending hardware validation. The fnOS and GEAK OS ports are incomplete and on hold.
+> **In development.** The standard packages provide monitoring and desktop features. Fan and power control have been tested on one Ubuntu NEX 395 with a separately installed [control service](packaging/linux/control/README.md). The fnOS and GEAK OS ports are on hold.
 
 **English** · [简体中文](README.zh-CN.md) · [Windows branch](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/Windows) · [fnOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/fnOS) · [geakOS](https://github.com/Sasakisaku114514/AOOSTAR-Controller/tree/geakOS) · [Security policy](SECURITY.md)
 
 [![Linux preview](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/linux.yml?query=branch%3Alinux) [![ClamAV](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=linux)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3Alinux)
 
-**0.1.0-preview.4 · Linux x86-64 · Read-only monitoring**
+**0.1.0-preview.4 · Linux x86-64 · Development branch**
 
-**AOOSTAR Monitor** shows CPU load, memory, root filesystem usage and the sensors your kernel exposes. Check a machine model or BIOS date, pause live readings, switch languages and copy a local report. Updates run every two seconds. The monitor uses a regular account and starts no background service.
+**AOOSTAR Monitor** shows CPU load, memory, graphics, storage and the sensors your kernel exposes. Use Settings to choose a language, theme and sampling interval. The desktop runs as your regular account. Standard packages install no hardware service or kernel driver.
 
 ![AOOSTAR Monitor in English](docs/screenshots/linux/desktop-en.png)
 
 *GTK 3 desktop on X11 with [sample data](tests/AOOSTAR.Linux.DesktopSmoke/Program.cs). Your board and drivers determine which readings appear.*
 
-**Preview 4** starts a new CPU sampling interval after a pause, skips broken CPU counter intervals and includes connected displays in copied text and HTML reports. Unknown display status stays distinct from a confirmed disconnection.
+## Power and cooling on the NEX 395
+
+![Power profiles in English on Ubuntu](docs/screenshots/linux/power-en.png)
+
+Open **Power** with `Ctrl+5`. Quiet, Balanced and Performance apply immediately and select a matching fan curve. Custom opens a draft. Adjust the wattage and choose **Apply** to change both limits and cooling, or **Cancel** to keep the current mode. The header shows measured power and temperature. Open **Power details** for the graph and individual sensors.
+
+**Restore power at startup** controls the next boot. Change fan startup behavior separately in Settings (`Ctrl+8`). Choosing a fan curve with `Ctrl+4` leaves power unchanged. [Desktop features and tested limits](docs/LINUX-PARITY.md)
 
 ## Using the desktop
 
@@ -24,12 +30,12 @@ The sidebar and overview follow the Windows layout. Your Linux desktop environme
 | Pages | What you can do |
 | --- | --- |
 | Overview and Performance | Check CPU and memory, the last 60 CPU samples, GPU PCI IDs and available VRAM counters. |
-| Storage | Compare total, used and user-available space on the root filesystem. |
-| Cooling and Power | Read temperatures, RPM and power. Identify the device by the driver and channel label. |
+| Storage | Compare total, used and available space. Inspect disks, partitions and cached SMART data where available. |
+| Fan control and Power | Read temperatures, RPM and power. Without the control service, the desktop shows monitoring and any power profiles exposed by Linux. |
 | Displays | See outputs reported as connected by the kernel and a separate count of candidate USB panels. |
 | Device details and Settings | Inspect system, BIOS and application versions, change language or theme, pause or resume updates. |
 
-**Shortcuts**　Use `Ctrl+1` through `Ctrl+8` in sidebar order. Press `Ctrl+P` to pause or resume, `Ctrl+R` to copy a text report, `Ctrl+L` to change language and `Ctrl+D` to change theme. Preferences apply to the current session.
+**Shortcuts**　Use `Ctrl+1` through `Ctrl+8` in sidebar order. Press `Ctrl+P` to pause or resume, `Ctrl+R` to copy a text report, `Ctrl+L` to switch between English and Simplified Chinese and `Ctrl+D` to change theme. Settings offers seven languages and saves preferences locally.
 
 ## Choose your download
 
@@ -85,7 +91,7 @@ Stop live monitoring with **Ctrl+C**. Use `--jsonl` to stream one JSON object pe
 - Model names use the shared AOOSTAR catalog as display hints. VMs and containers detected by the probe omit machine and BIOS date. Test on the host to assess actual board support.
 - The [hwmon interface](https://docs.kernel.org/hwmon/sysfs-interface.html) provides labeled temperatures, fan RPM and power where available. The report keeps the original driver and channel names. A fan reading of zero is valid. Missing values appear as a dash or JSON `null`. The probe skips the `drivetemp` driver.
 - Graphics devices show PCI IDs and driver-provided usage and VRAM counters. Matching USB IDs (`0416:90a1`) are only panel candidates. The application never opens a serial port.
-- No fan, SMU, power limit, display or BIOS writes are implemented. Linux support is independent of the Windows model control matrix. This preview covers monitoring only.
+- CLI sampling is read-only. The optional NEX 395 control service requires a matching board, BIOS and driver. Selecting a model in the desktop cannot grant hardware access. USB panel and BIOS writes remain unavailable.
 
 Before reporting a problem, review the snapshot locally. Include OS, kernel, board, expected and observed values, plus the relevant driver and channel. The probe does not request serial numbers, machine IDs or hostnames. Review any vendor-provided labels before sharing. The output stays local unless you share it.
 
@@ -120,8 +126,9 @@ Windows source files remain in the repository. The [Linux solution](AOOSTAR.slnx
 
 ## Validation scope
 
-| Environment | Automated checks |
+| Environment | Checks |
 | --- | --- |
+| NEX 395 on Ubuntu 26.04.1 LTS, BIOS 1.03 | Power presets, custom watts, linked fans, startup preferences, reboot recovery and device defaults on one test machine |
 | Ubuntu 24.04 runner | Monitoring and exports, standalone library example, virtual X11 interactions, Wayland window startup and extracted AppImage |
 | Debian 12 and Fedora 43 containers | Package installation, CLI execution, integrity and removal |
 | Debian 12 and Alpine containers | Non-root JSON sampling on a read-only filesystem without network access |
