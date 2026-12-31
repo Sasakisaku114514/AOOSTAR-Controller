@@ -145,7 +145,7 @@ internal sealed partial class Desktop
 
     private void SetMode(string mode)
     {
-        if (paused || profilePending != null || latest?.Profiles?.Available.Contains(mode) != true) return;
+        if (sampleData || paused || profilePending != null || latest?.Profiles?.Available.Contains(mode) != true) return;
         if (Ask(L("Change power profile", "切换电源模式"), string.Format(L(
             "Switch to {0}? This affects all applications and leaves watt limits and fan settings unchanged.",
             "切换至 {0}？这会影响所有应用，不会改写瓦数上限或风扇设置。"), ModeName(mode)),

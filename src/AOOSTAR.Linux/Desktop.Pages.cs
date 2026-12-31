@@ -213,7 +213,7 @@ internal sealed partial class Desktop
         string OnOff(bool enabled) => enabled ? L("On", "开启") : L("Off", "关闭");
         choices = Card(group);
         Heading(choices, "displays", () => L("Windows and startup", "窗口与启动"));
-        var login = LoginEntry.Detect();
+        var login = sampleData ? null : LoginEntry.Detect();
         if (login?.State() is bool enabled)
         {
             Option("Start at login", "登录后自动启动", () => OnOff(enabled), () =>

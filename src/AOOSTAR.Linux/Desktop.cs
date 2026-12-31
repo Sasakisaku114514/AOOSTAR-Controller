@@ -2,7 +2,7 @@ using static AOOSTAR.Linux.Gtk;
 
 namespace AOOSTAR.Linux;
 
-internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapshot>> read, bool chinese)
+internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapshot>> read, bool chinese, bool sampleData)
 {
     private readonly List<Delegate> signals = [];
     private readonly List<Action> bindings = [];
@@ -20,14 +20,14 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
     private readonly List<double?> powerHistory = [];
     private long copiedUntil;
 
-    public static int Run(Func<bool, CancellationToken, Task<Snapshot>> read, bool zh, IEnumerable<double?>? previous = null)
+    public static int Run(Func<bool, CancellationToken, Task<Snapshot>> read, bool zh, IEnumerable<double?>? sampleHistory = null)
     {
         try
         {
             if (gtk_init_check(0, 0) != 0)
             {
-                var desktop = new Desktop(read, zh);
-                desktop.saveEnabled = previous == null && Path.IsPathFullyQualified(ConfigPath);
+                var desktop = new Desktop(read, zh, sampleHistory != null);
+                desktop.saveEnabled = sampleHistory == null && Path.IsPathFullyQualified(ConfigPath);
                 if (desktop.saveEnabled)
                 {
                     desktop.prefs = Preferences.Load(ConfigPath);
@@ -35,7 +35,7 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
                     if (selected >= 0) desktop.language = selected;
                     desktop.sampling.IntervalMs = desktop.prefs.Interval;
                 }
-                if (previous != null) desktop.history.AddRange(previous.TakeLast(59));
+                if (sampleHistory != null) desktop.history.AddRange(sampleHistory.TakeLast(59));
                 desktop.Show();
                 return 0;
             }
@@ -199,7 +199,7 @@ internal sealed partial class Desktop(Func<bool, CancellationToken, Task<Snapsho
         }
         long now = Environment.TickCount64;
         UpdateControls(now);
-        UpdateHardware(now);
+        if (!sampleData) UpdateHardware(now);
         if (copiedUntil != 0 && copiedUntil <= now) { copiedUntil = 0; Render(); }
         if (sampling.Tick(now, out var fresh))
         {
