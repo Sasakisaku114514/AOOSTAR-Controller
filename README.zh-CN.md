@@ -4,7 +4,9 @@
 
 [![Windows 构建与测试](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/windows.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/windows.yml?query=branch%3AWindows) · [![ClamAV 源码查杀](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml/badge.svg?branch=Windows)](https://github.com/Sasakisaku114514/AOOSTAR-Controller/actions/workflows/clamav.yml?query=branch%3AWindows) · [查看检查范围](#用户可以核实什么) · [安全政策与私密漏洞报告](SECURITY.md#私密报告安全问题)
 
-**[下载 1.1.1.7 社区版 · Windows 11 x64](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [更新说明](docs/1.1.1.7.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
+**[国内官网 · 下载自分发版](https://www.sztbkj.com/support/?dir=Aoostar%E6%8E%A7%E5%88%B6%E4%B8%AD%E5%BF%83)** · [查看两个版本的区别](#github-版与官网自分发版)
+
+**[GitHub · 下载 1.1.1.7 社区版（Windows 11 x64）](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7)** · [更新说明](docs/1.1.1.7.md) · [适配机型](docs/models-1.1.md#简体中文) · [安装与构建](docs/COMMUNITY.md)
 
 AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与风扇曲线管理。1.1.1.7 支持 G-FLIP 多屏布局记忆，并将使用协议移至安装首页。本地监控无需登录。
 
@@ -43,7 +45,7 @@ AOOSTAR（天钡）迷你主机控制中心支持硬件监控、功耗调节与�
 
 | 项目 | GitHub 版 | 官网自分发版 |
 | --- | --- | --- |
-| 获取方式 | 从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7) 下载安装包或自行构建 | 由厂商单独提供安装包 |
+| 获取方式 | 从 [Releases](https://github.com/Sasakisaku114514/AOOSTAR-Controller/releases/tag/v1.1.1.7) 下载安装包或自行构建 | 从[天钡国内官网](https://www.sztbkj.com/support/?dir=Aoostar%E6%8E%A7%E5%88%B6%E4%B8%AD%E5%BF%83)下载自分发版安装包 |
 | 客服入口 | 不包含厂商客服模块 | 在左侧导航中提供「联系我们」，根据界面语言显示相应的支持渠道 |
 | 源码范围 | 本仓库包含社区版的构建脚本和源码 | 客服模块和自分发版打包配置由厂商单独维护，不随本仓库发布 |
 
